@@ -1,0 +1,17 @@
+# Maven
+target/
+# IDE
+nbproject/private/
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+# Sistema
+.DS_Store
+*.log
+# Configuración y licencia locales de SiCRA (nunca al repositorio)
+config.conf
+licencia.dat
+*.env

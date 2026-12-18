@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="460.0" prefWidth="640.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.demo.DemoControlador">
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="12.0">
+         <children>
+            <FontIcon iconLiteral="mdi2l-leaf" iconSize="32" />
+            <VBox minWidth="0.0" HBox.hgrow="SOMETIMES">
+               <children>
+                  <Label styleClass="title-3" text="SiCRA-FX" />
+                  <Label fx:id="lblVersion" styleClass="text-muted" text="versión" />
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <ToggleButton fx:id="btnTema" minWidth="-Infinity" onAction="#cambiarTema" text="Tema oscuro" />
+         </children>
+         <padding>
+            <Insets bottom="12.0" left="16.0" right="16.0" top="12.0" />
+         </padding>
+      </HBox>
+   </top>
+   <center>
+      <StackPane fx:id="contenedorGrafica">
+         <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="4.0" />
+         </padding>
+      </StackPane>
+   </center>
+</BorderPane>
