@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="560.0" prefWidth="760.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.diagnostico.DiagnosticoControlador">
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="12.0">
+         <children>
+            <FontIcon iconLiteral="mdi2s-stethoscope" iconSize="32" styleClass="accent" />
+            <VBox minWidth="0.0" HBox.hgrow="SOMETIMES">
+               <children>
+                  <Label styleClass="title-3" text="Diagnóstico de JavaFX" />
+                  <Label styleClass="text-muted" text="Comprueba que este equipo puede mostrar las pantallas nuevas de SiCRA." />
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnProbar" minWidth="-Infinity" onAction="#probarConexion" styleClass="accent" text="Probar conexión" />
+         </children>
+         <padding>
+            <Insets bottom="12.0" left="16.0" right="16.0" top="12.0" />
+         </padding>
+      </HBox>
+   </top>
+   <left>
+      <GridPane hgap="12.0" vgap="8.0" minWidth="300.0">
+         <columnConstraints>
+            <ColumnConstraints minWidth="110.0" />
+            <ColumnConstraints maxWidth="230.0" />
+         </columnConstraints>
+         <children>
+            <Label styleClass="text-muted" text="Java" />
+            <Label fx:id="lblJava" wrapText="true" GridPane.columnIndex="1" />
+            <Label styleClass="text-muted" text="JavaFX" GridPane.rowIndex="1" />
+            <Label fx:id="lblJavaFX" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Label styleClass="text-muted" text="Sistema" GridPane.rowIndex="2" />
+            <Label fx:id="lblSistema" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Label styleClass="text-muted" text="sicra-core" GridPane.rowIndex="3" />
+            <Label fx:id="lblCore" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <Label styleClass="text-muted" text="Tema" GridPane.rowIndex="4" />
+            <Label fx:id="lblTema" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+            <Label styleClass="text-muted" text="Base de datos" GridPane.rowIndex="5" />
+            <Label fx:id="lblBD" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+         </children>
+         <padding>
+            <Insets bottom="16.0" left="16.0" right="8.0" top="4.0" />
+         </padding>
+      </GridPane>
+   </left>
+   <center>
+      <StackPane fx:id="contenedorGrafica">
+         <padding>
+            <Insets bottom="16.0" left="8.0" right="16.0" top="4.0" />
+         </padding>
+      </StackPane>
+   </center>
+</BorderPane>

@@ -17,4 +17,15 @@ copiar() {  # copiar <módulo> <nombre en Libs>
     echo "  $jar -> $PINEAPPLE/Libs/$2"
 }
 copiar sicra-core sicra-core.jar
+copiar sicra-fx sicra-fx.jar
+
+# Librerías de ejecución de sicra-fx que Pineapple aún no tiene. Las demás (JFreeChart, jcommon, HikariCP,
+# MariaDB, slf4j) ya están en Pineapple/Libs con la MISMA versión; JavaFX lo aporta el JRE (scope provided).
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+./mvnw -q -B -pl sicra-fx dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory="$TMP"
+for lib in atlantafx-base fxgraphics2d ikonli-core ikonli-javafx ikonli-materialdesign2-pack; do
+    jar=$(ls "$TMP"/"$lib"-[0-9]*.jar)
+    cp -f "$jar" "$PINEAPPLE/Libs/"
+    echo "  $(basename "$jar") -> $PINEAPPLE/Libs/"
+done
 echo "Listo. Recompila Pineapple (ant jar) para que tome el JAR nuevo."

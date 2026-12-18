@@ -10,6 +10,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javax.swing.JDialog;
 import javax.swing.SwingUtilities;
+import mx.sicra.fx.tema.TemaFX;
 
 /**
  * Puente Swing → JavaFX: un {@link JDialog} de Swing que contiene una pantalla JavaFX.
@@ -62,6 +63,7 @@ public class VentanaFX extends JDialog {
                 return;
             }
             Scene escena = new Scene(raiz);
+            TemaFX.estilizar(escena);
             raiz.applyCss();
             int ancho = (int) Math.ceil(raiz.prefWidth(-1));
             int alto = (int) Math.ceil(raiz.prefHeight(-1));

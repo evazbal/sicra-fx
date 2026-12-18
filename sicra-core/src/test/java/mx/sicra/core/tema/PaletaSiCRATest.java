@@ -28,5 +28,7 @@ class PaletaSiCRATest {
         assertArrayEquals(new int[] {0x1E, 0x7A, 0x46}, PaletaSiCRA.rgb(PaletaSiCRA.VERDE));
         assertEquals("#FFFFFF", PaletaSiCRA.mezclarBlanco(PaletaSiCRA.VERDE, 1f));
         assertEquals(PaletaSiCRA.VERDE, PaletaSiCRA.mezclarBlanco(PaletaSiCRA.VERDE, 0f));
+        assertEquals("#000000", PaletaSiCRA.mezclarNegro(PaletaSiCRA.VERDE, 1f));
+        assertEquals(PaletaSiCRA.VERDE, PaletaSiCRA.mezclarNegro(PaletaSiCRA.VERDE, 0f));
     }
 }

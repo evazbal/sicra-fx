@@ -101,4 +101,14 @@ public final class PaletaSiCRA {
         }
         return sb.toString();
     }
+
+    /** {@code #RRGGBB} oscurecido hacia negro en la fracción {@code f} (0 = igual, 1 = negro). */
+    public static String mezclarNegro(String hex, float f) {
+        int[] c = rgb(hex);
+        StringBuilder sb = new StringBuilder("#");
+        for (int x : c) {
+            sb.append(String.format("%02X", Math.max(0, Math.round(x * (1 - f)))));
+        }
+        return sb.toString();
+    }
 }
