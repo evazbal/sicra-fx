@@ -1,0 +1,189 @@
+package mx.sicra.fx.componentes;
+
+import atlantafx.base.controls.ModalPane;
+import atlantafx.base.theme.Styles;
+import java.util.Optional;
+import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
+import javafx.animation.SequentialTransition;
+import javafx.application.Platform;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import mx.sicra.core.servicio.ErrorNegocio;
+import org.kordamp.ikonli.javafx.FontIcon;
+
+/**
+ * Diálogos de SiCRA-FX, dibujados DENTRO de la pantalla (capa {@link ModalPane} de {@link RaizFX}).
+ * Todos son asíncronos: no bloquean; lo que sigue a "Aceptar" va en el {@code Runnable}. Enter = botón
+ * principal, Esc = cancelar/cerrar. Llamar en el hilo de JavaFX.
+ *
+ * <pre>
+ * DialogosFX.confirmar(tabla, "Borrar ciclo", "¿Borrar el ciclo 2025-2027?", "Borrar", true, this::borrar);
+ * DialogosFX.fallo(tabla, "guardar el ciclo", error);   // ErrorNegocio = aviso; otro = error técnico
+ * DialogosFX.notificar(tabla, "Ciclo guardado");        // aviso breve que desaparece solo
+ * </pre>
+ */
+public final class DialogosFX {
+
+    private static final double ANCHO_MENSAJE = 400;
+
+    private DialogosFX() {
+    }
+
+    public static void informar(Node ref, String titulo, String mensaje) {
+        mostrar(ref, "informar", "mdi2i-information-outline", titulo, mensaje, null, null, false, null);
+    }
+
+    public static void avisar(Node ref, String titulo, String mensaje) {
+        mostrar(ref, "avisar", "mdi2a-alert-outline", titulo, mensaje, null, null, false, null);
+    }
+
+    /** Error técnico: el mensaje para el usuario y, en tenue, el detalle (p. ej. el de la excepción). */
+    public static void error(Node ref, String titulo, String mensaje, String detalle) {
+        mostrar(ref, "error", "mdi2a-alert-circle-outline", titulo, mensaje, detalle, null, false, null);
+    }
+
+    /**
+     * Una operación falló. Si es una regla del negocio ({@link ErrorNegocio}) se muestra como aviso con su
+     * mensaje tal cual; cualquier otra cosa, como error técnico.
+     *
+     * @param accion lo que se intentaba, en infinitivo: "guardar el ciclo"
+     */
+    public static void fallo(Node ref, String accion, Throwable t) {
+        Throwable causa = (t.getCause() != null && !(t instanceof ErrorNegocio)) ? t.getCause() : t;
+        if (t instanceof ErrorNegocio || causa instanceof ErrorNegocio) {
+            avisar(ref, "No se pudo " + accion, causa.getMessage());
+        } else {
+            error(ref, "No se pudo " + accion,
+                    "Ocurrió un problema técnico. Si se repite, avise a soporte.", String.valueOf(causa.getMessage()));
+        }
+    }
+
+    /**
+     * Pide confirmación; solo si acepta se ejecuta {@code alAceptar}.
+     *
+     * @param peligroso el botón principal en rojo (borrar, descartar)
+     */
+    public static void confirmar(Node ref, String titulo, String mensaje, String textoAceptar, boolean peligroso,
+            Runnable alAceptar) {
+        mostrar(ref, "confirmar", "mdi2h-help-circle-outline", titulo, mensaje, null, textoAceptar, peligroso,
+                alAceptar);
+    }
+
+    /** Aviso breve (esquina superior derecha) que desaparece solo, p. ej. "Ciclo guardado". */
+    public static void notificar(Node ref, String mensaje) {
+        Optional<RaizFX> raiz = RaizFX.de(ref);
+        if (raiz.isEmpty()) {
+            return; // sin capa de avisos: no es necesario molestar con una ventana
+        }
+        Label texto = new Label(mensaje);
+        texto.setWrapText(true);
+        texto.setMaxWidth(320);
+        HBox aviso = new HBox(new FontIcon("mdi2c-check-circle-outline"), texto);
+        aviso.getStyleClass().add("aviso-sicra");
+        aviso.setAlignment(Pos.CENTER_LEFT);
+        aviso.setMaxWidth(Region.USE_PREF_SIZE);
+        raiz.get().avisos().getChildren().add(aviso);
+        FadeTransition salida = new FadeTransition(Duration.millis(400), aviso);
+        salida.setToValue(0);
+        SequentialTransition vida = new SequentialTransition(new PauseTransition(Duration.seconds(3)), salida);
+        vida.setOnFinished(e -> raiz.get().avisos().getChildren().remove(aviso));
+        aviso.setOnMouseClicked(e -> { vida.stop(); raiz.get().avisos().getChildren().remove(aviso); });
+        vida.play();
+    }
+
+    // ------------------------------------------------------------------ construcción
+
+    private static void mostrar(Node ref, String tipo, String icono, String titulo, String mensaje, String detalle,
+            String textoAceptar, boolean peligroso, Runnable alAceptar) {
+        Optional<RaizFX> raiz = RaizFX.de(ref);
+        if (raiz.isEmpty()) {
+            alertaDeRespaldo(ref, tipo, titulo, mensaje, detalle, alAceptar);
+            return;
+        }
+        ModalPane modal = raiz.get().modal();
+
+        Label lblTitulo = new Label(titulo);
+        lblTitulo.getStyleClass().add("titulo");
+        Label lblMensaje = new Label(mensaje);
+        lblMensaje.getStyleClass().add("mensaje");
+        lblMensaje.setWrapText(true);
+        lblMensaje.setMaxWidth(ANCHO_MENSAJE);
+        VBox textos = new VBox(6, lblTitulo, lblMensaje);
+        if (detalle != null && !detalle.isBlank()) {
+            Label lblDetalle = new Label(detalle);
+            lblDetalle.getStyleClass().add("detalle");
+            lblDetalle.setWrapText(true);
+            lblDetalle.setMaxWidth(ANCHO_MENSAJE);
+            textos.getChildren().add(lblDetalle);
+        }
+        FontIcon ico = new FontIcon(icono);
+        ico.getStyleClass().add("icono");
+        HBox cuerpo = new HBox(14, ico, textos);
+
+        HBox botones = new HBox(8);
+        botones.setAlignment(Pos.CENTER_RIGHT);
+        Button principal;
+        Runnable cerrar = () -> modal.hide(true);
+        if (alAceptar != null) {
+            Button cancelar = new Button("Cancelar");
+            cancelar.setOnAction(e -> cerrar.run());
+            principal = new Button(textoAceptar);
+            principal.getStyleClass().add(peligroso ? Styles.DANGER : Styles.ACCENT);
+            principal.setOnAction(e -> { cerrar.run(); alAceptar.run(); });
+            botones.getChildren().addAll(cancelar, principal);
+        } else {
+            principal = new Button("Aceptar");
+            principal.getStyleClass().add(Styles.ACCENT);
+            principal.setOnAction(e -> cerrar.run());
+            botones.getChildren().add(principal);
+        }
+
+        VBox caja = new VBox(cuerpo, botones);
+        caja.getStyleClass().addAll("dialogo-sicra", tipo);
+        caja.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        HBox.setHgrow(textos, Priority.ALWAYS);
+        caja.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                cerrar.run();
+                e.consume();
+            } else if (e.getCode() == KeyCode.ENTER) {
+                principal.fire();
+                e.consume();
+            }
+        });
+        modal.setPersistent(true);   // un clic fuera no lo cierra: hay que elegir
+        modal.show(caja);
+        Platform.runLater(principal::requestFocus);
+    }
+
+    /** Sin RaizFX (pantalla no estándar): Alert de JavaFX. */
+    private static void alertaDeRespaldo(Node ref, String tipo, String titulo, String mensaje, String detalle,
+            Runnable alAceptar) {
+        Alert.AlertType t = switch (tipo) {
+            case "confirmar" -> Alert.AlertType.CONFIRMATION;
+            case "avisar" -> Alert.AlertType.WARNING;
+            case "error" -> Alert.AlertType.ERROR;
+            default -> Alert.AlertType.INFORMATION;
+        };
+        Alert a = new Alert(t, detalle == null ? mensaje : mensaje + "\n\n" + detalle);
+        a.setHeaderText(titulo);
+        if (ref != null && ref.getScene() != null && ref.getScene().getWindow() != null) {
+            a.initOwner(ref.getScene().getWindow());
+        }
+        Optional<ButtonType> r = a.showAndWait();
+        if (alAceptar != null && r.isPresent() && r.get() == ButtonType.OK) {
+            alAceptar.run();
+        }
+    }
+}

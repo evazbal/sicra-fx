@@ -1,29 +1,48 @@
 package mx.sicra.fx.base;
 
 import java.awt.Dimension;
+import java.awt.SecondaryLoop;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import javafx.embed.swing.JFXPanel;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.stage.Stage;
 import javax.swing.JDialog;
 import javax.swing.SwingUtilities;
+import mx.sicra.fx.componentes.RaizFX;
 import mx.sicra.fx.tema.TemaFX;
 
 /**
  * Puente Swing → JavaFX: un {@link JDialog} de Swing que contiene una pantalla JavaFX.
  *
  * <p>Permite que el Dashboard Swing de Pineapple abra módulos ya migrados conservando dueño, modalidad,
- * {@code DISPOSE_ON_CLOSE} y el control de ventanas existente.</p>
+ * {@code DISPOSE_ON_CLOSE} y el control de ventanas existente. La raíz de la pantalla se envuelve en
+ * {@link RaizFX} (capa de diálogos y avisos).</p>
  *
  * <p>Hilos: el diálogo se crea y se muestra en el hilo de Swing (EDT); la escena se construye en el hilo de
  * JavaFX. Modal = {@code DOCUMENT_MODAL} (no congela visores PDF abiertos aparte).</p>
+ *
+ * <pre>
+ * // Pantalla normal (no bloquea):
+ * new VentanaFX(dashboard, "Ciclos de cultivo", true).mostrar(() -&gt; FXMLLoader.load(url));
+ * // Selector que devuelve un valor (desde el EDT; vuelve al cerrarse):
+ * Optional&lt;Ciclo&gt; c = new VentanaFX(this, "Seleccione un ciclo", true).mostrarYEsperar(() -&gt; ...);
+ * // ...y en su controlador, al elegir: VentanaFX.de(tabla).ifPresent(v -&gt; v.cerrarCon(ciclo));
+ * </pre>
  */
 public class VentanaFX extends JDialog {
 
+    private static final String CLAVE = VentanaFX.class.getName();
+
     private final JFXPanel panelFX;
+    private volatile Object resultado;
 
     public VentanaFX(Window duenio, String titulo, boolean modal) {
         super(duenio, titulo, modal ? ModalityType.DOCUMENT_MODAL : ModalityType.MODELESS);
@@ -32,10 +51,6 @@ public class VentanaFX extends JDialog {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(panelFX);
         // El foco pedido justo tras setVisible se pierde en diálogos modales: se pide al abrirse.
-        addWindowOpened();
-    }
-
-    private void addWindowOpened() {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowOpened(WindowEvent e) {
@@ -45,35 +60,99 @@ public class VentanaFX extends JDialog {
     }
 
     /**
-     * Construye la escena en el hilo de JavaFX y después muestra el diálogo en el hilo de Swing.
-     * Se llama desde el hilo de Swing.
+     * Construye la escena en el hilo de JavaFX y después muestra el diálogo en el hilo de Swing. No
+     * espera: vuelve de inmediato. Se llama desde el hilo de Swing.
      *
      * @param constructor crea la raíz de la escena (normalmente cargando un FXML)
      */
     public void mostrar(Callable<Parent> constructor) {
+        construir(constructor, tam -> SwingUtilities.invokeLater(() -> abrir(tam)));
+    }
+
+    /**
+     * Muestra la pantalla (debe ser modal) y ESPERA a que se cierre; devuelve lo que la pantalla haya
+     * indicado con {@link #cerrarCon(Object)}, o vacío si se cerró sin elegir. Se llama desde el hilo de
+     * Swing; mientras se construye la escena, Swing sigue atendiendo eventos (no se congela).
+     */
+    @SuppressWarnings("unchecked")
+    public <T> Optional<T> mostrarYEsperar(Callable<Parent> constructor) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            throw new IllegalStateException("mostrarYEsperar se llama desde el hilo de Swing");
+        }
+        if (getModalityType() == ModalityType.MODELESS) {
+            throw new IllegalStateException("mostrarYEsperar requiere una ventana modal");
+        }
+        resultado = null;
+        SecondaryLoop espera = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+        Dimension[] tam = new Dimension[1];
+        construir(constructor, t -> { tam[0] = t; espera.exit(); });
+        espera.enter();
+        if (tam[0] == null) {
+            return Optional.empty();   // no se pudo construir (ya se informó)
+        }
+        abrir(tam[0]);                 // modal: setVisible vuelve al cerrarse
+        return Optional.ofNullable((T) resultado);
+    }
+
+    /** Cierra la ventana (desde cualquier hilo). */
+    public void cerrar() {
+        SwingUtilities.invokeLater(this::dispose);
+    }
+
+    /** Cierra devolviendo un resultado a {@link #mostrarYEsperar}. */
+    public void cerrarCon(Object valor) {
+        resultado = valor;
+        cerrar();
+    }
+
+    /** La VentanaFX que contiene al nodo, si la hay. */
+    public static Optional<VentanaFX> de(Node nodo) {
+        if (nodo == null || nodo.getScene() == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable((VentanaFX) nodo.getScene().getRoot().getProperties().get(CLAVE));
+    }
+
+    /** Cierra la ventana del nodo: la VentanaFX (Swing) o, en una aplicación JavaFX pura, su Stage. */
+    public static void cerrarVentanaDe(Node nodo) {
+        Optional<VentanaFX> v = de(nodo);
+        if (v.isPresent()) {
+            v.get().cerrar();
+        } else if (nodo.getScene() != null && nodo.getScene().getWindow() instanceof Stage s) {
+            s.close();
+        }
+    }
+
+    // ------------------------------------------------------------------ interno
+
+    /** En el hilo de JavaFX: arma la escena y entrega el tamaño preferido (o null si falló). */
+    private void construir(Callable<Parent> constructor, Consumer<Dimension> listo) {
         ArranqueFX.enFX(() -> {
-            Parent raiz;
+            RaizFX raiz;
             try {
-                raiz = constructor.call();
+                raiz = RaizFX.envolver(constructor.call());
             } catch (Exception ex) {
+                listo.accept(null);
                 SwingUtilities.invokeLater(() -> {
                     dispose();
                     throw new IllegalStateException("No se pudo construir la pantalla " + getTitle(), ex);
                 });
                 return;
             }
+            raiz.getProperties().put(CLAVE, this);
             Scene escena = new Scene(raiz);
             TemaFX.estilizar(escena);
             raiz.applyCss();
-            int ancho = (int) Math.ceil(raiz.prefWidth(-1));
-            int alto = (int) Math.ceil(raiz.prefHeight(-1));
+            Dimension tam = new Dimension((int) Math.ceil(raiz.prefWidth(-1)), (int) Math.ceil(raiz.prefHeight(-1)));
             panelFX.setScene(escena);
-            SwingUtilities.invokeLater(() -> {
-                panelFX.setPreferredSize(new Dimension(ancho, alto));
-                pack();
-                setLocationRelativeTo(getOwner());
-                setVisible(true);
-            });
+            listo.accept(tam);
         });
+    }
+
+    private void abrir(Dimension tam) {
+        panelFX.setPreferredSize(tam);
+        pack();
+        setLocationRelativeTo(getOwner());
+        setVisible(true);
     }
 }
