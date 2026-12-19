@@ -141,7 +141,8 @@ public class TablaFX<T> extends TableView<T> {
         for (int i = 0; i < getItems().size(); i++) {
             if (cual.test(getItems().get(i))) {
                 getSelectionModel().clearAndSelect(i);
-                scrollTo(i);
+                scrollTo(Math.max(0, i - 2));   // deja un par de filas de contexto arriba
+                getFocusModel().focus(i);
                 return true;
             }
         }
