@@ -127,8 +127,10 @@ public class TablaFX<T> extends TableView<T> {
 
     /** Cuántas filas se ven (tras el filtro), para un rótulo "11 ciclos". */
     public IntegerBinding filasVisibles() {
-        return Bindings.size(filtrados);
+        return filasVisibles;   // UNA sola instancia: un binding nuevo por llamada dejaría de avisar cambios
     }
+
+    private final IntegerBinding filasVisibles = Bindings.size(filtrados);
 
     // ------------------------------------------------------------------ selección
 

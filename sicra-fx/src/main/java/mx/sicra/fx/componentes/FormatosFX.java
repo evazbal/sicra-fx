@@ -115,6 +115,25 @@ public final class FormatosFX {
         return formateado.length();
     }
 
+    /**
+     * Texto libre de hasta {@code maximo} caracteres; con {@code mayusculas} lo tecleado o pegado se convierte
+     * a MAYÚSCULAS al momento (convención de SiCRA en nombres de catálogo).
+     */
+    public static TextFormatter<String> texto(int maximo, boolean mayusculas) {
+        return new TextFormatter<>(c -> {
+            if (c.isContentChange() && mayusculas) {
+                c.setText(c.getText().toUpperCase(java.util.Locale.ROOT));
+            }
+            return c.getControlNewText().length() <= maximo ? c : null;
+        });
+    }
+
+    /** Solo dígitos, hasta {@code maxDigitos}. */
+    public static TextFormatter<String> entero(int maxDigitos) {
+        Pattern p = Pattern.compile("\\d{0," + maxDigitos + "}");
+        return new TextFormatter<>(c -> p.matcher(c.getControlNewText()).matches() ? c : null);
+    }
+
     private static final Pattern ENTERO = Pattern.compile("\\d*");
 
     /** Solo dígitos (cantidades enteras, p. ej. número de plantas). */

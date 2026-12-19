@@ -80,6 +80,47 @@ public final class DialogosFX {
                 alAceptar);
     }
 
+    /**
+     * Formulario dentro de la pantalla (p. ej. el alta rápida desde un selector): título, los campos que se
+     * pasen y Cancelar / {@code textoAceptar}. El botón principal se habilita con {@code puedeAceptar}; al
+     * pulsarlo (o Enter) se cierra el diálogo y se ejecuta {@code alAceptar}. Esc cancela.
+     */
+    public static void formulario(Node ref, String titulo, Node campos, String textoAceptar,
+            javafx.beans.value.ObservableBooleanValue puedeAceptar, Runnable alAceptar) {
+        Optional<RaizFX> raiz = RaizFX.de(ref);
+        if (raiz.isEmpty()) {
+            throw new IllegalStateException("DialogosFX.formulario requiere una pantalla con RaizFX");
+        }
+        ModalPane modal = raiz.get().modal();
+        Runnable cerrar = () -> modal.hide(true);
+        Label lblTitulo = new Label(titulo);
+        lblTitulo.getStyleClass().add("titulo");
+        Button cancelar = new Button("Cancelar");
+        cancelar.setOnAction(e -> cerrar.run());
+        Button principal = new Button(textoAceptar);
+        principal.getStyleClass().add(Styles.ACCENT);
+        principal.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
+                () -> !puedeAceptar.get(), puedeAceptar));
+        principal.setOnAction(e -> { cerrar.run(); alAceptar.run(); });
+        HBox botones = new HBox(8, cancelar, principal);
+        botones.setAlignment(Pos.CENTER_RIGHT);
+        VBox caja = new VBox(lblTitulo, campos, botones);
+        caja.getStyleClass().addAll("dialogo-sicra", "formulario");
+        caja.setPrefWidth(420);
+        caja.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        caja.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                cerrar.run();
+                e.consume();
+            } else if (e.getCode() == KeyCode.ENTER && !(e.getTarget() instanceof javafx.scene.control.ComboBox)) {
+                principal.fire();   // fire() no hace nada si está deshabilitado
+                e.consume();
+            }
+        });
+        modal.setPersistent(true);
+        modal.show(caja);
+    }
+
     /** Aviso breve (esquina superior derecha) que desaparece solo, p. ej. "Ciclo guardado". */
     public static void notificar(Node ref, String mensaje) {
         Optional<RaizFX> raiz = RaizFX.de(ref);
