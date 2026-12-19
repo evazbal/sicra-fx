@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="520.0" prefWidth="760.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.ciclos.CiclosControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2c-calendar-range" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Ciclos de cultivo" />
+                  <Label styleClass="text-muted" text="Periodos productivos a los que se asignan lotes, salidas de almacén, programas y análisis." />
+               </children>
+            </VBox>
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="12.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <VBox spacing="8.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <TextField fx:id="txtBuscar" promptText="Buscar ciclo…" HBox.hgrow="ALWAYS" />
+                  <Label fx:id="lblConteo" styleClass="text-muted" />
+               </children>
+            </HBox>
+            <TablaFX fx:id="tabla" VBox.vgrow="ALWAYS" />
+         </children>
+      </VBox>
+   </center>
+   <right>
+      <VBox prefWidth="270.0" spacing="10.0">
+         <BorderPane.margin>
+            <Insets left="16.0" />
+         </BorderPane.margin>
+         <children>
+            <Label fx:id="lblTitulo" styleClass="title-4" />
+            <Label styleClass="etiqueta-campo" text="Ciclo (año inicial - año final)" />
+            <TextField fx:id="txtNombre" promptText="AAAA-AAAA" />
+            <Label fx:id="lblMensaje" styleClass="mensaje-error" wrapText="true" minHeight="-Infinity" />
+            <Separator />
+            <GridPane fx:id="panelDetalle" hgap="8.0" vgap="6.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="80.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+               <children>
+                  <Label styleClass="etiqueta-campo" text="Lotes" GridPane.rowIndex="0" />
+                  <Label fx:id="lblLotes" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                  <Label styleClass="etiqueta-campo" text="Superficie" GridPane.rowIndex="1" />
+                  <Label fx:id="lblSuperficie" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+               </children>
+            </GridPane>
+            <Label fx:id="lblUsos" styleClass="text-muted" wrapText="true" minHeight="-Infinity" />
+            <Label fx:id="lblAyuda" styleClass="text-muted" wrapText="true" minHeight="-Infinity"
+                   text="El año final es el siguiente o el subsiguiente al inicial (2026-2027 o 2026-2028). Si corrige el nombre de un ciclo, se actualiza también en sus lotes y programas nutricionales." />
+         </children>
+      </VBox>
+   </right>
+   <bottom>
+      <BarraAccionesFX fx:id="barra" />
+   </bottom>
+</BorderPane>

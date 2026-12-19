@@ -128,6 +128,9 @@ public final class TemaFX {
         Tonos n = tonos(t);
         boolean o = t.oscuro();
         StringBuilder css = new StringBuilder(".root {\n");
+        // Misma letra que Swing (TemaSiCRA: Segoe UI 13); si no está instalada, JavaFX usa la del sistema.
+        var(css, "-fx-font-family", "\"Segoe UI\"");
+        var(css, "-fx-font-size", "13px");
         for (int i = 0; i < e.length; i++) {
             var(css, "-color-accent-" + i, e[i]);
         }

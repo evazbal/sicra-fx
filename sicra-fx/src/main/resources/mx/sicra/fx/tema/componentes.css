@@ -68,3 +68,5 @@
 /* --- Formularios --- */
 .campo-error { -fx-border-color: -color-danger-emphasis; -fx-border-radius: 4; }
 .etiqueta-campo { -fx-text-fill: -color-fg-muted; }
+.mensaje-error { -fx-text-fill: -color-danger-fg; }
+.icono-titulo { -fx-icon-color: -color-accent-emphasis; }
