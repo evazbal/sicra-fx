@@ -187,6 +187,10 @@ public class SelectorFX<T> extends VBox {
                 return todos;
             }
         };
+        // Se puede volver a llamar (p. ej. al recargar con otras opciones): primero se suelta la condición anterior,
+        // que todavía compara contra el «todos» viejo.
+        condicionFiltro.unbind();
+        condicionFiltro.set(x -> true);
         cmbFiltro.getItems().setAll(sinFiltro);
         cmbFiltro.getItems().addAll(opciones);
         cmbFiltro.setValue(sinFiltro);
@@ -194,7 +198,7 @@ public class SelectorFX<T> extends VBox {
         cmbFiltro.setPrefWidth(220);
         condicionFiltro.bind(Bindings.createObjectBinding(() -> {
             Object o = cmbFiltro.getValue();
-            if (o == null || o == sinFiltro) {
+            if (o == null || o == sinFiltro || !opciones.contains(o)) {
                 return x -> true;
             }
             F f = (F) o;
