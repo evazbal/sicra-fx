@@ -197,6 +197,24 @@ var SiCRA = (function () {
         delete antesDeArrastrar[id];
     }
 
+    /** Prepara (o termina) la captura para PDF: cierra la ventanita y oculta los botones de zoom. */
+    function captura(activar) {
+        if (activar) mapa.closePopup();
+        document.body.classList.toggle("captura", !!activar);
+        return true;
+    }
+
+    /** Mosaicos del zoom actual que aún no tienen imagen (para esperar antes de capturar). */
+    function mosaicosPendientes() {
+        var c = document.querySelectorAll(".leaflet-tile-container"), p = 0, i, j, im;
+        for (i = 0; i < c.length; i++) {
+            if (c[i].style.zIndex !== "" + mapa.getMaxZoom()) continue;
+            im = c[i].querySelectorAll("img.leaflet-tile");
+            for (j = 0; j < im.length; j++) if (!im[j].classList.contains("leaflet-tile-loaded")) p++;
+        }
+        return p;
+    }
+
     /** Diagnóstico (pruebas): centro, zoom, pines dibujados y el lote resaltado. */
     function estado() {
         var c = mapa.getCenter(), r = resaltado && marcadores[resaltado];
@@ -229,6 +247,7 @@ var SiCRA = (function () {
     return {
         iniciar: protegido(iniciar), satelite: protegido(satelite), capa: protegido(capa), cargar: protegido(cargar),
         resaltar: protegido(resaltar), modoUbicar: protegido(modoUbicar), cancelarUbicar: protegido(cancelarUbicar),
-        regresar: protegido(regresar), estado: protegido(estado)
+        regresar: protegido(regresar), estado: protegido(estado), captura: protegido(captura),
+        mosaicosPendientes: protegido(mosaicosPendientes)
     };
 })();

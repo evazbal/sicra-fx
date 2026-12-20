@@ -44,6 +44,7 @@ public class MapaLotesControlador {
     @FXML private ToggleButton tgSatelite;
     @FXML private Button btnLlave;
     @FXML private Button btnActualizar;
+    @FXML private Button btnPdf;
     @FXML private Label lblResumen;
     @FXML private HBox leyenda;
     @FXML private VBox panelSinUbicacion;
@@ -53,6 +54,7 @@ public class MapaLotesControlador {
     @FXML private Label lblAyuda;
 
     private final MapaLotesModelo modelo = new MapaLotesModelo();
+    private final javafx.beans.property.BooleanProperty capturando = new javafx.beans.property.SimpleBooleanProperty();
     /** Referencia FUERTE: la página solo guarda una débil y el puente se perdería con el recolector. */
     private final Puente puente = new Puente();
     private MapaLotesServicio servicio;
@@ -67,6 +69,8 @@ public class MapaLotesControlador {
         this.servicio = new MapaLotesServicio().alGuardar(op.alGuardarUbicacion());
         btnLlave.setVisible(op.puedeConfigurarLlave());
         btnLlave.setManaged(op.puedeConfigurarLlave());
+        btnPdf.setVisible(op.exportarPdf() != null);
+        btnPdf.setManaged(op.exportarPdf() != null);
         btnUbicar.setVisible(op.puedeUbicar());
         btnUbicar.setManaged(op.puedeUbicar());
         lblAyuda.setText(op.puedeUbicar()
@@ -149,6 +153,7 @@ public class MapaLotesControlador {
         btnUbicar.disableProperty().bind(lstSinUbicacion.getSelectionModel().selectedItemProperty().isNull()
                 .or(modelo.ocupadoProperty()));
         btnActualizar.disableProperty().bind(modelo.ocupadoProperty());
+        btnPdf.disableProperty().bind(modelo.ocupadoProperty().or(capturando));
     }
 
     // ------------------------------------------------------------------ datos
@@ -265,6 +270,66 @@ public class MapaLotesControlador {
                     }, error -> DialogosFX.fallo(web, "guardar la llave", error));
                 });
         Platform.runLater(txt::requestFocus);
+    }
+
+    /**
+     * Botón «PDF»: espera a que el mapa termine de pintar (hasta ~8 s), lo captura sin botones de zoom y lo
+     * entrega a la aplicación para armar el PDF.
+     */
+    @FXML
+    private void exportarPdf() {
+        if (!mapaListo || opciones.exportarPdf() == null) {
+            return;
+        }
+        capturando.set(true);
+        js("SiCRA.captura(true)");
+        esperarMosaicos(0);
+    }
+
+    private void esperarMosaicos(int intento) {
+        Object p = js("SiCRA.mosaicosPendientes()");
+        int pendientes = p instanceof Number n ? n.intValue() : 0;
+        if (pendientes > 0 && intento < 32) {
+            javafx.animation.PauseTransition t = new javafx.animation.PauseTransition(javafx.util.Duration.millis(250));
+            t.setOnFinished(e -> esperarMosaicos(intento + 1));
+            t.play();
+            return;
+        }
+        // Un respiro para que WebView pinte lo último que cargó.
+        javafx.animation.PauseTransition t = new javafx.animation.PauseTransition(javafx.util.Duration.millis(300));
+        t.setOnFinished(e -> capturar(pendientes));
+        t.play();
+    }
+
+    private void capturar(int faltantes) {
+        try {
+            javafx.scene.SnapshotParameters sp = new javafx.scene.SnapshotParameters();
+            double escala = Math.max(2, web.getScene().getWindow().getOutputScaleX());
+            sp.setTransform(javafx.scene.transform.Transform.scale(escala, escala));
+            javafx.scene.image.WritableImage img = web.snapshot(sp, null);
+            java.awt.image.BufferedImage bi = javafx.embed.swing.SwingFXUtils.fromFXImage(img, null);
+            boolean satelite = tgSatelite.isSelected();
+            List<CapturaMapa.ElementoLeyenda> ley = modelo.leyenda().stream().map(l -> {
+                Color c = Color.web(l.color());
+                return new CapturaMapa.ElementoLeyenda(l.cultivo(), new java.awt.Color((float) c.getRed(),
+                        (float) c.getGreen(), (float) c.getBlue()), l.lotes());
+            }).toList();
+            CapturaMapa cap = new CapturaMapa(bi, opciones.empresa(), String.valueOf(modelo.cultivoProperty().get()),
+                    String.valueOf(modelo.predioProperty().get()), satelite ? "Satélite" : "Calles", modelo.resumen(),
+                    ley, satelite ? "Imagen: Powered by Esri · Esri, Maxar, Earthstar Geographics"
+                            : "Mapa: © colaboradores de OpenStreetMap",
+                    java.time.LocalDateTime.now());
+            VentanaFX.de(web).ifPresent(v -> javax.swing.SwingUtilities.invokeLater(
+                    () -> opciones.exportarPdf().accept(v, cap)));
+            if (faltantes > 0) {
+                DialogosFX.notificar(web, "PDF generado; " + faltantes + " cuadros del mapa no alcanzaron a cargar");
+            }
+        } catch (RuntimeException e) {
+            DialogosFX.fallo(web, "generar el PDF del mapa", e);
+        } finally {
+            js("SiCRA.captura(false)");
+            capturando.set(false);
+        }
     }
 
     private void confirmarUbicacion(int idLote, double lat, double lon, boolean moviendo) {

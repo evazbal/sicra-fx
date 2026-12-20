@@ -15,7 +15,10 @@ import mx.sicra.core.mapalotes.LoteEnMapa;
  *                              mapa como dueña)
  * @param alGuardarUbicacion    tras guardar una ubicación, con el lote ya ubicado (auditoría, refrescar
  *                              LotesUI); en un hilo de trabajo
+ * @param exportarPdf           arma el PDF de la vista actual y lo muestra (botón «PDF»); se llama en el hilo de
+ *                              Swing con la ventana del mapa como dueña; {@code null} = sin botón
  */
 public record OpcionesMapaLotes(int idEmpresa, String empresa, int idLoteResaltar, boolean puedeUbicar,
-        boolean puedeConfigurarLlave, BiConsumer<Window, Integer> verCroquis, Consumer<LoteEnMapa> alGuardarUbicacion) {
+        boolean puedeConfigurarLlave, BiConsumer<Window, Integer> verCroquis, Consumer<LoteEnMapa> alGuardarUbicacion,
+        BiConsumer<Window, CapturaMapa> exportarPdf) {
 }

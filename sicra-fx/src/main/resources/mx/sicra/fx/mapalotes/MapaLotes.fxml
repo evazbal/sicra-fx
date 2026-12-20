@@ -53,6 +53,9 @@
                   </Button>
                   <Region HBox.hgrow="ALWAYS" />
                   <Label fx:id="lblResumen" styleClass="text-muted" />
+                  <Button fx:id="btnPdf" onAction="#exportarPdf" text="PDF">
+                     <graphic><FontIcon iconLiteral="mdi2f-file-pdf-box" /></graphic>
+                  </Button>
                   <Button fx:id="btnActualizar" onAction="#actualizar" text="Actualizar">
                      <graphic><FontIcon iconLiteral="mdi2r-refresh" /></graphic>
                   </Button>

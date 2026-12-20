@@ -8,6 +8,8 @@ html, body { margin: 0; padding: 0; height: 100%; font-family: "Segoe UI", "Noto
     box-shadow: 0 2px 8px rgba(0, 0, 0, .25); pointer-events: none; max-width: 80%; text-align: center;
 }
 .pinSicra { background: none; border: none; }
+/* Captura para PDF: sin botones de zoom ni avisos. */
+body.captura .leaflet-control-zoom, body.captura #aviso { display: none !important; }
 .etqLote {
     background: rgba(255, 255, 255, .92); border: 1px solid #E0E4E2; border-radius: 4px;
     padding: 1px 5px; font-size: 11px; font-weight: 600; color: #1F2A28; box-shadow: none;
