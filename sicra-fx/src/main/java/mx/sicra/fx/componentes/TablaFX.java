@@ -171,7 +171,11 @@ public class TablaFX<T> extends TableView<T> {
         for (int i = 0; i < getItems().size(); i++) {
             if (cual.test(getItems().get(i))) {
                 getSelectionModel().clearAndSelect(i);
-                scrollTo(Math.max(0, i - 2));   // deja un par de filas de contexto arriba
+                int arriba = Math.max(0, i - 2);   // deja un par de filas de contexto arriba
+                scrollTo(arriba);
+                // Recién cargada, la tabla aún no tiene tamaño y el desplazamiento se pierde: se repite tras el
+                // primer acomodo.
+                javafx.application.Platform.runLater(() -> scrollTo(arriba));
                 getFocusModel().focus(i);
                 return true;
             }

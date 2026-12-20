@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.SelectorFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox prefHeight="600.0" prefWidth="920.0" spacing="10.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.actividades.SelectorActividadesControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <children>
+      <Label fx:id="lblTitulo" styleClass="title-4" text="Seleccione la actividad" />
+      <SelectorFX fx:id="selector" VBox.vgrow="ALWAYS" />
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <children>
+            <Button fx:id="btnNueva" onAction="#nueva" text="Nueva…">
+               <graphic>
+                  <FontIcon iconLiteral="mdi2p-plus" />
+               </graphic>
+            </Button>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button cancelButton="true" onAction="#cancelar" text="Cancelar" />
+            <Button fx:id="btnElegir" onAction="#elegir" styleClass="accent" text="Seleccionar" />
+         </children>
+      </HBox>
+   </children>
+</VBox>
