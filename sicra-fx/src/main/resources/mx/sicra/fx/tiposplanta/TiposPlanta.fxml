@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.ComboCultivoFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import mx.sicra.fx.tiposplanta.FormularioTipoPlantaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="560.0" prefWidth="920.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.tiposplanta.TiposPlantaControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2s-seed-outline" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Tipos de planta" />
+                  <Label styleClass="text-muted" text="Material de siembra por cultivo (hijuelos, coronas, vitroplantas…) que se asigna a las melgas." />
+               </children>
+            </VBox>
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="12.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <VBox spacing="8.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <ComboCultivoFX fx:id="cmbFiltro" prefWidth="190.0" />
+                  <TextField fx:id="txtBuscar" promptText="Buscar material…" HBox.hgrow="ALWAYS" />
+                  <Label fx:id="lblConteo" styleClass="text-muted" />
+               </children>
+            </HBox>
+            <TablaFX fx:id="tabla" VBox.vgrow="ALWAYS" />
+         </children>
+      </VBox>
+   </center>
+   <right>
+      <VBox prefWidth="320.0" spacing="10.0">
+         <BorderPane.margin>
+            <Insets left="16.0" />
+         </BorderPane.margin>
+         <children>
+            <Label fx:id="lblTitulo" styleClass="title-4" wrapText="true" />
+            <FormularioTipoPlantaFX fx:id="formulario" />
+            <Separator />
+            <Label fx:id="lblUsos" minHeight="-Infinity" styleClass="text-muted" wrapText="true" />
+            <Label minHeight="-Infinity" styleClass="text-muted" wrapText="true"
+                   text="Solo aparecen los cultivos que se siembran con material clasificado (Catálogo de cultivos → «Requiere tipo de planta»). El peso medio es opcional." />
+         </children>
+      </VBox>
+   </right>
+   <bottom>
+      <BarraAccionesFX fx:id="barra" />
+   </bottom>
+</BorderPane>
