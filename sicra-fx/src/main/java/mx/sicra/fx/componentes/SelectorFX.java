@@ -50,6 +50,7 @@ public class SelectorFX<T> extends VBox {
     private boolean femenino;
     private String etiquetaBloqueado = "ya agregado";
     private Predicate<T> conEtiqueta;
+    private Function<T, String> etiquetas;
 
     public SelectorFX() {
         setSpacing(8);
@@ -213,6 +214,10 @@ public class SelectorFX<T> extends VBox {
     public TableColumn<T, String> columnaConEstado(String titulo, Function<T, String> valor) {
         return tabla.columnaTexto(titulo, t -> {
             String v = valor.apply(t);
+            if (etiquetas != null) {
+                String e = etiquetas.apply(t);
+                return e == null || e.isEmpty() ? v : v + "  (" + e + ")";
+            }
             boolean etiqueta = conEtiqueta != null ? conEtiqueta.test(t) : seleccion != null && seleccion.bloqueado(t);
             return etiqueta ? v + "  (" + etiquetaBloqueado + ")" : v;
         });
@@ -225,6 +230,25 @@ public class SelectorFX<T> extends VBox {
     public void setConEtiqueta(Predicate<T> cuales) {
         this.conEtiqueta = cuales;
         tabla.refresh();
+    }
+
+    /**
+     * Etiqueta propia por fila para {@link #columnaConEstado} (p. ej. «ya agregado», «sin precio»); {@code null}
+     * o vacía = sin etiqueta. Reemplaza a {@link #setConEtiqueta}.
+     */
+    public void setEtiquetas(Function<T, String> etiquetas) {
+        this.etiquetas = etiquetas;
+        tabla.refresh();
+    }
+
+    /** La opción elegida en el filtro (la primera, «todos», es un objeto propio del selector). */
+    public javafx.beans.property.ObjectProperty<Object> valorFiltro() {
+        return cmbFiltro.valueProperty();
+    }
+
+    /** ¿La opción elegida es «todos»? */
+    public boolean filtroEnTodos() {
+        return cmbFiltro.getSelectionModel().getSelectedIndex() <= 0;
     }
 
     public void setDatos(List<T> datos) {

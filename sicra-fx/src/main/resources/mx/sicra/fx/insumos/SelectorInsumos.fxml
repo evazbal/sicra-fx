@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.SelectorFX?>
+
+<VBox prefHeight="640.0" prefWidth="1080.0" spacing="10.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.insumos.SelectorInsumosControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <children>
+      <HBox alignment="CENTER_LEFT" spacing="12.0">
+         <children>
+            <Label styleClass="title-4" text="Seleccione los insumos" />
+            <Region HBox.hgrow="ALWAYS" />
+            <HBox fx:id="barraAlmacen" alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <Label styleClass="text-bold" text="Almacén:" />
+                  <ComboBox fx:id="cmbAlmacen" prefWidth="260.0" />
+               </children>
+            </HBox>
+         </children>
+      </HBox>
+      <SelectorFX fx:id="selector" VBox.vgrow="ALWAYS" />
+      <Label fx:id="lblAviso" minHeight="-Infinity" styleClass="mensaje-error" wrapText="true" />
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <children>
+            <Label fx:id="lblResumen" styleClass="text-muted" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button cancelButton="true" onAction="#cancelar" text="Cancelar" />
+            <Button fx:id="btnElegir" onAction="#elegir" styleClass="accent" text="Seleccionar" />
+         </children>
+      </HBox>
+   </children>
+</VBox>
