@@ -1,10 +1,10 @@
 package mx.sicra.core.cultivos;
 
 /** Cuántos registros de una tabla usan el cultivo (para explicar por qué no se puede eliminar). */
-public record UsoCultivo(String tabla, String descripcion, int registros) {
+public record UsoCultivo(String tabla, String singular, String plural, int registros) {
 
-    /** «3 lotes», «1 variedad»… (la descripción ya viene en plural: «lotes», «variedades»). */
+    /** «3 lotes», «1 variedad»… */
     public String texto() {
-        return registros + " " + descripcion;
+        return registros + " " + (registros == 1 ? singular : plural);
     }
 }

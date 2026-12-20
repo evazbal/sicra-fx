@@ -31,22 +31,22 @@ public class CultivosDAO implements CultivosRepositorio {
     private static final String PROPIAS = "'cat_cultivo','cultivo_ce_referencia'";
     private static final Pattern NOMBRE_SEGURO = Pattern.compile("[A-Za-z0-9_]+");
 
-    /** Cómo se dice cada tabla al explicar por qué no se puede eliminar (en plural). */
-    static final Map<String, String> DESCRIPCION = Map.ofEntries(
-            Map.entry("lotes", "lotes"),
-            Map.entry("variedades", "variedades"),
-            Map.entry("tipoplanta", "tipos de planta"),
-            Map.entry("prognut", "aplicaciones de programas nutricionales"),
-            Map.entry("cat_protocolos_nutricion", "protocolos nutricionales"),
-            Map.entry("balancenutrientes", "balances nutrimentales"),
-            Map.entry("bio_referencia_demanda_fuente", "referencias de demanda"),
-            Map.entry("bio_referencia_foliar_fuente", "referencias foliares"),
-            Map.entry("bio_referencia_suelo_macro", "referencias de suelo"),
-            Map.entry("cultivo_unidad_cosecha", "unidades de cosecha"),
-            Map.entry("fito_ficha", "fichas fitosanitarias"),
-            Map.entry("flujo_escenario", "escenarios de flujo de efectivo"),
-            Map.entry("flujo_escenario_protocolo", "protocolos de escenarios de flujo"),
-            Map.entry("flujo_siembra_planeada", "siembras planeadas"));
+    /** Cómo se dice cada tabla al explicar por qué no se puede eliminar: {singular, plural}. */
+    static final Map<String, String[]> DESCRIPCION = Map.ofEntries(
+            Map.entry("lotes", new String[]{"lote", "lotes"}),
+            Map.entry("variedades", new String[]{"variedad", "variedades"}),
+            Map.entry("tipoplanta", new String[]{"tipo de planta", "tipos de planta"}),
+            Map.entry("prognut", new String[]{"aplicación de programa nutricional", "aplicaciones de programas nutricionales"}),
+            Map.entry("cat_protocolos_nutricion", new String[]{"protocolo nutricional", "protocolos nutricionales"}),
+            Map.entry("balancenutrientes", new String[]{"balance nutrimental", "balances nutrimentales"}),
+            Map.entry("bio_referencia_demanda_fuente", new String[]{"referencia de demanda", "referencias de demanda"}),
+            Map.entry("bio_referencia_foliar_fuente", new String[]{"referencia foliar", "referencias foliares"}),
+            Map.entry("bio_referencia_suelo_macro", new String[]{"referencia de suelo", "referencias de suelo"}),
+            Map.entry("cultivo_unidad_cosecha", new String[]{"unidad de cosecha", "unidades de cosecha"}),
+            Map.entry("fito_ficha", new String[]{"ficha fitosanitaria", "fichas fitosanitarias"}),
+            Map.entry("flujo_escenario", new String[]{"escenario de flujo de efectivo", "escenarios de flujo de efectivo"}),
+            Map.entry("flujo_escenario_protocolo", new String[]{"protocolo de escenario de flujo", "protocolos de escenarios de flujo"}),
+            Map.entry("flujo_siembra_planeada", new String[]{"siembra planeada", "siembras planeadas"}));
 
     private final ProveedorConexion conexiones;
 
@@ -156,8 +156,8 @@ public class CultivosDAO implements CultivosRepositorio {
         try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(sql.toString())) {
             while (rs.next()) {
                 String t = rs.getString(1);
-                usos.computeIfAbsent(rs.getInt(2), k -> new ArrayList<>())
-                        .add(new UsoCultivo(t, DESCRIPCION.getOrDefault(t.toLowerCase(), "registros de " + t), rs.getInt(3)));
+                String[] d = DESCRIPCION.getOrDefault(t.toLowerCase(), new String[]{"registro de " + t, "registros de " + t});
+                usos.computeIfAbsent(rs.getInt(2), k -> new ArrayList<>()).add(new UsoCultivo(t, d[0], d[1], rs.getInt(3)));
             }
         }
         // Primero lo que más pesa para el usuario (lotes, variedades…), luego el resto por nombre.
@@ -166,7 +166,7 @@ public class CultivosDAO implements CultivosRepositorio {
             int pa = prioridad.indexOf(a.tabla()), pb = prioridad.indexOf(b.tabla());
             pa = pa < 0 ? 99 : pa;
             pb = pb < 0 ? 99 : pb;
-            return pa != pb ? Integer.compare(pa, pb) : a.descripcion().compareTo(b.descripcion());
+            return pa != pb ? Integer.compare(pa, pb) : a.plural().compareTo(b.plural());
         }));
         return usos;
     }

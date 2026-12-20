@@ -23,7 +23,7 @@ class CultivosModeloTest {
         ReferenciaCE ce = new ReferenciaCE(new BigDecimal("10.00"), new BigDecimal("15.00"), new BigDecimal("30.00"),
                 null, null, null, "Fúlvicos", null, null, null);
         return new FichaCultivo(1, new DatosCultivo("PIÑA", "Ananas comosus", 1, true, ce), PINA, true,
-                List.of(new UsoCultivo("lotes", "lotes", 8)));
+                List.of(new UsoCultivo("lotes", "lote", "lotes", 8)));
     }
 
     @Test

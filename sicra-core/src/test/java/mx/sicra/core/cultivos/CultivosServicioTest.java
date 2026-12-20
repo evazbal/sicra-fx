@@ -132,10 +132,10 @@ class CultivosServicioTest {
     void eliminarSoloSinUsosYDiceCuales() throws Exception {
         FichaCultivo m = s.crear(d("MAIZ", 2));
         FichaCultivo l = s.crear(d("LIMON", 1));
-        repo.usos.put(m.id(), List.of(new UsoCultivo("lotes", "lotes", 3), new UsoCultivo("variedades", "variedades", 2),
-                new UsoCultivo("prognut", "aplicaciones de programas nutricionales", 1)));
-        assertEquals("No se puede eliminar MAIZ: lo usan 3 lotes, 2 variedades y 1 aplicaciones de programas "
-                + "nutricionales. Dele de baja: deja de ofrecerse al registrar lotes y conserva su información.",
+        repo.usos.put(m.id(), List.of(new UsoCultivo("lotes", "lote", "lotes", 3), new UsoCultivo("variedades", "variedad", "variedades", 2),
+                new UsoCultivo("cat_protocolos_nutricion", "protocolo nutricional", "protocolos nutricionales", 1)));
+        assertEquals("No se puede eliminar MAIZ: lo usan 3 lotes, 2 variedades y 1 protocolo nutricional. "
+                + "Dele de baja: deja de ofrecerse al registrar lotes y conserva su información.",
                 assertThrows(ErrorNegocio.class, () -> s.eliminar(m.id())).getMessage());
         s.eliminar(l.id());
         assertFalse(repo.datos.containsKey(l.id()));
