@@ -56,7 +56,7 @@ public class PersonalDAO implements PersonalRepositorio {
 
     @Override
     public List<Salario> salarios() throws SQLException {
-        String sql = "SELECT i.idInsumos, i.Nombre, x.idPrecioInsumos, x.precio FROM insumos i "
+        String sql = "SELECT i.idInsumos, i.Nombre, x.idPrecioInsumos, x.precio, x.fecha FROM insumos i "
                 + "JOIN precioinsumos x ON x.idPrecioInsumos = (SELECT y.idPrecioInsumos FROM precioinsumos y "
                 + "  WHERE y.idInsumos = i.idInsumos ORDER BY y.fecha DESC, y.idPrecioInsumos DESC LIMIT 1) "
                 + "WHERE i.Categoria = 'MANO DE OBRA' AND COALESCE(i.Status, 1) <> 0 ORDER BY i.Nombre";
@@ -64,7 +64,9 @@ public class PersonalDAO implements PersonalRepositorio {
              ResultSet rs = ps.executeQuery()) {
             List<Salario> l = new ArrayList<>();
             while (rs.next()) {
-                l.add(new Salario(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getDouble(4)));
+                java.sql.Date f = rs.getDate(5);
+                l.add(new Salario(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getDouble(4),
+                        f == null ? null : f.toLocalDate()));
             }
             return l;
         }

@@ -1,6 +1,7 @@
 package mx.sicra.core.personal;
 
 import java.text.NumberFormat;
+import java.time.LocalDate;
 import java.util.Locale;
 
 /**
@@ -8,8 +9,13 @@ import java.util.Locale;
  *
  * @param idInsumo lo que las pantallas guardan como "tipo de salario"
  * @param idPrecio lo que guardan como "costo del salario"
+ * @param fecha    fecha de esa tarifa, o {@code null}
  */
-public record Salario(int idInsumo, String nombre, int idPrecio, double precio) {
+public record Salario(int idInsumo, String nombre, int idPrecio, double precio, LocalDate fecha) {
+
+    public Salario(int idInsumo, String nombre, int idPrecio, double precio) {
+        this(idInsumo, nombre, idPrecio, precio, null);
+    }
 
     /** «JORNADA 5 HORAS (HUEYAPAN) · $260.00». */
     public String texto() {
