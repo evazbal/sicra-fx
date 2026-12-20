@@ -61,6 +61,9 @@
 .table-view .table-cell.alinear-centro  { -fx-alignment: CENTER; }
 .table-view .table-cell.texto-tenue      { -fx-text-fill: -color-fg-muted; }
 .tabla-sicra .placeholder .label { -fx-text-fill: -color-fg-muted; }
+/* Filas que ya no se pueden elegir (p. ej. personal «ya agregado»). */
+.tabla-sicra .table-row-cell:atenuada { -fx-opacity: 0.5; }
+.tabla-sicra .table-row-cell:atenuada .text { -fx-font-style: italic; }
 
 /* --- Barra de acciones (BarraAccionesFX) --- */
 .barra-acciones { -fx-spacing: 8; -fx-alignment: CENTER-RIGHT; -fx-padding: 10 0 0 0; }

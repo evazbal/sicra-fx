@@ -41,16 +41,32 @@ public class TablaFX<T> extends TableView<T> {
     private final FilteredList<T> filtrados = new FilteredList<>(datos);
     private final Label vacio = new Label("Sin datos");
     private Consumer<T> alActivar;
+    /** Búsqueda por texto y condición extra (p. ej. un filtro por grupo): se combinan. */
+    private final javafx.beans.property.ObjectProperty<Predicate<T>> porTexto =
+            new javafx.beans.property.SimpleObjectProperty<>(x -> true);
+    private final javafx.beans.property.ObjectProperty<Predicate<T>> porCondicion =
+            new javafx.beans.property.SimpleObjectProperty<>(x -> true);
+    /** Filas que se muestran atenuadas (p. ej. «ya agregada»); {@code null} = ninguna. */
+    private Predicate<T> atenuada;
+    private static final javafx.css.PseudoClass ATENUADA = javafx.css.PseudoClass.getPseudoClass("atenuada");
 
     public TablaFX() {
         SortedList<T> ordenados = new SortedList<>(filtrados);
         ordenados.comparatorProperty().bind(comparatorProperty());
         setItems(ordenados);
+        filtrados.predicateProperty().bind(Bindings.createObjectBinding(
+                () -> porTexto.get().and(porCondicion.get()), porTexto, porCondicion));
         getStyleClass().addAll("tabla-sicra", "striped");   // striped = fila alterna (zebra)
         setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         setPlaceholder(vacio);
         setRowFactory(t -> {
-            TableRow<T> fila = new TableRow<>();
+            TableRow<T> fila = new TableRow<>() {
+                @Override
+                protected void updateItem(T item, boolean vacia) {
+                    super.updateItem(item, vacia);
+                    pseudoClassStateChanged(ATENUADA, !vacia && item != null && atenuada != null && atenuada.test(item));
+                }
+            };
             fila.setOnMouseClicked(e -> {
                 if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !fila.isEmpty()
                         && alActivar != null) {
@@ -114,15 +130,27 @@ public class TablaFX<T> extends TableView<T> {
         return datos;
     }
 
-    /** Filtra con lo que se escriba en {@code texto} (contiene, sin mayúsculas ni acentos). */
+    /** Filtra con lo que se escriba en {@code texto}: todas sus palabras, en cualquier orden, sin mayúsculas ni acentos. */
     public void filtrarCon(ObservableValue<String> texto, Function<T, String> enQueBuscar) {
-        filtrados.predicateProperty().bind(Bindings.createObjectBinding(() -> {
-            String buscado = Textos.normalizar(texto.getValue());
-            if (buscado.isEmpty()) {
+        porTexto.bind(Bindings.createObjectBinding(() -> {
+            String buscado = texto.getValue();
+            if (Textos.normalizar(buscado).isEmpty()) {
                 return x -> true;
             }
-            return (Predicate<T>) x -> Textos.normalizar(enQueBuscar.apply(x)).contains(buscado);
+            return (Predicate<T>) x -> Textos.coincide(enQueBuscar.apply(x), buscado);
         }, texto));
+    }
+
+    /** Condición extra que se combina con la búsqueda (p. ej. el grupo elegido en un combo). */
+    public void filtrarTambien(javafx.beans.value.ObservableValue<Predicate<T>> condicion) {
+        porCondicion.bind(Bindings.createObjectBinding(
+                () -> condicion.getValue() == null ? x -> true : condicion.getValue(), condicion));
+    }
+
+    /** Filas atenuadas (pseudoclase {@code :atenuada}), p. ej. las que ya no se pueden elegir. */
+    public void setFilaAtenuada(Predicate<T> cuales) {
+        this.atenuada = cuales;
+        refresh();
     }
 
     /** Cuántas filas se ven (tras el filtro), para un rótulo "11 ciclos". */

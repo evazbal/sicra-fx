@@ -19,6 +19,24 @@ final class Textos {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).trim();
     }
 
+    /**
+     * ¿{@code texto} contiene TODAS las palabras de {@code buscado}, en cualquier orden? Sin acentos ni
+     * mayúsculas: «jornada 5 hue» encuentra «JORNADA 5 HORAS (HUEYAPAN)». Búsqueda vacía = sí.
+     */
+    static boolean coincide(String texto, String buscado) {
+        String b = normalizar(buscado);
+        if (b.isEmpty()) {
+            return true;
+        }
+        String t = normalizar(texto);
+        for (String palabra : b.split("\\s+")) {
+            if (!t.contains(palabra)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** "#,##0.00" con formato de México; {@code decimales} 0 = entero con separador de miles. */
     static DecimalFormat formatoNumero(int decimales) {
         String patron = decimales <= 0 ? "#,##0" : "#,##0." + "0".repeat(decimales);
