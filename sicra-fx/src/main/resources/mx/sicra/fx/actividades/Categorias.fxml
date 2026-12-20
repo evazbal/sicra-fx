@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.actividades.FormularioActividadFX?>
+<?import mx.sicra.fx.actividades.FormularioCategoriaFX?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="760.0" prefWidth="1360.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.actividades.CategoriasControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2s-shape-outline" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Categorías de inversión y actividades" />
+                  <Label styleClass="text-muted" text="Cómo se agrupan los costos: cada actividad que se registra en eventos, gastos distribuibles o la app móvil pertenece a una categoría." />
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <ComboBox fx:id="cmbEstado" prefWidth="170.0" />
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <SplitPane fx:id="split">
+         <items>
+            <VBox fx:id="colCategorias" minWidth="380.0" prefWidth="600.0" spacing="8.0">
+               <padding>
+                  <Insets right="12.0" />
+               </padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label styleClass="title-4" text="Categorías" />
+                        <TextField fx:id="txtBuscarCat" promptText="Buscar categoría…" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="lblConteoCat" minWidth="-Infinity" styleClass="text-muted" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tablaCat" VBox.vgrow="ALWAYS" />
+                  <Label fx:id="lblTituloCat" styleClass="text-bold" wrapText="true" />
+                  <FormularioCategoriaFX fx:id="formCat" />
+                  <Label fx:id="lblUsoCat" minHeight="-Infinity" styleClass="text-muted" wrapText="true" />
+                  <BarraAccionesFX fx:id="barraCat" />
+               </children>
+            </VBox>
+            <VBox fx:id="colActividades" minWidth="420.0" prefWidth="640.0" spacing="8.0">
+               <padding>
+                  <Insets left="12.0" />
+               </padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label fx:id="lblTituloActs" minWidth="-Infinity" styleClass="title-4" />
+                        <TextField fx:id="txtBuscarAct" promptText="Buscar actividad…" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="lblConteoAct" minWidth="-Infinity" styleClass="text-muted" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tablaAct" VBox.vgrow="ALWAYS" />
+                  <Label fx:id="lblTituloAct" styleClass="text-bold" wrapText="true" />
+                  <FormularioActividadFX fx:id="formAct" />
+                  <Label fx:id="lblUsoAct" minHeight="-Infinity" styleClass="text-muted" wrapText="true" />
+                  <BarraAccionesFX fx:id="barraAct" />
+               </children>
+            </VBox>
+         </items>
+      </SplitPane>
+   </center>
+</BorderPane>

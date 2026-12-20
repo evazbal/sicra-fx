@@ -10,10 +10,18 @@ PINEAPPLE="${1:-../Pineapple}"
 
 ./mvnw -q -B install
 
+# Reemplaza un JAR sin tocar el que esté usando un SiCRA abierto: copia a un temporal y renombra (mv es atómico
+# y crea un archivo nuevo). Con «cp -f» se sobrescribía el mismo archivo y la JVM en marcha ya no encontraba sus
+# clases (NoClassDefFoundError → la pantalla caía al respaldo Swing).
+poner() {  # poner <jar origen> <destino>
+    cp "$1" "$2.nuevo"
+    mv -f "$2.nuevo" "$2"
+}
+
 copiar() {  # copiar <módulo> <nombre en Libs>
     local jar
     jar=$(ls "$1"/target/"$1"-*.jar | grep -v -E -- '-(sources|javadoc|tests)\.jar$' | head -1)
-    cp -f "$jar" "$PINEAPPLE/Libs/$2"
+    poner "$jar" "$PINEAPPLE/Libs/$2"
     echo "  $jar -> $PINEAPPLE/Libs/$2"
 }
 copiar sicra-core sicra-core.jar
@@ -25,7 +33,7 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 ./mvnw -q -B -pl sicra-fx dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory="$TMP"
 for lib in atlantafx-base fxgraphics2d ikonli-core ikonli-javafx ikonli-materialdesign2-pack; do
     jar=$(ls "$TMP"/"$lib"-[0-9]*.jar)
-    cp -f "$jar" "$PINEAPPLE/Libs/"
+    poner "$jar" "$PINEAPPLE/Libs/$(basename "$jar")"
     echo "  $(basename "$jar") -> $PINEAPPLE/Libs/"
 done
 echo "Listo. Recompila Pineapple (ant jar) para que tome el JAR nuevo."
