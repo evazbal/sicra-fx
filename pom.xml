@@ -61,6 +61,13 @@
                 <version>${javafx.version}</version>
                 <scope>provided</scope>
             </dependency>
+            <!-- Mapa de lotes: WebView (Leaflet). En el Java de SiCRA: javafx.web + javafx.media (jre.conf). -->
+            <dependency>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-web</artifactId>
+                <version>${javafx.version}</version>
+                <scope>provided</scope>
+            </dependency>
             <dependency>
                 <groupId>io.github.mkpaz</groupId>
                 <artifactId>atlantafx-base</artifactId>

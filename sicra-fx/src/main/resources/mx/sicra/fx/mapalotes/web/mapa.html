@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Mapa de lotes de SiCRA (escritorio). Leaflet va DENTRO del JAR (sin CDN): funciona sin internet salvo
+         los mosaicos. Java llama a SiCRA.* y recibe los clics por el objeto "java" (MapaLotesControlador.Puente). -->
+    <link rel="stylesheet" href="leaflet.css">
+    <link rel="stylesheet" href="MarkerCluster.css">
+    <link rel="stylesheet" href="MarkerCluster.Default.css">
+    <link rel="stylesheet" href="mapa.css">
+</head>
+<body>
+    <div id="mapa"></div>
+    <div id="aviso" hidden></div>
+    <!-- El navegador de JavaFX (WebKit) a veces NO repinta mosaicos ya cargados cuando se colocan con
+         transformaciones 3D (translate3d): quedaban cuadros vacíos tras el zoom hasta mover el mapa. -->
+    <script>window.L_DISABLE_3D = true;</script>
+    <script src="leaflet.js"></script>
+    <script src="leaflet.markercluster.js"></script>
+    <script src="mapa.js"></script>
+</body>
+</html>

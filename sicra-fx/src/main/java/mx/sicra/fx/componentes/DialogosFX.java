@@ -41,16 +41,16 @@ public final class DialogosFX {
     }
 
     public static void informar(Node ref, String titulo, String mensaje) {
-        mostrar(ref, "informar", "mdi2i-information-outline", titulo, mensaje, null, null, false, null);
+        mostrar(ref, "informar", "mdi2i-information-outline", titulo, mensaje, null, null, false, null, null);
     }
 
     public static void avisar(Node ref, String titulo, String mensaje) {
-        mostrar(ref, "avisar", "mdi2a-alert-outline", titulo, mensaje, null, null, false, null);
+        mostrar(ref, "avisar", "mdi2a-alert-outline", titulo, mensaje, null, null, false, null, null);
     }
 
     /** Error técnico: el mensaje para el usuario y, en tenue, el detalle (p. ej. el de la excepción). */
     public static void error(Node ref, String titulo, String mensaje, String detalle) {
-        mostrar(ref, "error", "mdi2a-alert-circle-outline", titulo, mensaje, detalle, null, false, null);
+        mostrar(ref, "error", "mdi2a-alert-circle-outline", titulo, mensaje, detalle, null, false, null, null);
     }
 
     /**
@@ -76,8 +76,17 @@ public final class DialogosFX {
      */
     public static void confirmar(Node ref, String titulo, String mensaje, String textoAceptar, boolean peligroso,
             Runnable alAceptar) {
+        confirmar(ref, titulo, mensaje, textoAceptar, peligroso, alAceptar, null);
+    }
+
+    /**
+     * Como {@link #confirmar(Node, String, String, String, boolean, Runnable)}, y si NO acepta (Cancelar o Esc)
+     * se ejecuta {@code alCancelar} (p. ej. regresar algo que el usuario movió).
+     */
+    public static void confirmar(Node ref, String titulo, String mensaje, String textoAceptar, boolean peligroso,
+            Runnable alAceptar, Runnable alCancelar) {
         mostrar(ref, "confirmar", "mdi2h-help-circle-outline", titulo, mensaje, null, textoAceptar, peligroso,
-                alAceptar);
+                alAceptar, alCancelar);
     }
 
     /**
@@ -146,10 +155,10 @@ public final class DialogosFX {
     // ------------------------------------------------------------------ construcción
 
     private static void mostrar(Node ref, String tipo, String icono, String titulo, String mensaje, String detalle,
-            String textoAceptar, boolean peligroso, Runnable alAceptar) {
+            String textoAceptar, boolean peligroso, Runnable alAceptar, Runnable alCancelar) {
         Optional<RaizFX> raiz = RaizFX.de(ref);
         if (raiz.isEmpty()) {
-            alertaDeRespaldo(ref, tipo, titulo, mensaje, detalle, alAceptar);
+            alertaDeRespaldo(ref, tipo, titulo, mensaje, detalle, alAceptar, alCancelar);
             return;
         }
         ModalPane modal = raiz.get().modal();
@@ -176,9 +185,15 @@ public final class DialogosFX {
         botones.setAlignment(Pos.CENTER_RIGHT);
         Button principal;
         Runnable cerrar = () -> modal.hide(true);
+        Runnable cancelarYCerrar = () -> {
+            cerrar.run();
+            if (alCancelar != null) {
+                alCancelar.run();
+            }
+        };
         if (alAceptar != null) {
             Button cancelar = new Button("Cancelar");
-            cancelar.setOnAction(e -> cerrar.run());
+            cancelar.setOnAction(e -> cancelarYCerrar.run());
             principal = new Button(textoAceptar);
             principal.getStyleClass().add(peligroso ? Styles.DANGER : Styles.ACCENT);
             principal.setOnAction(e -> { cerrar.run(); alAceptar.run(); });
@@ -196,7 +211,7 @@ public final class DialogosFX {
         HBox.setHgrow(textos, Priority.ALWAYS);
         caja.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE) {
-                cerrar.run();
+                cancelarYCerrar.run();
                 e.consume();
             } else if (e.getCode() == KeyCode.ENTER) {
                 principal.fire();
@@ -210,7 +225,7 @@ public final class DialogosFX {
 
     /** Sin RaizFX (pantalla no estándar): Alert de JavaFX. */
     private static void alertaDeRespaldo(Node ref, String tipo, String titulo, String mensaje, String detalle,
-            Runnable alAceptar) {
+            Runnable alAceptar, Runnable alCancelar) {
         Alert.AlertType t = switch (tipo) {
             case "confirmar" -> Alert.AlertType.CONFIRMATION;
             case "avisar" -> Alert.AlertType.WARNING;
@@ -225,6 +240,8 @@ public final class DialogosFX {
         Optional<ButtonType> r = a.showAndWait();
         if (alAceptar != null && r.isPresent() && r.get() == ButtonType.OK) {
             alAceptar.run();
+        } else if (alCancelar != null) {
+            alCancelar.run();
         }
     }
 }
