@@ -127,4 +127,10 @@ class CalculadoraAplicacionTest {
         assertEquals(Semaforo.Color.VERDE, CalculadoraAplicacion.semaforoPrograma(p, ZONA).n().color());
         assertEquals("1.20", CalculadoraAplicacion.semaforoPrograma(p, ZONA).n().texto());
     }
+
+    @Test
+    void porHectareaReparteElTotalEnLaSuperficie() {
+        assertEquals(194.071017, PorHectarea.cantidad(1011.11, 5.21), 0.0);
+        assertEquals(0.0, PorHectarea.cantidad(100, 0), 0.0);
+    }
 }
