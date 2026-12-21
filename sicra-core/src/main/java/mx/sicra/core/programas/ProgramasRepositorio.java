@@ -33,6 +33,9 @@ public interface ProgramasRepositorio {
     /** Lo que aporta cada insumo de cada aplicación del programa (con su último precio), para los totales. */
     List<CalculadoraAplicacion.AporteRenglon> aportesPrograma(int idPrograma) throws SQLException;
 
+    /** Igual que {@link #aportesPrograma} con la fecha de cada aplicación, ordenados por fecha (acumulados). */
+    List<CalculadoraAplicacion.AporteFechado> aportesFechadosPrograma(int idPrograma) throws SQLException;
+
     /** Etapas fenológicas del cultivo (clave → título), en orden. */
     LinkedHashMap<String, String> etapasObjetivo(int idCultivo) throws SQLException;
 }

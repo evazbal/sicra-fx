@@ -1,5 +1,7 @@
 package mx.sicra.core.programas;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -18,9 +20,9 @@ import mx.sicra.core.nutricion.Elementos;
 import mx.sicra.core.nutricion.RangosBalance;
 
 /**
- * {@link ProgramasRepositorio} sobre MySQL: mismas consultas que {@code Procesos.ProgNutDAO} de Pineapple, y los
- * valores se leen como {@code float} igual que ahí, para que la pantalla JavaFX y la Swing calculen con los mismos
- * números.
+ * {@link ProgramasRepositorio} sobre MySQL: mismas consultas que {@code Procesos.ProgNutDAO} de Pineapple; la
+ * composición se lee en {@code float} (así son las columnas) y los aportes del programa salen de la vista
+ * {@code v_aporte_insumo_aplicado}.
  */
 public class ProgramasDAO implements ProgramasRepositorio {
 
@@ -148,20 +150,17 @@ public class ProgramasDAO implements ProgramasRepositorio {
         }
     }
 
-    /** Un renglón del diseño; la composición solo para NUTRIENTE, como {@code ProgNutDAO.mapInsumoConNutrientes}. */
+    /** Un renglón del diseño, con la composición de cualquier categoría (aporta todo lo declarado). */
     private static RenglonDiseno renglon(Connection c, ResultSet r, float dosis) throws SQLException {
         String categoria = r.getString("Categoria");
         String estado = r.getString("estado_fisico");
-        Composicion comp = null;
-        if ("NUTRIENTE".equals(categoria)) {
-            comp = new Composicion(r.getFloat("N"), r.getFloat("P"), r.getFloat("K"), r.getFloat("Ca"),
-                    r.getFloat("Mg"), r.getFloat("S"), r.getFloat("Zn"), r.getFloat("B"), r.getFloat("Fe"),
-                    r.getFloat("Cu"), r.getFloat("Mn"), r.getFloat("Mo"), r.getFloat("Co"), r.getFloat("Si"),
-                    r.getFloat("Humicos"), r.getFloat("Fulvicos"), r.getFloat("n_no3"), r.getFloat("n_nh4"),
-                    r.getFloat("n_ureico"), r.getFloat("cl"), r.getFloat("na"), r.getFloat("hco3"));
-        }
+        Composicion comp = new Composicion(r.getFloat("N"), r.getFloat("P"), r.getFloat("K"), r.getFloat("Ca"),
+                r.getFloat("Mg"), r.getFloat("S"), r.getFloat("Zn"), r.getFloat("B"), r.getFloat("Fe"),
+                r.getFloat("Cu"), r.getFloat("Mn"), r.getFloat("Mo"), r.getFloat("Co"), r.getFloat("Si"),
+                r.getFloat("Humicos"), r.getFloat("Fulvicos"), r.getFloat("n_no3"), r.getFloat("n_nh4"),
+                r.getFloat("n_ureico"), r.getFloat("cl"), r.getFloat("na"), r.getFloat("hco3"));
         int id = r.getInt("idInsumos");
-        float[] ia = aportesIngredientesActivos(c, id);
+        double[] ia = aportesIngredientesActivos(c, id);
         return new RenglonDiseno(id, texto(r.getString("Nombre")), categoria,
                 "SOLIDO".equals(estado) ? "kg" : "LIQUIDO".equals(estado) ? "L" : null, dosis, 0f, comp,
                 r.getInt("grado_proteccion"), r.getFloat("CE_1g_L"), r.getFloat("pH_1_Porciento"),
@@ -169,11 +168,12 @@ public class ProgramasDAO implements ProgramasRepositorio {
     }
 
     /**
-     * Húmicos, fúlvicos y silicio declarados como ingrediente activo, en fracción (misma regla que
-     * {@code IngredienteActivoDAO.aportesOtrosPorInsumo}).
+     * Húmicos, fúlvicos y silicio declarados como ingrediente activo, en fracción, con la misma aritmética DECIMAL que
+     * la vista {@code v_aporte_insumo_aplicado}: concentración ÷ 100 (porcentaje), ÷ 1000 (g/L) o ÷ 1 000 000 (ppm) a 8
+     * decimales, sumadas exactas y al final a double.
      */
-    private static float[] aportesIngredientesActivos(Connection c, int idInsumo) throws SQLException {
-        float hum = 0, ful = 0, si = 0;
+    private static double[] aportesIngredientesActivos(Connection c, int idInsumo) throws SQLException {
+        BigDecimal hum = BigDecimal.ZERO, ful = BigDecimal.ZERO, si = BigDecimal.ZERO;
         String sql = "SELECT iia.Concentracion, iia.Unidad, ca.aporta_a FROM insumo_ingrediente_activo iia "
                 + "JOIN cat_ingrediente_activo ca ON ca.idIngredienteActivo = iia.idIngredienteActivo "
                 + "WHERE iia.idInsumos = ? AND ca.aporta_a IS NOT NULL";
@@ -181,33 +181,34 @@ public class ProgramasDAO implements ProgramasRepositorio {
             ps.setInt(1, idInsumo);
             try (ResultSet r = ps.executeQuery()) {
                 while (r.next()) {
-                    double conc = r.getBigDecimal(1) == null ? 0 : r.getBigDecimal(1).doubleValue();
+                    BigDecimal conc = r.getBigDecimal(1) == null ? BigDecimal.ZERO : r.getBigDecimal(1);
                     String u = r.getString(2);
-                    float frac = switch (u == null ? "" : u) {
-                        case "porcentaje" -> (float) (conc / 100.0);
-                        case "g_L" -> (float) (conc / 1000.0);
-                        case "ppm" -> (float) (conc / 1_000_000.0);
-                        default -> 0f;
+                    long divisor = switch (u == null ? "" : u) {
+                        case "porcentaje" -> 100;
+                        case "g_L" -> 1000;
+                        case "ppm" -> 1_000_000;
+                        default -> 0;
                     };
+                    BigDecimal frac = divisor == 0 ? BigDecimal.ZERO
+                            : conc.divide(BigDecimal.valueOf(divisor), conc.scale() + 4, RoundingMode.HALF_UP);
                     switch (r.getString(3)) {
-                        case "HUMICOS" -> hum += frac;
-                        case "FULVICOS" -> ful += frac;
-                        case "SILICIO" -> si += frac;
+                        case "HUMICOS" -> hum = hum.add(frac);
+                        case "FULVICOS" -> ful = ful.add(frac);
+                        case "SILICIO" -> si = si.add(frac);
                         default -> {
                         }
                     }
                 }
             }
         }
-        return new float[]{hum, ful, si};
+        return new double[]{hum.doubleValue(), ful.doubleValue(), si.doubleValue()};
     }
 
     @Override
     public Map<Integer, Float> ultimosPrecios() throws SQLException {
-        String sql = "SELECT i.idInsumos, i.precio FROM precioinsumos i "
-                + "JOIN (SELECT idInsumos, MAX(fecha) AS ultima_fecha FROM precioinsumos GROUP BY idInsumos) ultimos "
-                + "ON i.idInsumos = ultimos.idInsumos AND i.fecha = ultimos.ultima_fecha "
-                + "JOIN insumos ins ON i.idInsumos = ins.idInsumos ORDER BY ins.idInsumos";
+        // El último: por fecha y, si hay dos el mismo día, el último registrado (como la vista de V242).
+        String sql = "SELECT idInsumos, precio FROM precioinsumos ORDER BY idInsumos, fecha DESC, "
+                + "idPrecioInsumos DESC";
         Map<Integer, Float> m = new HashMap<>();
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql);
                 ResultSet r = ps.executeQuery()) {
@@ -220,36 +221,41 @@ public class ProgramasDAO implements ProgramasRepositorio {
 
     @Override
     public List<CalculadoraAplicacion.AporteRenglon> aportesPrograma(int idPrograma) throws SQLException {
-        String sql = "SELECT (nutrientes.N/100)*AP_D.Dosis, (nutrientes.P_elem/100)*AP_D.Dosis, "
-                + "(nutrientes.K_elem/100)*AP_D.Dosis, (nutrientes.Ca_elem/100)*AP_D.Dosis, "
-                + "(nutrientes.Mg_elem/100)*AP_D.Dosis, (nutrientes.S/100)*AP_D.Dosis, (nutrientes.Zn/100)*AP_D.Dosis, "
-                + "(nutrientes.B/100)*AP_D.Dosis, (nutrientes.Fe/100)*AP_D.Dosis, (nutrientes.Cu/100)*AP_D.Dosis, "
-                + "(nutrientes.Mn/100)*AP_D.Dosis, (nutrientes.Mo/100)*AP_D.Dosis, (nutrientes.Co/100)*AP_D.Dosis, "
-                + "(nutrientes.Si/100)*AP_D.Dosis, (nutrientes.Humicos/100)*AP_D.Dosis, "
-                + "(nutrientes.Fulvicos/100)*AP_D.Dosis, N1.UltimoPrecio*AP_D.Dosis "
-                + "FROM aplicaciones "
-                + "INNER JOIN aplicaciones_detalles AS AP_D ON AP_D.idAplicaciones=aplicaciones.idAplicaciones "
-                + "INNER JOIN insumos ON AP_D.idInsumos=insumos.idInsumos "
-                + "LEFT JOIN nutrientes ON nutrientes.idInsumos=insumos.idInsumos "
-                + "INNER JOIN (SELECT CON2.idInsumos, CON2.Nombre, CON1.UltimaFecha, CON2.precio AS UltimoPrecio "
-                + "FROM (SELECT PI.idInsumos, MAX(PI.fecha) AS UltimaFecha FROM precioinsumos PI GROUP BY PI.idInsumos) "
-                + "AS CON1 INNER JOIN (SELECT I.idInsumos, I.Nombre, PI.fecha, PI.precio FROM insumos AS I "
-                + "INNER JOIN precioinsumos AS PI ON I.idInsumos = PI.idInsumos) AS CON2 "
-                + "WHERE CON1.idInsumos=CON2.idInsumos AND CON1.UltimaFecha=CON2.fecha) AS N1 "
-                + "ON N1.idInsumos=AP_D.idInsumos "
-                + "INNER JOIN (SELECT aplicaciones.idAplicaciones IDAP FROM balancenutrientes INNER JOIN aplicaciones "
-                + "ON aplicaciones.idBalanceNutrientes=balancenutrientes.idBalanceNutrientes) AS BalNut "
-                + "ON aplicaciones.idAplicaciones=BalNut.IDAP "
-                + "WHERE aplicaciones.idPrograma=? ORDER BY aplicaciones.idAplicaciones, insumos.Nombre";
+        // Vista única del aporte (V242): misma regla que el diseño de cada aplicación.
+        String sql = "SELECT N, P, K, Ca, Mg, S, Zn, B, Fe, Cu, Mn, Mo, Co, Si, Humicos, Fulvicos, Costo "
+                + "FROM v_aporte_insumo_aplicado WHERE idPrograma = ? ORDER BY idAplicaciones, Nombre";
         List<CalculadoraAplicacion.AporteRenglon> l = new ArrayList<>();
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, idPrograma);
             try (ResultSet r = ps.executeQuery()) {
                 while (r.next()) {
-                    l.add(new CalculadoraAplicacion.AporteRenglon(new Elementos(r.getFloat(1), r.getFloat(2),
-                            r.getFloat(3), r.getFloat(4), r.getFloat(5), r.getFloat(6), r.getFloat(7), r.getFloat(8),
-                            r.getFloat(9), r.getFloat(10), r.getFloat(11), r.getFloat(12), r.getFloat(13),
-                            r.getFloat(14), r.getFloat(15), r.getFloat(16)), r.getFloat(17)));
+                    l.add(new CalculadoraAplicacion.AporteRenglon(new Elementos(r.getDouble(1), r.getDouble(2),
+                            r.getDouble(3), r.getDouble(4), r.getDouble(5), r.getDouble(6), r.getDouble(7),
+                            r.getDouble(8), r.getDouble(9), r.getDouble(10), r.getDouble(11), r.getDouble(12),
+                            r.getDouble(13), r.getDouble(14), r.getDouble(15), r.getDouble(16)), r.getDouble(17)));
+                }
+            }
+        }
+        return l;
+    }
+
+    @Override
+    public List<CalculadoraAplicacion.AporteFechado> aportesFechadosPrograma(int idPrograma) throws SQLException {
+        String sql = "SELECT a.Fecha, V.N, V.P, V.K, V.Ca, V.Mg, V.S, V.Zn, V.B, V.Fe, V.Cu, V.Mn, V.Mo, V.Co, V.Si, "
+                + "V.Humicos, V.Fulvicos, V.Costo FROM v_aporte_insumo_aplicado V "
+                + "INNER JOIN aplicaciones a ON a.idAplicaciones = V.idAplicaciones "
+                + "WHERE V.idPrograma = ? ORDER BY a.Fecha, V.idAplicaciones, V.Nombre";
+        List<CalculadoraAplicacion.AporteFechado> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, idPrograma);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    l.add(new CalculadoraAplicacion.AporteFechado(r.getDate(1).toLocalDate(),
+                            new CalculadoraAplicacion.AporteRenglon(new Elementos(r.getDouble(2), r.getDouble(3),
+                                    r.getDouble(4), r.getDouble(5), r.getDouble(6), r.getDouble(7), r.getDouble(8),
+                                    r.getDouble(9), r.getDouble(10), r.getDouble(11), r.getDouble(12),
+                                    r.getDouble(13), r.getDouble(14), r.getDouble(15), r.getDouble(16),
+                                    r.getDouble(17)), r.getDouble(18))));
                 }
             }
         }

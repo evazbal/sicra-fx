@@ -15,24 +15,64 @@ class CalculadoraAplicacionTest {
     static final RangosBalance ZONA = new RangosBalance(0.8f, 1.2f, 0.1f, 0.3f, 0.2f, 0.6f, 0.1f, 0.3f, 0.1f, 0.3f);
 
     @Test
-    void fraccionesPasanOxidoAElementoYSoloNutrientes() {
-        Elementos e = Elementos.fracciones(comp(13, 0, 46, 0, 0), true, 0, 0, 0);
+    void fraccionesPasanOxidoAElementoYCuentanTodoLoDeclarado() {
+        Elementos e = Elementos.fracciones(comp(13, 0, 46, 0, 0), 0, 0, 0);
         assertEquals(0.13f, e.n(), 1e-6);
         assertEquals(46 * 0.8302f / 100, e.k(), 1e-6);
-        // Un no nutriente solo conserva lo declarado como ingrediente activo (húmicos/fúlvicos/silicio).
-        Elementos o = Elementos.fracciones(comp(13, 0, 46, 0, 0), false, 0.12f, 0.05f, 0.02f);
-        assertEquals(0f, o.n());
-        assertEquals(0f, o.k());
-        assertEquals(0.12f, o.hum());
-        assertEquals(0.05f, o.ful());
-        assertEquals(0.02f, o.si());
-        assertEquals(Elementos.CERO, Elementos.fracciones(null, true, 0, 0, 0));
+        // Un fungicida cúprico aporta su Cu; sin composición solo cuenta lo declarado como ingrediente activo.
+        Composicion cobre = new Composicion(0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertEquals(0.05, Elementos.fracciones(cobre, 0, 0, 0).cu());
+        Elementos o = Elementos.fracciones(null, 0.12, 0.05, 0.02);
+        assertEquals(0, o.n());
+        assertEquals(0.12, o.hum());
+        assertEquals(0.05, o.ful());
+        assertEquals(0.02, o.si());
+        assertEquals(Elementos.CERO, Elementos.fracciones(null, 0, 0, 0));
+    }
+
+    /**
+     * Cada aporte y cada total a 6 decimales, como la vista v_aporte_insumo_aplicado y el ROUND(…, 6) de los
+     * reportes: 3 × (0.1 × 0.1) da 0.03 exacto, no 0.030000000000000006, y la pantalla y el reporte muestran lo mismo.
+     */
+    @Test
+    void totalesRedondeanASeisDecimalesComoLaVista() {
+        Elementos diez = new Elementos(0.1, 0, 0, 0, 0, 0, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        var i = new InsumoAplicado("NUTRIENTE", 0.1, 0.1, diez);
+        TotalesAplicacion t = CalculadoraAplicacion.totales(List.of(i, i, i), 1000);
+        assertEquals(0.03, t.aporte().n());
+        assertEquals(30.0, t.aporte().zn());                     // g
+        assertEquals(0.03, t.costo());
+        assertEquals(0.000001, CalculadoraAplicacion.redondear6(0.0000005));   // mitad hacia arriba, como ROUND de MySQL
+        assertEquals(6.125, CalculadoraAplicacion.redondear6(6.1250000000000001));
+    }
+
+    @Test
+    void acumuladoPorFechaTerminaEnElTotalDelPrograma() {
+        var d1 = java.time.LocalDate.of(2026, 1, 10);
+        var d2 = java.time.LocalDate.of(2026, 2, 10);
+        var a = new CalculadoraAplicacion.AporteRenglon(new Elementos(1.1, 0, 2, 0, 0, 0, 0.01, 0, 0, 0, 0, 0, 0, 0, 0, 0), 100);
+        var b = new CalculadoraAplicacion.AporteRenglon(new Elementos(0.2, 0, 1, 0, 0, 0, 0.02, 0, 0, 0, 0, 0, 0, 0, 0, 0), 50);
+        var puntos = CalculadoraAplicacion.acumuladoPorFecha(List.of(new CalculadoraAplicacion.AporteFechado(d1, a),
+                new CalculadoraAplicacion.AporteFechado(d1, b), new CalculadoraAplicacion.AporteFechado(d2, a)));
+        assertEquals(2, puntos.size());
+        assertEquals(1.3, puntos.get(0).acumulado().aporte().n());          // mismo día: un solo punto
+        assertEquals(30.0, puntos.get(0).acumulado().aporte().zn());         // g
+        assertEquals(CalculadoraAplicacion.totalesPrograma(List.of(a, b, a)), puntos.get(1).acumulado());
+    }
+
+    @Test
+    void porPlantaMacrosEnGramosMicrosEnMiligramos() {
+        assertEquals(0.285714, PorPlanta.gramos(10, 35000));                  // 10 kg/ha → g/planta
+        assertEquals(5.714286, PorPlanta.miligramos(200, 35000));             // 200 g/ha → mg/planta
+        assertEquals(PorPlanta.miligramos(200, 35000), PorPlanta.miligramosDeKg(0.2, 35000));
+        assertEquals(0.1, PorPlanta.costo(3500, 35000));
+        assertEquals(0, PorPlanta.gramos(10, 0));                             // sin densidad no hay reparto
     }
 
     @Test
     void totalesDeUnaAplicacion() {
-        var kno3 = new InsumoAplicado("NUTRIENTE", 10, 25, Elementos.fracciones(comp(13, 0, 46, 0, 0), true, 0, 0, 0));
-        var zinc = new InsumoAplicado("NUTRIENTE", 2, 80, Elementos.fracciones(comp(0, 0, 0, 0, 14), true, 0, 0, 0));
+        var kno3 = new InsumoAplicado("NUTRIENTE", 10, 25, Elementos.fracciones(comp(13, 0, 46, 0, 0), 0, 0, 0));
+        var zinc = new InsumoAplicado("NUTRIENTE", 2, 80, Elementos.fracciones(comp(0, 0, 0, 0, 14), 0, 0, 0));
         var adherente = new InsumoAplicado("COADYUVANTE", 0.5f, 120, Elementos.CERO);
         TotalesAplicacion t = CalculadoraAplicacion.totales(List.of(kno3, zinc, adherente), 1000);
         assertEquals(1.3f, t.aporte().n(), 1e-5);                 // kg

@@ -38,6 +38,7 @@ class ProgramasServicioTest {
         }
         public Map<Integer, Float> ultimosPrecios() { return Map.of(1, 25f); }
         public List<CalculadoraAplicacion.AporteRenglon> aportesPrograma(int p) { return List.of(); }
+        public List<CalculadoraAplicacion.AporteFechado> aportesFechadosPrograma(int p) { return List.of(); }
         public LinkedHashMap<String, String> etapasObjetivo(int c) { return new LinkedHashMap<>(); }
     }
 

@@ -91,4 +91,9 @@ public class ProgramasServicio {
     public TotalesPrograma totalesPrograma(int idPrograma) throws SQLException {
         return CalculadoraAplicacion.totalesPrograma(repo.aportesPrograma(idPrograma));
     }
+
+    /** Acumulado del programa fecha por fecha (gráficas de acumulados por hectárea y por planta). */
+    public java.util.List<CalculadoraAplicacion.PuntoAcumulado> acumuladoPorFecha(int idPrograma) throws SQLException {
+        return CalculadoraAplicacion.acumuladoPorFecha(repo.aportesFechadosPrograma(idPrograma));
+    }
 }

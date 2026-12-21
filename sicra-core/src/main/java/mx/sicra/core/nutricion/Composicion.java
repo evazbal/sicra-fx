@@ -5,8 +5,7 @@ package mx.sicra.core.nutricion;
  * {@code nutrientes}: P, K, Ca y Mg en ÓXIDO (P₂O₅, K₂O, CaO, MgO); N, S y micros en elemento; {@code nNo3},
  * {@code nNh4} y {@code nUreico} en % DEL N total; Cl, Na y HCO₃ en % del producto.
  *
- * <p>En {@code float} a propósito: es la misma aritmética con la que Pineapple calcula desde siempre los totales,
- * el semáforo y la química de la mezcla, para que la pantalla nueva y los reportes den exactamente lo mismo.</p>
+ * <p>En {@code float} porque así son las columnas de la tabla {@code nutrientes}: se leen sin pérdida.</p>
  */
 public record Composicion(float n, float p2o5, float k2o, float cao, float mgo, float s, float zn, float b, float fe,
         float cu, float mn, float mo, float co, float si, float humicos, float fulvicos, float nNo3, float nNh4,
@@ -23,19 +22,25 @@ public record Composicion(float n, float p2o5, float k2o, float cao, float mgo, 
     /** SO₄ → S. */
     public static final float F_SO4_S = 0.3338f;
 
+    /*
+     * P, K, Ca y Mg en elemento exactamente como las columnas virtuales P_elem… de la tabla nutrientes (V182):
+     * MySQL multiplica en double por el factor decimal y guarda FLOAT. Así el núcleo y el SQL de los reportes parten
+     * del mismo valor.
+     */
+
     public float pElemental() {
-        return p2o5 * F_P2O5_P;
+        return (float) (p2o5 * 0.4364);
     }
 
     public float kElemental() {
-        return k2o * F_K2O_K;
+        return (float) (k2o * 0.8302);
     }
 
     public float caElemental() {
-        return cao * F_CaO_Ca;
+        return (float) (cao * 0.7147);
     }
 
     public float mgElemental() {
-        return mgo * F_MgO_Mg;
+        return (float) (mgo * 0.6030);
     }
 }
