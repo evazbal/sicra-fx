@@ -73,3 +73,10 @@
 .etiqueta-campo { -fx-text-fill: -color-fg-muted; }
 .mensaje-error { -fx-text-fill: -color-danger-fg; }
 .icono-titulo { -fx-icon-color: -color-accent-emphasis; }
+
+/* Ícono de ficha técnica (PDF) en la lista de insumos */
+.icono-pdf { -fx-icon-color: -color-danger-fg; -fx-icon-size: 17; }
+
+/* Ícono «limpiar» dentro de un campo de búsqueda */
+.icono-limpiar { -fx-icon-color: -color-fg-muted; -fx-icon-size: 16; }
+.icono-limpiar:hover { -fx-icon-color: -color-fg-default; }

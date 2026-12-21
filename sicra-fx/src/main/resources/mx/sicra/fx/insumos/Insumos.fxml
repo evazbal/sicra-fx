@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import atlantafx.base.controls.CustomTextField?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import mx.sicra.fx.insumos.FormularioInsumoFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="780.0" prefWidth="1380.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.insumos.InsumosControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2p-package-variant-closed" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Catálogo de insumos" />
+                  <Label styleClass="text-muted" text="Fertilizantes, agroquímicos, mano de obra y servicios: composición, ingredientes activos, mezclas y ficha técnica." />
+               </children>
+            </VBox>
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <SplitPane fx:id="split">
+         <items>
+            <VBox minWidth="420.0" spacing="8.0">
+               <padding>
+                  <Insets right="10.0" />
+               </padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <CustomTextField fx:id="txtBuscar" promptText="Buscar por nombre, marca, categoría, ingrediente o estado (p. ej. mezcla)…" HBox.hgrow="ALWAYS" />
+                        <CheckBox fx:id="chkInactivos" minWidth="-Infinity" text="Mostrar de baja" />
+                        <Label fx:id="lblConteo" minWidth="-Infinity" styleClass="text-muted" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tabla" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
+            <VBox minWidth="440.0" spacing="8.0">
+               <padding>
+                  <Insets left="12.0" />
+               </padding>
+               <children>
+                  <Label fx:id="lblTitulo" styleClass="title-4" wrapText="true" />
+                  <FormularioInsumoFX fx:id="formulario" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
+         </items>
+      </SplitPane>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+         <children>
+            <MenuButton fx:id="btnReportes" text="Reportes">
+               <graphic>
+                  <FontIcon iconLiteral="mdi2f-file-chart-outline" />
+               </graphic>
+            </MenuButton>
+            <Region HBox.hgrow="ALWAYS" />
+            <BarraAccionesFX fx:id="barra" />
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>
