@@ -7,7 +7,10 @@ import java.util.Map;
 import java.util.Optional;
 import mx.sicra.core.nutricion.CalculadoraAplicacion;
 
-/** Lectura de los programas de nutrición ({@code prognut}, {@code aplicaciones}, {@code aplicaciones_detalles}). */
+/**
+ * Lectura y escritura de los programas de nutrición ({@code prognut}, {@code aplicaciones},
+ * {@code aplicaciones_detalles}). Las reglas están en {@link ProgramasServicio}.
+ */
 public interface ProgramasRepositorio {
 
     /** Programas de la empresa, por cultivo, nombre y ciclo. */
@@ -38,4 +41,31 @@ public interface ProgramasRepositorio {
 
     /** Etapas fenológicas del cultivo (clave → título), en orden. */
     LinkedHashMap<String, String> etapasObjetivo(int idCultivo) throws SQLException;
+
+    // ------------------------------------------------------------------ escritura del programa
+
+    /** Da de alta el programa (sin aplicaciones); devuelve su id. */
+    int crear(int idEmpresa, DatosPrograma d) throws SQLException;
+
+    /**
+     * Guarda los datos del programa en una transacción; con {@code propagarZona} también pone la zona en TODAS sus
+     * aplicaciones (sus semáforos se calculan con ella) y con {@code propagarDensidad} su densidad de siembra (sus
+     * aportes por planta se calculan con ella). Devuelve cuántas aplicaciones se actualizaron.
+     */
+    int actualizar(int idPrograma, DatosPrograma d, boolean propagarZona, boolean propagarDensidad)
+            throws SQLException;
+
+    /**
+     * Copia el programa con sus aplicaciones y los insumos de cada una (nombre «Clon_…»); devuelve el id del clon.
+     * No copia lo de campo (lotes, destino por melgas, actividades).
+     */
+    int clonar(int idPrograma) throws SQLException;
+
+    UsosPrograma usos(int idPrograma) throws SQLException;
+
+    /** Borra el programa, sus aplicaciones y sus insumos en una transacción (quien llama ya revisó los usos). */
+    void eliminar(int idPrograma) throws SQLException;
+
+    /** Plantillas de protocolo del cultivo, por nombre. */
+    List<PlantillaProtocolo> plantillas(int idCultivo) throws SQLException;
 }

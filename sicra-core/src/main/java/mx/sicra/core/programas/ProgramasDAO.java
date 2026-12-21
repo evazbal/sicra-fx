@@ -7,6 +7,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -277,6 +278,205 @@ public class ProgramasDAO implements ProgramasRepositorio {
             }
         }
         return m;
+    }
+
+    // ------------------------------------------------------------------ escritura del programa
+
+    @Override
+    public int crear(int idEmpresa, DatosPrograma d) throws SQLException {
+        String sql = "INSERT INTO prognut (NombrePrograma, idBalanceNutrientes, idEmpresa, Variedad, Ciclo, Destino, "
+                + "Densidad, idCultivo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection c = conexiones.abrir();
+                PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, d.nombre());
+            ps.setInt(2, d.idZona());
+            ps.setInt(3, idEmpresa);
+            ps.setString(4, d.variedad());
+            ps.setString(5, d.ciclo());
+            ps.setString(6, d.destino());
+            ps.setInt(7, d.densidad());
+            ps.setInt(8, d.idCultivo());
+            ps.executeUpdate();
+            try (ResultSet k = ps.getGeneratedKeys()) {
+                if (!k.next()) {
+                    throw new SQLException("La base no devolvió el id del programa nuevo.");
+                }
+                return k.getInt(1);
+            }
+        }
+    }
+
+    @Override
+    public int actualizar(int idPrograma, DatosPrograma d, boolean propagarZona, boolean propagarDensidad)
+            throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE prognut SET NombrePrograma = ?, "
+                        + "idBalanceNutrientes = ?, Variedad = ?, Ciclo = ?, Destino = ?, Densidad = ?, idCultivo = ? "
+                        + "WHERE idProgNut = ?")) {
+                    ps.setString(1, d.nombre());
+                    ps.setInt(2, d.idZona());
+                    ps.setString(3, d.variedad());
+                    ps.setString(4, d.ciclo());
+                    ps.setString(5, d.destino());
+                    ps.setInt(6, d.densidad());
+                    ps.setInt(7, d.idCultivo());
+                    ps.setInt(8, idPrograma);
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("El programa " + idPrograma + " ya no existe.");
+                    }
+                }
+                int n = 0;
+                if (propagarZona || propagarDensidad) {
+                    String set = propagarZona && propagarDensidad ? "idBalanceNutrientes = ?, Densidad = ?"
+                            : propagarZona ? "idBalanceNutrientes = ?" : "Densidad = ?";
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "UPDATE aplicaciones SET " + set + " WHERE idPrograma = ?")) {
+                        int i = 1;
+                        if (propagarZona) {
+                            ps.setInt(i++, d.idZona());
+                        }
+                        if (propagarDensidad) {
+                            ps.setInt(i++, d.densidad());
+                        }
+                        ps.setInt(i, idPrograma);
+                        n = ps.executeUpdate();
+                    }
+                }
+                c.commit();
+                return n;
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    @Override
+    public int clonar(int idPrograma) throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            c.setAutoCommit(false);
+            try {
+                int nuevo;
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO prognut (NombrePrograma, "
+                        + "idBalanceNutrientes, idEmpresa, Variedad, Ciclo, Destino, Densidad, idCultivo, "
+                        + "id_protocolo_base) SELECT LEFT(CONCAT('Clon_', NombrePrograma), 80), idBalanceNutrientes, "
+                        + "idEmpresa, Variedad, Ciclo, Destino, Densidad, idCultivo, id_protocolo_base FROM prognut "
+                        + "WHERE idProgNut = ?", Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, idPrograma);
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("El programa " + idPrograma + " ya no existe.");
+                    }
+                    try (ResultSet k = ps.getGeneratedKeys()) {
+                        k.next();
+                        nuevo = k.getInt(1);
+                    }
+                }
+                List<Integer> originales = new ArrayList<>();
+                try (PreparedStatement ps = c.prepareStatement(
+                        "SELECT idAplicaciones FROM aplicaciones WHERE idPrograma = ? ORDER BY Fecha, idAplicaciones")) {
+                    ps.setInt(1, idPrograma);
+                    try (ResultSet r = ps.executeQuery()) {
+                        while (r.next()) {
+                            originales.add(r.getInt(1));
+                        }
+                    }
+                }
+                try (PreparedStatement app = c.prepareStatement("INSERT INTO aplicaciones (idBalanceNutrientes, "
+                        + "idPrograma, idEmpresa, Descripcion, Fecha, VolAgua, Densidad, objetivo_nutrimental, "
+                        + "etapa_objetivo, observaciones) SELECT idBalanceNutrientes, ?, idEmpresa, Descripcion, Fecha, "
+                        + "VolAgua, Densidad, objetivo_nutrimental, etapa_objetivo, observaciones FROM aplicaciones "
+                        + "WHERE idAplicaciones = ?", Statement.RETURN_GENERATED_KEYS);
+                        PreparedStatement det = c.prepareStatement("INSERT INTO aplicaciones_detalles "
+                                + "(idAplicaciones, idInsumos, Dosis) SELECT ?, idInsumos, Dosis FROM "
+                                + "aplicaciones_detalles WHERE idAplicaciones = ? ORDER BY idAplicaciones_Detalles")) {
+                    for (int idOriginal : originales) {
+                        app.setInt(1, nuevo);
+                        app.setInt(2, idOriginal);
+                        app.executeUpdate();
+                        int idApp;
+                        try (ResultSet k = app.getGeneratedKeys()) {
+                            k.next();
+                            idApp = k.getInt(1);
+                        }
+                        det.setInt(1, idApp);
+                        det.setInt(2, idOriginal);
+                        det.executeUpdate();
+                    }
+                }
+                c.commit();
+                return nuevo;
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    @Override
+    public UsosPrograma usos(int idPrograma) throws SQLException {
+        String apps = "(SELECT idAplicaciones FROM aplicaciones WHERE idPrograma = ?)";
+        String sql = "SELECT (SELECT COUNT(*) FROM lotes WHERE idProgNut = ?), "
+                + "(SELECT COUNT(*) FROM aplicacionesactividades WHERE idAplicaciones IN " + apps + "), "
+                + "(SELECT COUNT(*) FROM detallerequisicion WHERE idAplicaciones IN " + apps + "), "
+                + "(SELECT COUNT(*) FROM ordentecnica WHERE IdAplicacion IN " + apps + "), "
+                + "(SELECT COUNT(*) FROM movil_reporte_aplicacion WHERE idAplicaciones IN " + apps + "), "
+                + "(SELECT COUNT(*) FROM aplicaciones WHERE idPrograma = ?)";
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            for (int i = 1; i <= 6; i++) {
+                ps.setInt(i, idPrograma);
+            }
+            try (ResultSet r = ps.executeQuery()) {
+                r.next();
+                return new UsosPrograma(r.getInt(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getInt(5), r.getInt(6));
+            }
+        }
+    }
+
+    @Override
+    public void eliminar(int idPrograma) throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            c.setAutoCommit(false);
+            try {
+                // El destino por melgas (aplicacion_destino_melga) se borra en cascada con la aplicación.
+                for (String sql : new String[]{
+                    "DELETE d FROM aplicaciones_detalles d INNER JOIN aplicaciones a ON a.idAplicaciones = "
+                            + "d.idAplicaciones WHERE a.idPrograma = ?",
+                    "DELETE FROM aplicaciones WHERE idPrograma = ?",
+                    "DELETE FROM prognut WHERE idProgNut = ?"}) {
+                    try (PreparedStatement ps = c.prepareStatement(sql)) {
+                        ps.setInt(1, idPrograma);
+                        ps.executeUpdate();
+                    }
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    @Override
+    public List<PlantillaProtocolo> plantillas(int idCultivo) throws SQLException {
+        List<PlantillaProtocolo> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                "SELECT id_protocolo, nombre FROM cat_protocolos_nutricion WHERE idCultivo = ? ORDER BY nombre")) {
+            ps.setInt(1, idCultivo);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    l.add(new PlantillaProtocolo(r.getInt(1), texto(r.getString(2))));
+                }
+            }
+        }
+        return l;
     }
 
     private static String texto(String s) {

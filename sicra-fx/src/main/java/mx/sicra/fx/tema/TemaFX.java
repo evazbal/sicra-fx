@@ -161,6 +161,15 @@ public final class TemaFX {
         var(css, "-color-success-fg", o ? mezclar(PaletaSiCRA.OK, "#FFFFFF", 0.35) : PaletaSiCRA.OK);
         var(css, "-color-warning-fg", PaletaSiCRA.ALERTA);
         var(css, "-color-danger-fg", o ? mezclar(PaletaSiCRA.RIESGO, "#FFFFFF", 0.40) : PaletaSiCRA.RIESGO);
+        // Semáforo de balance como RELLENO (celdas): los tonos exactos de la Paleta, iguales en claro y oscuro,
+        // con su texto fijo para que contraste en ambos.
+        var(css, "-sicra-ok", PaletaSiCRA.OK);
+        var(css, "-sicra-alerta", PaletaSiCRA.ALERTA);
+        var(css, "-sicra-riesgo", PaletaSiCRA.RIESGO);
+        var(css, "-sicra-texto-sobre-claro", PaletaSiCRA.TEXTO);
+        var(css, "-sicra-texto-sobre-oscuro", PaletaSiCRA.BLANCO);
+        var(css, "-sicra-cafe", o ? mezclar(PaletaSiCRA.CAFE, "#FFFFFF", 0.45) : PaletaSiCRA.CAFE);
+        var(css, "-sicra-teal", PaletaSiCRA.TEAL);
         return css.append("}\n").toString();
     }
 

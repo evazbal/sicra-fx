@@ -93,3 +93,33 @@
 .tabla-sicra .table-cell .editor-celda { -fx-background-radius: 0; -fx-border-radius: 0; }
 .tabla-sicra .table-cell .check-box { -fx-padding: 0; }
 .aviso-celda { -fx-background-color: -color-danger-emphasis; -fx-text-fill: -color-fg-emphasis; -fx-font-size: 0.95em; }
+
+/* --- Programas de nutrición: paneles, totales, costo y semáforo de balance --- */
+.seccion-programa {
+    -fx-padding: 10 12 12 12;
+    -fx-background-color: -color-bg-default;
+    -fx-border-color: -color-border-muted;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+.valor-zona, .valor-total, .semaforo-celda {
+    -fx-padding: 3 6;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-color: -color-border-muted;
+    -fx-font-weight: bold;
+    -fx-min-height: 26;
+}
+.valor-zona { -fx-text-fill: -color-danger-fg; }
+.valor-total { -fx-text-fill: -sicra-cafe; -fx-background-color: -color-bg-subtle; }
+.valor-costo {
+    -fx-padding: 4 10;
+    -fx-background-radius: 4;
+    -fx-background-color: -sicra-teal;
+    -fx-text-fill: -sicra-texto-sobre-oscuro;
+    -fx-font-weight: bold;
+    -fx-font-size: 1.15em;
+}
+.semaforo-celda.verde { -fx-background-color: -sicra-ok; -fx-text-fill: -sicra-texto-sobre-oscuro; -fx-border-color: -sicra-ok; }
+.semaforo-celda.amarillo { -fx-background-color: -sicra-alerta; -fx-text-fill: -sicra-texto-sobre-claro; -fx-border-color: -sicra-alerta; }
+.semaforo-celda.rojo { -fx-background-color: -sicra-riesgo; -fx-text-fill: -sicra-texto-sobre-oscuro; -fx-border-color: -sicra-riesgo; }
