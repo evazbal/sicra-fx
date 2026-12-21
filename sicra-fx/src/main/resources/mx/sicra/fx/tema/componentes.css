@@ -80,3 +80,16 @@
 /* Ícono «limpiar» dentro de un campo de búsqueda */
 .icono-limpiar { -fx-icon-color: -color-fg-muted; -fx-icon-size: 16; }
 .icono-limpiar:hover { -fx-icon-color: -color-fg-default; }
+
+/* --- Tabla editable (TablaFX + ColumnaEditable): tinte suave en celdas editables, borde de acento en la activa --- */
+.tabla-sicra .table-cell:editable-sicra { -fx-background-color: -color-warning-subtle; }
+.tabla-sicra .table-cell:editable-sicra:selected {
+    /* fondo intermedio: en el tema oscuro el tinte es semitransparente y dejaría ver el acento */
+    -fx-background-color: -color-accent-emphasis, -color-bg-default, -color-warning-subtle;
+    -fx-background-insets: 0, 2, 2;
+    -fx-text-fill: -color-fg-default;
+}
+.tabla-sicra .table-cell:editing { -fx-padding: 0; -fx-background-color: -color-accent-emphasis, -color-bg-default; -fx-background-insets: 0, 2; }
+.tabla-sicra .table-cell .editor-celda { -fx-background-radius: 0; -fx-border-radius: 0; }
+.tabla-sicra .table-cell .check-box { -fx-padding: 0; }
+.aviso-celda { -fx-background-color: -color-danger-emphasis; -fx-text-fill: -color-fg-emphasis; -fx-font-size: 0.95em; }

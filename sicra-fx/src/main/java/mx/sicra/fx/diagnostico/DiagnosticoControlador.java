@@ -40,6 +40,8 @@ public class DiagnosticoControlador {
     private Button btnProbar;
     @FXML
     private StackPane contenedorGrafica;
+    @FXML
+    private javafx.scene.layout.VBox contenedorTabla;
 
     @FXML
     private void initialize() {
@@ -51,6 +53,7 @@ public class DiagnosticoControlador {
         lblTema.setText(TemaFX.esOscuro() ? "Oscuro" : "Claro");
         lblBD.setText("Sin probar");
         contenedorGrafica.getChildren().add(new GraficaFX(graficaDeEjemplo()));
+        MuestraTablaEditable.montar(contenedorTabla);
         probarConexion();
     }
 

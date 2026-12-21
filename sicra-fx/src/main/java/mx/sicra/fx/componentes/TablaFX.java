@@ -19,7 +19,9 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TablePosition;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 
 /**
@@ -194,5 +196,266 @@ public class TablaFX<T> extends TableView<T> {
 
     public String getMensajeVacio() {
         return vacio.getText();
+    }
+
+    // ------------------------------------------------------------------ columnas editables
+    // PLAN «Diseño de la tabla editable»: teclear reemplaza, F2 o doble clic conserva; Enter confirma y baja;
+    // Tab / Mayús+Tab y las flechas ←/→ solo pasan por celdas editables; un valor inválido no se acepta.
+
+    private final java.util.Map<TableColumn<T, ?>, ColumnaEditable<T, ?>> editables = new java.util.HashMap<>();
+    private String textoInicial;
+    /** Celda abierta en este momento (la pone y quita la propia celda). */
+    CeldaEditable<T, ?> celdaEnEdicion;
+
+    /** Texto libre (hasta {@code maximo} caracteres; con {@code mayusculas} se convierte al teclear). */
+    public ColumnaEditable<T, String> columnaEditableTexto(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<String>> propiedad, int maximo, boolean mayusculas) {
+        ColumnaEditable<T, String> c = new ColumnaEditable<>(this, titulo, ColumnaEditable.Tipo.TEXTO, propiedad);
+        c.deTexto = s -> s == null ? "" : s.trim();
+        c.formato = () -> FormatosFX.texto(maximo, mayusculas);
+        return registrar(c);
+    }
+
+    /** Decimal no negativo con {@code decimales} decimales (SiCRA: 2); vacío = 0. */
+    public ColumnaEditable<T, Number> columnaEditableDecimal(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<Number>> propiedad, int decimales) {
+        return columnaEditableDecimal(titulo, propiedad, decimales, false);
+    }
+
+    /** Decimal con {@code decimales} decimales; con {@code negativos} acepta el signo menos. */
+    public ColumnaEditable<T, Number> columnaEditableDecimal(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<Number>> propiedad, int decimales, boolean negativos) {
+        ColumnaEditable<T, Number> c = new ColumnaEditable<>(this, titulo, ColumnaEditable.Tipo.DECIMAL, propiedad);
+        DecimalFormat formato = Textos.formatoNumero(decimales);
+        c.mostrar = n -> n == null ? "" : formato.format(n);
+        c.aTexto = n -> EdicionTabla.textoDecimal(n, decimales);
+        c.deTexto = EdicionTabla::leerDecimal;
+        c.formato = () -> FormatosFX.decimal(decimales, negativos);
+        numerica(c.columna());
+        return registrar(c);
+    }
+
+    /** Entero no negativo con separador de miles; vacío = 0. */
+    public ColumnaEditable<T, Number> columnaEditableEntero(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<Number>> propiedad) {
+        ColumnaEditable<T, Number> c = new ColumnaEditable<>(this, titulo, ColumnaEditable.Tipo.ENTERO, propiedad);
+        DecimalFormat formato = Textos.formatoNumero(0);
+        c.mostrar = n -> n == null ? "" : formato.format(n);
+        c.aTexto = n -> n == null ? "" : String.valueOf(n.longValue());
+        c.deTexto = EdicionTabla::leerEntero;
+        c.formato = () -> FormatosFX.entero(9);
+        numerica(c.columna());
+        return registrar(c);
+    }
+
+    /** Lista de opciones (catálogos en la celda); al teclear una letra se elige la primera que empieza así. */
+    public <V> ColumnaEditable<T, V> columnaEditableCombo(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<V>> propiedad, ObservableList<V> opciones,
+            Function<V, String> texto) {
+        ColumnaEditable<T, V> c = new ColumnaEditable<>(this, titulo, ColumnaEditable.Tipo.COMBO, propiedad);
+        c.opciones = opciones;
+        c.mostrar = v -> v == null ? "" : texto.apply(v);
+        return registrar(c);
+    }
+
+    /** Fecha dd/mm/aaaa con calendario; vacía = sin fecha. */
+    public ColumnaEditable<T, java.time.LocalDate> columnaEditableFecha(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<java.time.LocalDate>> propiedad) {
+        ColumnaEditable<T, java.time.LocalDate> c =
+                new ColumnaEditable<>(this, titulo, ColumnaEditable.Tipo.FECHA, propiedad);
+        c.mostrar = EdicionTabla::textoFecha;
+        c.aTexto = EdicionTabla::textoFecha;
+        c.columna().getStyleClass().add("alinear-centro");
+        return registrar(c);
+    }
+
+    /** Casilla (sí/no): se marca con clic o con la barra espaciadora. */
+    public ColumnaEditable<T, Boolean> columnaCasilla(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<Boolean>> propiedad) {
+        ColumnaEditable<T, Boolean> c = new ColumnaEditable<>(this, titulo, ColumnaEditable.Tipo.CASILLA, propiedad);
+        c.columna().getStyleClass().add("alinear-centro");
+        return registrar(c);
+    }
+
+    /**
+     * Si hay una celda abierta, la confirma (llamar antes de guardar si se guarda con un atajo de teclado; con un
+     * botón no hace falta: al perder el foco la celda se confirma sola). {@code false} si su valor no es válido.
+     */
+    public boolean confirmarEdicion() {
+        return celdaEnEdicion == null || celdaEnEdicion.confirmarDesdeFuera();
+    }
+
+    /** {@code true} mientras una celda está abierta. */
+    public boolean enEdicion() {
+        return celdaEnEdicion != null;
+    }
+
+    private void numerica(TableColumn<T, Number> c) {
+        c.setComparator((a, b) -> Double.compare(a == null ? 0 : a.doubleValue(), b == null ? 0 : b.doubleValue()));
+        c.getStyleClass().add("alinear-derecha");
+    }
+
+    private <V> ColumnaEditable<T, V> registrar(ColumnaEditable<T, V> c) {
+        if (editables.isEmpty()) {
+            activarEdicion();
+        }
+        editables.put(c.columna(), c);
+        getColumns().add(c.columna());
+        return c;
+    }
+
+    private void activarEdicion() {
+        setEditable(true);
+        getSelectionModel().setCellSelectionEnabled(true);
+        getStyleClass().add("tabla-editable");
+        addEventFilter(KeyEvent.KEY_PRESSED, this::teclaNavegacion);
+        addEventFilter(KeyEvent.KEY_TYPED, this::teclaEscritura);
+        // Selector solo sobre celdas editables: un clic en una no editable se pasa a la editable más cercana.
+        getFocusModel().focusedCellProperty().addListener((o, antes, p) -> {
+            if (p == null || p.getRow() < 0 || p.getTableColumn() == null || esEditable(p.getRow(), p.getTableColumn())) {
+                return;
+            }
+            int fila = p.getRow();
+            int c = EdicionTabla.cercana(getVisibleLeafIndex(p.getTableColumn()), getVisibleLeafColumns().size(),
+                    j -> esEditable(fila, getVisibleLeafColumn(j)));
+            if (c >= 0) {
+                javafx.application.Platform.runLater(() -> irA(fila, getVisibleLeafColumn(c)));
+            }
+        });
+    }
+
+    boolean esEditable(int fila, TableColumn<T, ?> columna) {
+        ColumnaEditable<T, ?> c = editables.get(columna);
+        return c != null && fila >= 0 && fila < getItems().size() && c.editable(getItems().get(fila));
+    }
+
+    /** Abre la celda; {@code inicial} = lo tecleado (reemplaza) o {@code null} (conserva, con el cursor al final). */
+    void editar(int fila, TableColumn<T, ?> columna, String inicial) {
+        if (!esEditable(fila, columna)) {
+            return;
+        }
+        irA(fila, columna);
+        textoInicial = inicial;
+        columna.setEditable(true);
+        try {
+            edit(fila, columna);
+        } finally {
+            columna.setEditable(false);
+            textoInicial = null;
+        }
+    }
+
+    String tomarTextoInicial() {
+        String t = textoInicial;
+        textoInicial = null;
+        return t;
+    }
+
+    /** Selecciona y enfoca la celda, desplazando lo mínimo para que se vea. */
+    void irA(int fila, TableColumn<T, ?> columna) {
+        if (fila < 0 || fila >= getItems().size() || columna == null) {
+            return;
+        }
+        getSelectionModel().clearAndSelect(fila, columna);
+        getFocusModel().focus(fila, columna);
+        if (lookup(".virtual-flow") instanceof javafx.scene.control.skin.VirtualFlow<?> flujo) {
+            flujo.scrollTo(fila);
+        } else {
+            scrollTo(fila);
+        }
+    }
+
+    /** Tab / Mayús+Tab: siguiente / anterior celda editable (pasa de fila al terminar). */
+    void moverTab(int fila, TableColumn<T, ?> columna, boolean atras) {
+        int columnas = getVisibleLeafColumns().size();
+        int desde = columna == null ? (atras ? columnas : -1) : getVisibleLeafIndex(columna);
+        int[] p = EdicionTabla.siguiente(Math.max(fila, 0), desde, getItems().size(), columnas,
+                (r, c) -> esEditable(r, getVisibleLeafColumn(c)), atras);
+        if (p != null) {
+            irA(p[0], getVisibleLeafColumn(p[1]));
+        }
+    }
+
+    private void teclaNavegacion(KeyEvent e) {
+        if (getEditingCell() != null || celdaEnEdicion != null) {
+            return;   // la celda abierta maneja sus teclas
+        }
+        TablePosition<T, ?> p = getFocusModel().getFocusedCell();
+        boolean hayPosicion = p != null && p.getRow() >= 0 && p.getTableColumn() != null;
+        int fila = hayPosicion ? p.getRow() : 0;
+        TableColumn<T, ?> col = hayPosicion ? p.getTableColumn() : null;
+        switch (e.getCode()) {
+            case TAB -> {
+                e.consume();
+                moverTab(fila, col, e.isShiftDown());
+            }
+            case LEFT, RIGHT -> {
+                if (!hayPosicion || e.isShortcutDown() || e.isAltDown()) {
+                    return;
+                }
+                e.consume();
+                int c = EdicionTabla.enFila(getVisibleLeafIndex(col), getVisibleLeafColumns().size(),
+                        j -> esEditable(fila, getVisibleLeafColumn(j)), e.getCode() == KeyCode.LEFT);
+                if (c >= 0) {
+                    irA(fila, getVisibleLeafColumn(c));
+                }
+            }
+            case ENTER -> {
+                if (!hayPosicion) {
+                    return;
+                }
+                e.consume();
+                irA(fila + (e.isShiftDown() ? -1 : 1), col);
+            }
+            case F2 -> {
+                if (hayPosicion) {
+                    e.consume();
+                    editar(fila, col, null);
+                }
+            }
+            case BACK_SPACE, DELETE -> {
+                if (hayPosicion && esEditable(fila, col) && editables.get(col).tipo != ColumnaEditable.Tipo.CASILLA) {
+                    e.consume();
+                    editar(fila, col, "");
+                }
+            }
+            case SPACE -> {
+                if (hayPosicion && esEditable(fila, col) && editables.get(col).tipo == ColumnaEditable.Tipo.CASILLA) {
+                    e.consume();
+                    alternar(fila, editables.get(col));
+                }
+            }
+            default -> {
+                // las demás teclas siguen su curso (↑/↓, Inicio, Re Pág…)
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void alternar(int fila, ColumnaEditable<T, ?> c) {
+        ColumnaEditable<T, Boolean> casilla = (ColumnaEditable<T, Boolean>) c;
+        T f = getItems().get(fila);
+        String motivo = casilla.aplicar(f, !Boolean.TRUE.equals(casilla.valor(f)));
+        if (motivo != null) {
+            DialogosFX.notificar(this, motivo);
+        }
+    }
+
+    /** Teclear sobre una celda editable la abre reemplazando su valor con lo tecleado. */
+    private void teclaEscritura(KeyEvent e) {
+        if (getEditingCell() != null || celdaEnEdicion != null || e.isControlDown() || e.isAltDown() || e.isMetaDown()) {
+            return;
+        }
+        String ch = e.getCharacter();
+        if (ch == null || ch.isEmpty() || ch.charAt(0) <= ' ' || ch.charAt(0) == 127) {
+            return;
+        }
+        TablePosition<T, ?> p = getFocusModel().getFocusedCell();
+        if (p == null || p.getRow() < 0 || p.getTableColumn() == null || !esEditable(p.getRow(), p.getTableColumn())
+                || editables.get(p.getTableColumn()).tipo == ColumnaEditable.Tipo.CASILLA) {
+            return;
+        }
+        e.consume();
+        editar(p.getRow(), p.getTableColumn(), ch);
     }
 }
