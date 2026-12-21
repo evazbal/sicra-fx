@@ -170,6 +170,8 @@ public final class TemaFX {
         var(css, "-sicra-texto-sobre-oscuro", PaletaSiCRA.BLANCO);
         var(css, "-sicra-cafe", o ? mezclar(PaletaSiCRA.CAFE, "#FFFFFF", 0.45) : PaletaSiCRA.CAFE);
         var(css, "-sicra-teal", PaletaSiCRA.TEAL);
+        var(css, "-sicra-azul", o ? mezclar(PaletaSiCRA.AZUL, "#FFFFFF", 0.35) : PaletaSiCRA.AZUL);
+        var(css, "-sicra-gris", PaletaSiCRA.GRIS);
         return css.append("}\n").toString();
     }
 

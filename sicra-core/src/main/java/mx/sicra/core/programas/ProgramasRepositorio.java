@@ -68,4 +68,42 @@ public interface ProgramasRepositorio {
 
     /** Plantillas de protocolo del cultivo, por nombre. */
     List<PlantillaProtocolo> plantillas(int idCultivo) throws SQLException;
+
+    // ------------------------------------------------------------------ escritura de aplicaciones
+
+    /** Da de alta la aplicación con sus insumos (en el orden dado) en una transacción; devuelve su id. */
+    int crearAplicacion(int idEmpresa, DatosAplicacion d, List<RenglonDiseno> insumos) throws SQLException;
+
+    /**
+     * Guarda el encabezado y, si la aplicación NO está registrada en actividades de campo, reemplaza sus insumos; en
+     * una transacción. Devuelve {@code true} si los insumos se guardaron, {@code false} si solo el encabezado.
+     */
+    boolean actualizarAplicacion(int idAplicacion, DatosAplicacion d, List<RenglonDiseno> insumos) throws SQLException;
+
+    /** Copia la aplicación (descripción «clon_…») con sus insumos, en el mismo programa y con destino «todo el lote». */
+    int clonarAplicacion(int idAplicacion, int idEmpresa) throws SQLException;
+
+    /** Cuántas actividades de campo registraron la aplicación (si hay, no se cambian sus insumos ni se mueve). */
+    int actividadesDeAplicacion(int idAplicacion) throws SQLException;
+
+    /** Melgas marcadas como destino de la aplicación (solo cuenta si su área es «algunas melgas»). */
+    int melgasAsignadas(int idAplicacion) throws SQLException;
+
+    /**
+     * La saca del programa sin borrarla ({@code idPrograma = 0}), solo si no se ha usado en actividades de campo ni
+     * está asignada a melgas (la condición va en la misma sentencia). {@code false} = no se tocó.
+     */
+    boolean quitarAplicacionDelPrograma(int idAplicacion) throws SQLException;
+
+    /** La pasa a otro programa con su zona y densidad, con la misma condición que quitar. {@code false} = no se tocó. */
+    boolean moverAplicacion(int idAplicacion, int idPrograma, int idZona, int densidad) throws SQLException;
+
+    /** El lote que sigue el programa (el activo más reciente), si hay. */
+    Optional<LotePrograma> loteDelPrograma(int idPrograma) throws SQLException;
+
+    /** Melgas reales activas del lote, marcando las que ya son destino de la aplicación (0 = ninguna). */
+    List<MelgaDestino> melgasDestino(int idLote, int idAplicacion) throws SQLException;
+
+    /** Fija el área de la aplicación; con ALGUNAS_MELGAS reemplaza sus melgas. En una transacción. */
+    void guardarDestino(int idAplicacion, DestinoAplicacion modo, List<Integer> idsMelgas) throws SQLException;
 }

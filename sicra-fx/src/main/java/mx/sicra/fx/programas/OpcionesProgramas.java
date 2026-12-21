@@ -8,19 +8,25 @@ import java.util.function.Consumer;
 
 /**
  * Lo que la aplicación anfitriona (Pineapple) da a Programas de nutrición. Los {@code BiConsumer}/{@code Consumer}
- * con ventana se llaman en el hilo de Swing con la ventana de Programas como dueña; {@link GeneradorPlantilla} se
- * llama en un hilo de trabajo.
+ * con ventana se llaman en el hilo de Swing con la ventana de Programas como dueña; {@link GeneradorPlantilla} y
+ * {@link SugeridorEtapa} se llaman en un hilo de trabajo.
  *
  * @param idEmpresa          empresa activa (sus programas)
+ * @param idUsuario          usuario de SiCRA (el selector de insumos recuerda su última categoría)
  * @param reporte            genera uno de los {@link #REPORTES} del programa; {@code null} = sin reportes
  * @param balanceNutricional abre el catálogo de zonas de producción (modal) y, al cerrarlo, corre el
  *                           {@code Runnable} (se recargan las zonas)
  * @param requisiciones      abre Requisiciones de compra por aplicaciones
  * @param desdePlantilla     genera un programa desde una plantilla de protocolo; {@code null} = sin plantillas
+ * @param insumos            abre el catálogo de Insumos (modal) y al cerrarlo corre el {@code Runnable}
+ * @param precios            abre el catálogo de Precios (modal) y al cerrarlo corre el {@code Runnable}
+ * @param mezclaObjetivo     abre la Calculadora de mezcla objetivo; {@code null} = sin calculadora
+ * @param sugerirEtapa       etapa fenológica predominante de las melgas a la fecha; {@code null} = sin sugerencia
  */
-public record OpcionesProgramas(int idEmpresa, BiConsumer<Window, ReportePrograma> reporte,
+public record OpcionesProgramas(int idEmpresa, int idUsuario, BiConsumer<Window, ReportePrograma> reporte,
         BiConsumer<Window, Runnable> balanceNutricional, Consumer<Window> requisiciones,
-        GeneradorPlantilla desdePlantilla) {
+        GeneradorPlantilla desdePlantilla, BiConsumer<Window, Runnable> insumos, BiConsumer<Window, Runnable> precios,
+        MezclaObjetivo mezclaObjetivo, SugeridorEtapa sugerirEtapa) {
 
     /** Los reportes del programa, en el orden de ProgNutUI (el índice + 1 es el de {@code ProgNutReportes}). */
     public static final List<String> REPORTES = List.of(
@@ -44,8 +50,34 @@ public record OpcionesProgramas(int idEmpresa, BiConsumer<Window, ReporteProgram
         int generar(int idProtocolo, String nombre, LocalDate siembra, int idZona) throws Exception;
     }
 
+    /** Dosis de un insumo calculada por la Calculadora de mezcla objetivo. */
+    public record DosisMezcla(int idInsumo, double dosis) {
+    }
+
+    /**
+     * Abre la calculadora (en el hilo de Swing); si el usuario la carga, {@code alCargar} recibe las dosis y el
+     * volumen de agua (L; ≤ 0 = sin volumen) — se llama en el hilo de Swing.
+     */
+    @FunctionalInterface
+    public interface MezclaObjetivo {
+        void abrir(Window duenio, int idCultivo, BiConsumer<List<DosisMezcla>, Double> alCargar);
+    }
+
+    /** Etapa sugerida: clave de {@code cat_etapa_cultivo} y si las melgas están en etapas distintas. */
+    public record EtapaSugerida(String clave, boolean heterogenea) {
+    }
+
+    /**
+     * Etapa predominante (por plantas) a la {@code fecha}: de las melgas destino de la aplicación, o de las del lote
+     * del programa si la aplicación es nueva ({@code idAplicacion} = 0) o va a todo el lote. {@code null} = sin datos.
+     */
+    @FunctionalInterface
+    public interface SugeridorEtapa {
+        EtapaSugerida sugerir(int idPrograma, int idAplicacion, LocalDate fecha) throws Exception;
+    }
+
     /** Sin nada del anfitrión (pruebas). */
     public static OpcionesProgramas minimas(int idEmpresa) {
-        return new OpcionesProgramas(idEmpresa, null, null, null, null);
+        return new OpcionesProgramas(idEmpresa, 0, null, null, null, null, null, null, null, null);
     }
 }

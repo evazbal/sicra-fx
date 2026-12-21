@@ -131,4 +131,69 @@ class ProgramasEscrituraDAOTest {
         assertEquals(uno("SELECT COUNT(*) FROM lotes WHERE idProgNut = ?", p), u.lotes());
         assertTrue(u.enUso());
     }
+
+    @Test
+    void aplicacionCrearEditarClonarMoverYDestino() throws Exception {
+        int p = programaConAplicaciones();
+        int zona = uno("SELECT idBalanceNutrientes FROM prognut WHERE idProgNut = ?", p);
+        int ins1 = uno("SELECT MIN(idInsumos) FROM insumos WHERE Categoria = 'NUTRIENTE'");
+        int ins2 = uno("SELECT MAX(idInsumos) FROM insumos WHERE Categoria = 'NUTRIENTE'");
+        var r1 = ProgramasServicioTest.renglon(ins1, "NUTRIENTE", 12.5f, null);
+        var r2 = ProgramasServicioTest.renglon(ins2, "NUTRIENTE", 3.25f, null);
+        DatosAplicacion d = new DatosAplicacion(p, zona, "PRUEBA F3", java.time.LocalDate.of(2026, 12, 21), 400,
+                43000, false, null, "obs");
+        int id = dao.crearAplicacion(8, d, java.util.List.of(r1, r2));
+        assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones WHERE idAplicaciones = ? AND idPrograma = ? AND "
+                + "Descripcion = 'PRUEBA F3' AND VolAgua = 400 AND objetivo_nutrimental = 0 AND observaciones = 'obs' "
+                + "AND Fecha = '2026-12-21'", id, p));
+        assertEquals(2, uno("SELECT COUNT(*) FROM aplicaciones_detalles WHERE idAplicaciones = ?", id));
+        // Editar: sin actividades se reemplazan los insumos
+        assertTrue(dao.actualizarAplicacion(id, d, java.util.List.of(r1.conDosis(7f))));
+        assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones_detalles WHERE idAplicaciones = ? AND Dosis = 7", id));
+        assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones_detalles WHERE idAplicaciones = ?", id));
+        // Clonar: mismo programa, «clon_», todo el lote, mismos insumos
+        int clon = dao.clonarAplicacion(id, 8);
+        assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones WHERE idAplicaciones = ? AND idPrograma = ? AND "
+                + "Descripcion = 'clon_PRUEBA F3' AND DestinoModo = 'TODO_LOTE' AND observaciones = 'obs'", clon, p));
+        assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones_detalles WHERE idAplicaciones = ? AND Dosis = 7", clon));
+        // Mover y quitar
+        assertTrue(dao.moverAplicacion(clon, 999999, zona, 12345));
+        assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones WHERE idAplicaciones = ? AND idPrograma = 999999 AND "
+                + "idBalanceNutrientes = ? AND Densidad = 12345", clon, zona));
+        assertTrue(dao.quitarAplicacionDelPrograma(clon));
+        assertEquals(0, uno("SELECT idPrograma FROM aplicaciones WHERE idAplicaciones = ?", clon));
+        assertEquals(0, dao.actividadesDeAplicacion(id));
+        // Destino: algunas melgas del lote del programa (si tiene lote)
+        var lote = dao.loteDelPrograma(p);
+        if (lote.isPresent()) {
+            var melgas = dao.melgasDestino(lote.get().id(), id);
+            assertFalse(melgas.isEmpty());
+            dao.guardarDestino(id, DestinoAplicacion.ALGUNAS_MELGAS, java.util.List.of(melgas.get(0).id()));
+            assertEquals(1, uno("SELECT COUNT(*) FROM aplicacion_destino_melga WHERE idAplicaciones = ?", id));
+            assertTrue(dao.melgasDestino(lote.get().id(), id).get(0).seleccionada());
+            assertEquals(1, dao.melgasAsignadas(id));
+            dao.guardarDestino(id, DestinoAplicacion.TODO_LOTE, java.util.List.of());
+            assertEquals(0, dao.melgasAsignadas(id));   // con todo el lote, las marcadas son solo memoria
+            assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones WHERE idAplicaciones = ? AND DestinoModo = "
+                    + "'TODO_LOTE'", id));
+        }
+    }
+
+    @Test
+    void aplicacionUsadaEnCampoSoloGuardaEncabezado() throws Exception {
+        int a = uno("SELECT MIN(idAplicaciones) FROM aplicacionesactividades");
+        int n = uno("SELECT COUNT(*) FROM aplicaciones_detalles WHERE idAplicaciones = ?", a);
+        assertTrue(dao.actividadesDeAplicacion(a) > 0);
+        var e = dao.encabezado(a).orElseThrow();
+        DatosAplicacion d = new DatosAplicacion(e.idPrograma(), e.idZona(), "CAMBIADA", e.fecha(), e.volAgua(),
+                e.densidad(), e.objetivoNutrimental(), e.etapaObjetivo(), e.observaciones());
+        assertFalse(dao.actualizarAplicacion(a, d, java.util.List.of()));
+        // usada en campo: la sentencia misma no la saca ni la mueve
+        int prog = uno("SELECT idPrograma FROM aplicaciones WHERE idAplicaciones = ?", a);
+        assertFalse(dao.quitarAplicacionDelPrograma(a));
+        assertFalse(dao.moverAplicacion(a, 999999, e.idZona(), 1));
+        assertEquals(prog, uno("SELECT idPrograma FROM aplicaciones WHERE idAplicaciones = ?", a));
+        assertEquals(n, uno("SELECT COUNT(*) FROM aplicaciones_detalles WHERE idAplicaciones = ?", a));
+        assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones WHERE idAplicaciones = ? AND Descripcion = 'CAMBIADA'", a));
+    }
 }

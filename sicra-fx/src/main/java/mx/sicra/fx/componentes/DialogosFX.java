@@ -96,6 +96,16 @@ public final class DialogosFX {
      */
     public static void formulario(Node ref, String titulo, Node campos, String textoAceptar,
             javafx.beans.value.ObservableBooleanValue puedeAceptar, Runnable alAceptar) {
+        formulario(ref, titulo, campos, textoAceptar, puedeAceptar, alAceptar, null, 420);
+    }
+
+    /**
+     * Como {@link #formulario(Node, String, Node, String, javafx.beans.value.ObservableBooleanValue, Runnable)}, con
+     * su ancho y, si NO acepta (Cancelar o Esc), {@code alCancelar}.
+     */
+    public static void formulario(Node ref, String titulo, Node campos, String textoAceptar,
+            javafx.beans.value.ObservableBooleanValue puedeAceptar, Runnable alAceptar, Runnable alCancelar,
+            double ancho) {
         Optional<RaizFX> raiz = RaizFX.de(ref);
         if (raiz.isEmpty()) {
             throw new IllegalStateException("DialogosFX.formulario requiere una pantalla con RaizFX");
@@ -105,7 +115,13 @@ public final class DialogosFX {
         Label lblTitulo = new Label(titulo);
         lblTitulo.getStyleClass().add("titulo");
         Button cancelar = new Button("Cancelar");
-        cancelar.setOnAction(e -> cerrar.run());
+        Runnable cancelado = () -> {
+            cerrar.run();
+            if (alCancelar != null) {
+                alCancelar.run();
+            }
+        };
+        cancelar.setOnAction(e -> cancelado.run());
         Button principal = new Button(textoAceptar);
         principal.getStyleClass().add(Styles.ACCENT);
         principal.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
@@ -115,11 +131,11 @@ public final class DialogosFX {
         botones.setAlignment(Pos.CENTER_RIGHT);
         VBox caja = new VBox(lblTitulo, campos, botones);
         caja.getStyleClass().addAll("dialogo-sicra", "formulario");
-        caja.setPrefWidth(420);
+        caja.setPrefWidth(ancho);
         caja.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         caja.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ESCAPE) {
-                cerrar.run();
+                cancelado.run();
                 e.consume();
             } else if (e.getCode() == KeyCode.ENTER && !(e.getTarget() instanceof javafx.scene.control.ComboBox)) {
                 principal.fire();   // fire() no hace nada si está deshabilitado

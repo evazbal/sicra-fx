@@ -43,14 +43,36 @@ public class BarraAccionesFX extends HBox {
         sceneProperty().addListener((o, antes, escena) -> atajos(escena));
     }
 
+    /**
+     * Ctrl+N / Ctrl+S. Con un filtro por barra (no los aceleradores de la escena, que solo guardan uno por tecla):
+     * así, si la ventana tiene varias barras (una por pestaña), actúa la que se ve.
+     */
     private void atajos(Scene escena) {
-        if (escena == null) {
+        if (escena == null || escena.getProperties().containsKey(this)) {
             return;
         }
-        escena.getAccelerators().put(new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN),
-                () -> { if (!nuevo.isDisabled() && nuevo.isVisible()) nuevo.fire(); });
-        escena.getAccelerators().put(new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN),
-                () -> { if (!guardar.isDisabled() && guardar.isVisible()) guardar.fire(); });
+        escena.getProperties().put(this, Boolean.TRUE);
+        KeyCombination ctrlN = new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN);
+        KeyCombination ctrlS = new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN);
+        escena.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            if (getScene() != escena) {
+                return;
+            }
+            Button b = ctrlN.match(e) ? nuevo : ctrlS.match(e) ? guardar : null;
+            if (b != null && !b.isDisabled() && visibleEnArbol(b)) {
+                b.fire();
+                e.consume();
+            }
+        });
+    }
+
+    private static boolean visibleEnArbol(javafx.scene.Node n) {
+        for (javafx.scene.Node x = n; x != null; x = x.getParent()) {
+            if (!x.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Button boton(String texto, String icono, String ayuda) {

@@ -82,7 +82,7 @@
       </TabPane>
    </center>
    <bottom>
-      <HBox alignment="CENTER_LEFT" spacing="8.0">
+      <HBox fx:id="barraProgramas" alignment="CENTER_LEFT" spacing="8.0">
          <BorderPane.margin>
             <Insets top="10.0" />
          </BorderPane.margin>

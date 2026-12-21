@@ -234,4 +234,147 @@ public class ProgramasServicio {
     public static Semaforo semaforo(TotalesPrograma t, ZonaProduccion zona) {
         return zona == null || t == null ? null : CalculadoraAplicacion.semaforoPrograma(t, zona.rangos());
     }
+    // ------------------------------------------------------------------ aplicaciones
+
+    static final int MAX_DESCRIPCION = 100, MAX_OBSERVACIONES = 300;
+
+    /** Resultado de guardar una aplicación: su id y si se guardaron los insumos (no, si ya se usó en campo). */
+    public record AplicacionGuardada(int id, boolean insumosGuardados) {
+    }
+
+    /**
+     * Valida y normaliza una aplicación (como ProgNutUI): programa, zona, fecha y descripción obligatorias
+     * (mayúsculas, hasta 100), al menos un insumo, sin repetir y con dosis mayor a cero, agua no negativa,
+     * observaciones hasta 300 (vacías = {@code null}).
+     */
+    public static DatosAplicacion validarAplicacion(DatosAplicacion d, List<RenglonDiseno> insumos) {
+        if (d.idPrograma() <= 0) {
+            throw new ErrorNegocio("Elija primero el programa de la aplicación.");
+        }
+        String desc = limpiar(d.descripcion());
+        if (desc.isEmpty()) {
+            throw new ErrorNegocio("Escriba la descripción de la aplicación.");
+        }
+        largo(desc, MAX_DESCRIPCION, "La descripción");
+        if (d.fecha() == null) {
+            throw new ErrorNegocio("Elija la fecha de la aplicación.");
+        }
+        if (d.idZona() <= 0) {
+            throw new ErrorNegocio("El programa no tiene zona de producción: elíjala en la pestaña Programas.");
+        }
+        if (d.volAgua() < 0) {
+            throw new ErrorNegocio("El volumen de agua no puede ser negativo.");
+        }
+        if (insumos == null || insumos.isEmpty()) {
+            throw new ErrorNegocio("Agregue al menos un insumo a la aplicación.");
+        }
+        java.util.Set<Integer> vistos = new java.util.HashSet<>();
+        for (RenglonDiseno r : insumos) {
+            if (!vistos.add(r.idInsumo())) {
+                throw new ErrorNegocio("«" + r.nombre() + "» está repetido: cada insumo va una sola vez.");
+            }
+            if (!(r.dosis() > 0)) {
+                throw new ErrorNegocio("Escriba la dosis de «" + r.nombre() + "» (mayor a cero).");
+            }
+        }
+        String obs = d.observaciones() == null ? "" : d.observaciones().trim();
+        largo(obs, MAX_OBSERVACIONES, "Las observaciones");
+        String etapa = d.etapaObjetivo() == null || d.etapaObjetivo().isBlank() ? null : d.etapaObjetivo();
+        return new DatosAplicacion(d.idPrograma(), d.idZona(), desc, d.fecha(), d.volAgua(), d.densidad(),
+                d.objetivoNutrimental(), etapa, obs.isEmpty() ? null : obs);
+    }
+
+    public AplicacionGuardada crearAplicacion(int idEmpresa, DatosAplicacion d, List<RenglonDiseno> insumos)
+            throws SQLException {
+        return new AplicacionGuardada(repo.crearAplicacion(idEmpresa, validarAplicacion(d, insumos), insumos), true);
+    }
+
+    /**
+     * Guarda los cambios. Si la aplicación ya se registró en actividades de campo solo se guarda el encabezado (lo
+     * aplicado en campo no puede cambiar de insumos), como en ProgNutUI.
+     */
+    public AplicacionGuardada actualizarAplicacion(int idAplicacion, DatosAplicacion d, List<RenglonDiseno> insumos)
+            throws SQLException {
+        return new AplicacionGuardada(idAplicacion,
+                repo.actualizarAplicacion(idAplicacion, validarAplicacion(d, insumos), insumos));
+    }
+
+    public int clonarAplicacion(int idAplicacion, int idEmpresa) throws SQLException {
+        return repo.clonarAplicacion(idAplicacion, idEmpresa);
+    }
+
+    public int actividadesDeAplicacion(int idAplicacion) throws SQLException {
+        return repo.actividadesDeAplicacion(idAplicacion);
+    }
+
+    /** La saca del programa (sin borrarla), salvo que ya se haya usado en actividades de campo. */
+    public void quitarAplicacionDelPrograma(int idAplicacion) throws SQLException {
+        revisarMovible(idAplicacion, "quitar del programa");
+        if (!repo.quitarAplicacionDelPrograma(idAplicacion)) {   // alguien la usó entre la revisión y el cambio
+            revisarMovible(idAplicacion, "quitar del programa");
+            throw new ErrorNegocio("La aplicación ya no existe.");
+        }
+    }
+
+    /**
+     * La pasa a otro programa con su zona y densidad, salvo que ya se haya usado en actividades de campo o que el
+     * destino sea el mismo programa.
+     */
+    public void moverAplicacion(int idAplicacion, int idProgramaActual, ProgramaListado destino) throws SQLException {
+        if (destino == null || destino.id() == idProgramaActual) {
+            throw new ErrorNegocio("Elija un programa distinto al actual.");
+        }
+        revisarMovible(idAplicacion, "mover a otro programa");
+        if (!repo.moverAplicacion(idAplicacion, destino.id(), destino.idZona(), destino.densidad())) {
+            revisarMovible(idAplicacion, "mover a otro programa");
+            throw new ErrorNegocio("La aplicación ya no existe.");
+        }
+    }
+
+    /**
+     * Una aplicación sale de su programa (quitar o mover) solo si no se ha usado en campo ni se ha dirigido a
+     * melgas concretas: esas melgas son del lote del programa y quedarían ligadas a otro programa (o a ninguno).
+     */
+    private void revisarMovible(int idAplicacion, String accion) throws SQLException {
+        String motivo = motivoNoMovible(idAplicacion, accion);
+        if (motivo != null) {
+            throw new ErrorNegocio(motivo);
+        }
+    }
+
+    /**
+     * Por qué la aplicación no puede salir de su programa (ver {@link #revisarMovible}), o {@code null} si puede. Lo
+     * usa también ProgNutUI, para que las dos pantallas apliquen la misma regla.
+     *
+     * @param accion «quitar del programa», «mover a otro programa»
+     */
+    public String motivoNoMovible(int idAplicacion, String accion) throws SQLException {
+        if (repo.actividadesDeAplicacion(idAplicacion) > 0) {
+            return "No se puede " + accion + ": la aplicación ya se registró en actividades de campo.";
+        }
+        int melgas = repo.melgasAsignadas(idAplicacion);
+        if (melgas > 0) {
+            return "No se puede " + accion + ": la aplicación ya está asignada a " + (melgas == 1 ? "1 melga"
+                    : melgas + " melgas") + " del lote (Melgas destino). Si de verdad no corresponde, quite primero "
+                    + "esa asignación.";
+        }
+        return null;
+    }
+
+    public Optional<LotePrograma> loteDelPrograma(int idPrograma) throws SQLException {
+        return repo.loteDelPrograma(idPrograma);
+    }
+
+    public List<MelgaDestino> melgasDestino(int idLote, int idAplicacion) throws SQLException {
+        return repo.melgasDestino(idLote, idAplicacion);
+    }
+
+    /** Fija el área de la aplicación; «algunas melgas» exige al menos una. */
+    public void guardarDestino(int idAplicacion, DestinoAplicacion modo, List<Integer> idsMelgas) throws SQLException {
+        List<Integer> ids = idsMelgas == null ? List.of() : List.copyOf(idsMelgas);
+        if (modo == DestinoAplicacion.ALGUNAS_MELGAS && ids.isEmpty()) {
+            throw new ErrorNegocio("Marque al menos una melga.");
+        }
+        repo.guardarDestino(idAplicacion, modo, ids);
+    }
 }

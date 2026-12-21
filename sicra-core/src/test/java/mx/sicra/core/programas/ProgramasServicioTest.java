@@ -54,6 +54,19 @@ class ProgramasServicioTest {
         public UsosPrograma usos(int id) { return usos; }
         public void eliminar(int id) { eliminado = true; }
         public List<PlantillaProtocolo> plantillas(int c) { return List.of(); }
+        int actividades;
+        boolean quitada, movida;
+        public int crearAplicacion(int e, DatosAplicacion d, List<RenglonDiseno> i) { return 60; }
+        public boolean actualizarAplicacion(int id, DatosAplicacion d, List<RenglonDiseno> i) { return actividades == 0; }
+        public int clonarAplicacion(int id, int e) { return 61; }
+        public int actividadesDeAplicacion(int id) { return actividades; }
+        int melgas;
+        public int melgasAsignadas(int id) { return melgas; }
+        public boolean quitarAplicacionDelPrograma(int id) { quitada = true; return true; }
+        public boolean moverAplicacion(int id, int p, int z, int d) { movida = true; return true; }
+        public Optional<LotePrograma> loteDelPrograma(int p) { return Optional.empty(); }
+        public List<MelgaDestino> melgasDestino(int l, int a) { return List.of(); }
+        public void guardarDestino(int a, DestinoAplicacion m, List<Integer> ids) { }
     }
 
     final Falso falso = new Falso();
@@ -132,5 +145,54 @@ class ProgramasServicioTest {
         assertFalse(falso.eliminado);
         assertEquals("No se puede eliminar: lo sigue 1 lote y 3 actividades de campo registran sus aplicaciones. "
                 + "Puede clonarlo para hacer uno nuevo.", e.getMessage());
+    }
+
+    static DatosAplicacion app(String desc, int zona, java.time.LocalDate fecha, String obs) {
+        return new DatosAplicacion(7, zona, desc, fecha, 200, 60000, true, " ", obs);
+    }
+
+    @Test
+    void validarAplicacionNormalizaYExige() {
+        var hoy = java.time.LocalDate.of(2026, 12, 21);
+        List<RenglonDiseno> uno = List.of(renglon(1, "NUTRIENTE", 10, KNO3));
+        DatosAplicacion v = ProgramasServicio.validarAplicacion(app("  drench   arranque ", 3, hoy, "  "), uno);
+        assertEquals("DRENCH ARRANQUE", v.descripcion());
+        assertNull(v.observaciones());
+        assertNull(v.etapaObjetivo());
+        assertThrows(ErrorNegocio.class, () -> ProgramasServicio.validarAplicacion(app(" ", 3, hoy, null), uno));
+        assertThrows(ErrorNegocio.class, () -> ProgramasServicio.validarAplicacion(app("A", 0, hoy, null), uno));
+        assertThrows(ErrorNegocio.class, () -> ProgramasServicio.validarAplicacion(app("A", 3, null, null), uno));
+        assertThrows(ErrorNegocio.class, () -> ProgramasServicio.validarAplicacion(app("A", 3, hoy, null), List.of()));
+        assertThrows(ErrorNegocio.class, () -> ProgramasServicio.validarAplicacion(app("A", 3, hoy, null),
+                List.of(renglon(1, "NUTRIENTE", 0, KNO3))));
+        assertThrows(ErrorNegocio.class, () -> ProgramasServicio.validarAplicacion(app("A", 3, hoy, null),
+                List.of(renglon(1, "NUTRIENTE", 1, KNO3), renglon(1, "NUTRIENTE", 2, KNO3))));
+        assertThrows(ErrorNegocio.class, () -> ProgramasServicio.validarAplicacion(app("A", 3, hoy, "x".repeat(301)),
+                uno));
+    }
+
+    @Test
+    void usadaEnCampoNoSeQuitaNiSeMueveYSoloGuardaEncabezado() throws Exception {
+        var hoy = java.time.LocalDate.of(2026, 12, 21);
+        List<RenglonDiseno> uno = List.of(renglon(1, "NUTRIENTE", 10, KNO3));
+        ProgramaListado otro = new ProgramaListado(9, "B", 1, "PIÑA", "2025-2027", 4, "Z4", "", "", 50000);
+        assertTrue(srv.actualizarAplicacion(5, app("A", 3, hoy, null), uno).insumosGuardados());
+        falso.actividades = 2;
+        assertFalse(srv.actualizarAplicacion(5, app("A", 3, hoy, null), uno).insumosGuardados());
+        assertThrows(ErrorNegocio.class, () -> srv.quitarAplicacionDelPrograma(5));
+        assertThrows(ErrorNegocio.class, () -> srv.moverAplicacion(5, 7, otro));
+        assertFalse(falso.quitada || falso.movida);
+        falso.actividades = 0;
+        assertThrows(ErrorNegocio.class, () -> srv.moverAplicacion(5, 9, otro));   // mismo programa
+        srv.moverAplicacion(5, 7, otro);
+        srv.quitarAplicacionDelPrograma(5);
+        assertTrue(falso.quitada && falso.movida);
+        assertThrows(ErrorNegocio.class, () -> srv.guardarDestino(5, DestinoAplicacion.ALGUNAS_MELGAS, List.of()));
+        // asignada a melgas concretas: tampoco sale del programa
+        falso.quitada = falso.movida = false;
+        falso.melgas = 3;
+        assertThrows(ErrorNegocio.class, () -> srv.quitarAplicacionDelPrograma(5));
+        assertThrows(ErrorNegocio.class, () -> srv.moverAplicacion(5, 7, otro));
+        assertFalse(falso.quitada || falso.movida);
     }
 }

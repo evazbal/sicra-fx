@@ -26,6 +26,16 @@ public record RenglonDiseno(int idInsumo, String nombre, String categoria, Strin
     }
 
     /** Para los totales de la aplicación. */
+    /** Lo que aporta el renglón: contenido × dosis, en kg (6 decimales), como la vista y los reportes. */
+    public Elementos aporte() {
+        return contenido().por(dosis);
+    }
+
+    /** Costo del renglón: precio × dosis a 6 decimales (la columna Costo de la vista). */
+    public double costoTotal() {
+        return mx.sicra.core.nutricion.CalculadoraAplicacion.redondear6((double) costo * dosis);
+    }
+
     public InsumoAplicado aplicado() {
         return new InsumoAplicado(categoria, dosis, costo, contenido());
     }

@@ -87,6 +87,7 @@ public class ProgramasControlador {
     @FXML private MenuButton btnMas;
     @FXML private Button btnRequisiciones;
     @FXML private BarraAccionesFX barra;
+    @FXML private HBox barraProgramas;
 
     // Datos del programa
     private final ComboCultivoFX cmbCultivo = new ComboCultivoFX();
@@ -107,6 +108,7 @@ public class ProgramasControlador {
     private final Label[] semaforo = new Label[6];
 
     private final ProgramasServicio servicio = new ProgramasServicio();
+    private final AplicacionesPanel aplicaciones = new AplicacionesPanel(servicio);
     private final CatalogoCultivos cultivos = new CatalogoCultivos();
     private final ObjectProperty<ProgramaListado> seleccionado = new SimpleObjectProperty<>();
     /** Lo guardado del programa seleccionado, normalizado (null = alta). */
@@ -141,6 +143,7 @@ public class ProgramasControlador {
         btnRequisiciones.setManaged(op.requisiciones() != null);
         btnBalance.setVisible(op.balanceNutricional() != null);
         btnBalance.setManaged(op.balanceNutricional() != null);
+        aplicaciones.configurar(op);
         menuMas();
         cargarInicial();
     }
@@ -219,8 +222,12 @@ public class ProgramasControlador {
                 () -> Platform.runLater(this::recargarZonas))));
         btnBalance.disableProperty().bind(ocupado);
 
-        pendiente(tabAplicaciones, "La pestaña «Aplicaciones del programa» se migra en la fase 3 (selector de varios "
-                + "insumos, dosis editable, totales, semáforo y calculadora de CE/pH).");
+        tabAplicaciones.setContent(aplicaciones.vista());
+        tabAplicaciones.disableProperty().bind(seleccionado.isNull());
+        // La barra de abajo es de la pestaña Programas; Aplicaciones tiene la suya.
+        barraProgramas.visibleProperty().bind(pestanas.getSelectionModel().selectedItemProperty()
+                .isNotEqualTo(tabAplicaciones));
+        barraProgramas.managedProperty().bind(barraProgramas.visibleProperty());
         pendiente(tabDestino, "La pestaña «Melgas destino» se migra en la fase 4.");
     }
 
@@ -437,15 +444,18 @@ public class ProgramasControlador {
             }
             return;
         }
-        if (p == null || (seleccionado.get() != null && p.id() == seleccionado.get().id() && !sucio.get())) {
+        if (p == null || (seleccionado.get() != null && p.id() == seleccionado.get().id() && !hayCambios())) {
             if (p != null) {
                 mostrar(p);
             }
             return;
         }
-        if (sucio.get()) {
-            DialogosFX.confirmar(tabla, "Cambios sin guardar", "El programa tiene cambios sin guardar. ¿Descartarlos?",
-                    "Descartar", true, () -> mostrar(p), () -> {
+        if (hayCambios()) {
+            DialogosFX.confirmar(tabla, "Cambios sin guardar", textoCambios(), "Descartar", true, () -> {
+                        sucio.set(false);
+                        aplicaciones.setPrograma(null);
+                        mostrar(p);
+                    }, () -> {
                         regresando = true;
                         ProgramaListado volver = seleccionado.get();
                         if (volver == null) {
@@ -478,6 +488,7 @@ public class ProgramasControlador {
         cargarZonas(p.idCultivo(), p.idZona());
         calcularTotales(p.id());
         revisar();
+        aplicaciones.setPrograma(p);
     }
 
     private void nuevo() {
@@ -487,6 +498,10 @@ public class ProgramasControlador {
         regresando = false;
         seleccionado.set(null);
         cargado.set(null);
+        aplicaciones.setPrograma(null);
+        if (pestanas.getSelectionModel().getSelectedItem() == tabAplicaciones) {
+            pestanas.getSelectionModel().select(0);
+        }
         cargando = true;
         Cultivo actual = cmbCultivo.getValue();
         if (actual == null && !cmbCultivo.getItems().isEmpty()) {
@@ -637,13 +652,28 @@ public class ProgramasControlador {
         }
     }
 
+    private boolean hayCambios() {
+        return sucio.get() || aplicaciones.sucioProperty().get();
+    }
+
+    private String textoCambios() {
+        return sucio.get() && aplicaciones.sucioProperty().get()
+                ? "El programa y la aplicación abierta tienen cambios sin guardar. ¿Descartarlos?"
+                : sucio.get() ? "El programa tiene cambios sin guardar. ¿Descartarlos?"
+                : "La aplicación abierta (pestaña Aplicaciones) tiene cambios sin guardar. ¿Descartarlos?";
+    }
+
     private void descartarSiHayCambios(Runnable accion) {
-        if (!sucio.get()) {
+        if (!hayCambios()) {
             accion.run();
             return;
         }
-        DialogosFX.confirmar(tabla, "Cambios sin guardar", "El programa tiene cambios sin guardar. ¿Descartarlos?",
-                "Descartar", true, accion);
+        DialogosFX.confirmar(tabla, "Cambios sin guardar", textoCambios(), "Descartar", true, () -> {
+            if (aplicaciones.sucioProperty().get()) {
+                aplicaciones.setPrograma(null);
+            }
+            accion.run();
+        });
     }
 
     // ------------------------------------------------------------------ guardar

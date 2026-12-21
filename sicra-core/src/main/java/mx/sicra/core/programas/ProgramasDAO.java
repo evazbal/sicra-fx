@@ -479,6 +479,272 @@ public class ProgramasDAO implements ProgramasRepositorio {
         return l;
     }
 
+    // ------------------------------------------------------------------ escritura de aplicaciones
+
+    @Override
+    public int crearAplicacion(int idEmpresa, DatosAplicacion d, List<RenglonDiseno> insumos) throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            c.setAutoCommit(false);
+            try {
+                int id;
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO aplicaciones (idBalanceNutrientes, "
+                        + "idPrograma, idEmpresa, Descripcion, Fecha, VolAgua, Densidad, objetivo_nutrimental, "
+                        + "etapa_objetivo, observaciones) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, d.idZona());
+                    ps.setInt(2, d.idPrograma());
+                    ps.setInt(3, idEmpresa);
+                    ponerEncabezado(ps, 4, d);
+                    ps.executeUpdate();
+                    try (ResultSet k = ps.getGeneratedKeys()) {
+                        if (!k.next()) {
+                            throw new SQLException("La base no devolvió el id de la aplicación nueva.");
+                        }
+                        id = k.getInt(1);
+                    }
+                }
+                insertarInsumos(c, id, insumos);
+                c.commit();
+                return id;
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    /** Descripción, Fecha, VolAgua, Densidad, objetivo, etapa y observaciones desde el parámetro {@code i}. */
+    private static void ponerEncabezado(PreparedStatement ps, int i, DatosAplicacion d) throws SQLException {
+        ps.setString(i, d.descripcion());
+        ps.setDate(i + 1, Date.valueOf(d.fecha()));
+        ps.setInt(i + 2, d.volAgua());
+        ps.setInt(i + 3, d.densidad());
+        ps.setBoolean(i + 4, d.objetivoNutrimental());
+        ps.setString(i + 5, d.etapaObjetivo());
+        ps.setString(i + 6, d.observaciones());
+    }
+
+    private static void insertarInsumos(Connection c, int idAplicacion, List<RenglonDiseno> insumos)
+            throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO aplicaciones_detalles (idAplicaciones, idInsumos, Dosis) VALUES (?, ?, ?)")) {
+            for (RenglonDiseno r : insumos) {
+                ps.setInt(1, idAplicacion);
+                ps.setInt(2, r.idInsumo());
+                ps.setFloat(3, r.dosis());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    @Override
+    public boolean actualizarAplicacion(int idAplicacion, DatosAplicacion d, List<RenglonDiseno> insumos)
+            throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE aplicaciones SET idBalanceNutrientes = ?, "
+                        + "idPrograma = ?, Descripcion = ?, Fecha = ?, VolAgua = ?, Densidad = ?, "
+                        + "objetivo_nutrimental = ?, etapa_objetivo = ?, observaciones = ? WHERE idAplicaciones = ?")) {
+                    ps.setInt(1, d.idZona());
+                    ps.setInt(2, d.idPrograma());
+                    ponerEncabezado(ps, 3, d);
+                    ps.setInt(10, idAplicacion);
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("La aplicación " + idAplicacion + " ya no existe.");
+                    }
+                }
+                boolean conInsumos = actividades(c, idAplicacion) == 0;
+                if (conInsumos) {
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "DELETE FROM aplicaciones_detalles WHERE idAplicaciones = ?")) {
+                        ps.setInt(1, idAplicacion);
+                        ps.executeUpdate();
+                    }
+                    insertarInsumos(c, idAplicacion, insumos);
+                }
+                c.commit();
+                return conInsumos;
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    private static int actividades(Connection c, int idAplicacion) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT COUNT(*) FROM aplicacionesactividades WHERE idAplicaciones = ?")) {
+            ps.setInt(1, idAplicacion);
+            try (ResultSet r = ps.executeQuery()) {
+                r.next();
+                return r.getInt(1);
+            }
+        }
+    }
+
+    @Override
+    public int actividadesDeAplicacion(int idAplicacion) throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            return actividades(c, idAplicacion);
+        }
+    }
+
+    @Override
+    public int clonarAplicacion(int idAplicacion, int idEmpresa) throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            c.setAutoCommit(false);
+            try {
+                int id;
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO aplicaciones (idBalanceNutrientes, "
+                        + "idPrograma, idEmpresa, Descripcion, Fecha, VolAgua, Densidad, objetivo_nutrimental, "
+                        + "etapa_objetivo, observaciones, DestinoModo) SELECT idBalanceNutrientes, idPrograma, ?, "
+                        + "LEFT(CONCAT('clon_', Descripcion), 100), Fecha, VolAgua, Densidad, objetivo_nutrimental, "
+                        + "etapa_objetivo, observaciones, 'TODO_LOTE' FROM aplicaciones WHERE idAplicaciones = ?",
+                        Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, idEmpresa);
+                    ps.setInt(2, idAplicacion);
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("La aplicación " + idAplicacion + " ya no existe.");
+                    }
+                    try (ResultSet k = ps.getGeneratedKeys()) {
+                        k.next();
+                        id = k.getInt(1);
+                    }
+                }
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO aplicaciones_detalles (idAplicaciones, "
+                        + "idInsumos, Dosis) SELECT ?, idInsumos, Dosis FROM aplicaciones_detalles "
+                        + "WHERE idAplicaciones = ? ORDER BY idAplicaciones_Detalles")) {
+                    ps.setInt(1, id);
+                    ps.setInt(2, idAplicacion);
+                    ps.executeUpdate();
+                }
+                c.commit();
+                return id;
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    @Override
+    public int melgasAsignadas(int idAplicacion) throws SQLException {
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM "
+                + "aplicacion_destino_melga d JOIN aplicaciones a ON a.idAplicaciones = d.idAplicaciones "
+                + "WHERE d.idAplicaciones = ? AND a.DestinoModo = 'ALGUNAS_MELGAS'")) {
+            ps.setInt(1, idAplicacion);
+            try (ResultSet r = ps.executeQuery()) {
+                r.next();
+                return r.getInt(1);
+            }
+        }
+    }
+
+    @Override
+    public boolean quitarAplicacionDelPrograma(int idAplicacion) throws SQLException {
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement("UPDATE aplicaciones a "
+                + "SET a.idPrograma = 0 WHERE a.idAplicaciones = ?" + SIN_USO)) {
+            ps.setInt(1, idAplicacion);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    /** Condición para que una aplicación salga de su programa: ni usada en campo ni asignada a melgas. */
+    private static final String SIN_USO = " AND NOT EXISTS (SELECT 1 FROM aplicacionesactividades x "
+            + "WHERE x.idAplicaciones = a.idAplicaciones) AND NOT (a.DestinoModo = 'ALGUNAS_MELGAS' AND EXISTS "
+            + "(SELECT 1 FROM aplicacion_destino_melga d WHERE d.idAplicaciones = a.idAplicaciones))";
+
+    @Override
+    public boolean moverAplicacion(int idAplicacion, int idPrograma, int idZona, int densidad) throws SQLException {
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement("UPDATE aplicaciones a "
+                + "SET a.idPrograma = ?, a.idBalanceNutrientes = ?, a.Densidad = ? WHERE a.idAplicaciones = ?"
+                + SIN_USO)) {
+            ps.setInt(1, idPrograma);
+            ps.setInt(2, idZona);
+            ps.setInt(3, densidad);
+            ps.setInt(4, idAplicacion);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    @Override
+    public Optional<LotePrograma> loteDelPrograma(int idPrograma) throws SQLException {
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement("SELECT idLote, NombreLote, "
+                + "Ciclo FROM lotes WHERE idProgNut = ? ORDER BY StatusActivo DESC, idLote DESC LIMIT 1")) {
+            ps.setInt(1, idPrograma);
+            try (ResultSet r = ps.executeQuery()) {
+                return r.next() ? Optional.of(new LotePrograma(r.getInt(1), texto(r.getString(2)),
+                        texto(r.getString(3)))) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
+    public List<MelgaDestino> melgasDestino(int idLote, int idAplicacion) throws SQLException {
+        String sql = "SELECT m.idMelga, m.Identificacion, COALESCE(m.Superficie, 0), COALESCE(m.NoPlantas, 0), "
+                + "EXISTS(SELECT 1 FROM aplicacion_destino_melga d WHERE d.idAplicaciones = ? AND d.idMelga = m.idMelga) "
+                + "FROM melgas m WHERE m.idLote = ? AND m.Status = 1 AND m.distribuible = 0 ORDER BY m.Identificacion";
+        List<MelgaDestino> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, idAplicacion);
+            ps.setInt(2, idLote);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    l.add(new MelgaDestino(r.getInt(1), texto(r.getString(2)), r.getDouble(3), r.getInt(4),
+                            r.getBoolean(5)));
+                }
+            }
+        }
+        return l;
+    }
+
+    @Override
+    public void guardarDestino(int idAplicacion, DestinoAplicacion modo, List<Integer> idsMelgas) throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE aplicaciones SET DestinoModo = ? WHERE idAplicaciones = ?")) {
+                    ps.setString(1, modo.name());
+                    ps.setInt(2, idAplicacion);
+                    ps.executeUpdate();
+                }
+                // Como ProgNutDAO.guardarDestino: las melgas solo se reescriben con ALGUNAS_MELGAS; en los otros
+                // modos se conservan como memoria de la última selección.
+                if (modo == DestinoAplicacion.ALGUNAS_MELGAS) {
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "DELETE FROM aplicacion_destino_melga WHERE idAplicaciones = ?")) {
+                        ps.setInt(1, idAplicacion);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "INSERT INTO aplicacion_destino_melga (idAplicaciones, idMelga) VALUES (?, ?)")) {
+                        for (int idMelga : idsMelgas) {
+                            ps.setInt(1, idAplicacion);
+                            ps.setInt(2, idMelga);
+                            ps.addBatch();
+                        }
+                        ps.executeBatch();
+                    }
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
     private static String texto(String s) {
         return s == null ? "" : s;
     }

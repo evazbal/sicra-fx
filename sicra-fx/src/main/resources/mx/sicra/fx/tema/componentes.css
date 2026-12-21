@@ -123,3 +123,34 @@
 .semaforo-celda.verde { -fx-background-color: -sicra-ok; -fx-text-fill: -sicra-texto-sobre-oscuro; -fx-border-color: -sicra-ok; }
 .semaforo-celda.amarillo { -fx-background-color: -sicra-alerta; -fx-text-fill: -sicra-texto-sobre-claro; -fx-border-color: -sicra-alerta; }
 .semaforo-celda.rojo { -fx-background-color: -sicra-riesgo; -fx-text-fill: -sicra-texto-sobre-oscuro; -fx-border-color: -sicra-riesgo; }
+
+/* ---- Programas de nutrición · Aplicaciones (F3) ---- */
+.medidor { -fx-alignment: top-center; }
+.medidor .valor-medidor { -fx-text-fill: -color-fg-default; -fx-font-weight: bold; -fx-font-size: 1.25em; }
+.medidor .titulo-medidor { -fx-text-fill: -color-fg-muted; }
+.valor-contenido {
+    -fx-padding: 2 4;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-color: -color-border-muted;
+    -fx-min-height: 24;
+}
+.valor-contenido.con-valor { -fx-background-color: -color-bg-subtle; -fx-text-fill: -sicra-cafe; -fx-font-weight: bold; }
+.alerta-solucion {
+    -fx-padding: 2 0 2 8;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-color: -sicra-gris;
+    -fx-text-fill: -color-fg-default;
+}
+.alerta-solucion.riesgo { -fx-border-color: -sicra-riesgo; -fx-font-weight: bold; }
+.alerta-solucion.precaucion { -fx-border-color: -sicra-alerta; -fx-font-weight: bold; }
+.alerta-solucion.aviso { -fx-border-color: -sicra-riesgo; }
+.alerta-solucion.adecuada { -fx-border-color: -sicra-ok; }
+.alerta-solucion.info { -fx-border-color: -sicra-azul; }
+.aviso-bloqueo {
+    -fx-padding: 6 10;
+    -fx-background-radius: 4;
+    -fx-background-color: -color-bg-subtle;
+    -fx-border-color: -sicra-alerta;
+    -fx-border-width: 0 0 0 4;
+}
