@@ -117,11 +117,13 @@ public class OrdenesControlador {
                     : e.datos().unidad().etiqueta() + " · última lectura " + InventarioControlador.ultimaLectura(e);
         }, cmbEquipo.valueProperty()));
 
-        tablaOrdenes.columnaTexto("Folio", OrdenServicio::folio).setPrefWidth(70);
-        tablaOrdenes.columnaTexto("Fecha", o -> InventarioControlador.FECHA.format(o.fecha())).setPrefWidth(90);
-        tablaOrdenes.columnaTexto("Tipo", o -> o.tipo().etiqueta()).setPrefWidth(85);
-        tablaOrdenes.columnaEntero("Serv.", OrdenServicio::servicios).setPrefWidth(45);
-        tablaOrdenes.columnaDecimal("Costo", OrdenServicio::total, 2).setPrefWidth(90);
+        // Anchos mínimos para que no se corten; lo que sobre (divisor movido) se reparte entre todas.
+        ancho(tablaOrdenes.columnaTexto("Folio", OrdenServicio::folio), 65);
+        ancho(tablaOrdenes.columnaTexto("Fecha", o -> InventarioControlador.FECHA.format(o.fecha())), 90);
+        ancho(tablaOrdenes.columnaTexto("Tipo", o -> o.tipo().etiqueta()), 100);
+        ancho(tablaOrdenes.columnaEntero("Serv.", OrdenServicio::servicios), 55);
+        ancho(tablaOrdenes.columnaDecimal("Costo", OrdenServicio::total, 2), 95);
+        tablaOrdenes.setColumnResizePolicy(javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tablaOrdenes.setMensajeVacio("Elija un equipo");
         tablaOrdenes.seleccionado().addListener((o, a, s) -> {
             if (regresando || s == null || s.equals(actual.get())) {
@@ -531,4 +533,10 @@ public class OrdenesControlador {
             opciones.auditar().registrar(tabla, operacion, id);
         }
     }
+
+    private static void ancho(javafx.scene.control.TableColumn<?, ?> col, double minimo) {
+        col.setMinWidth(minimo);
+        col.setPrefWidth(minimo);
+    }
+
 }
