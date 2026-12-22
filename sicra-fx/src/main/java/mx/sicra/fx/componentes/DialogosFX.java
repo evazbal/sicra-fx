@@ -101,6 +101,17 @@ public final class DialogosFX {
     }
 
     /**
+     * Dos salidas sin botón Cancelar: {@code textoAceptar} (el principal, con Enter) y {@code textoAlterno} (en rojo si
+     * {@code alternoPeligroso}). Esc no elige ninguna y ejecuta {@code alEsc} (p. ej. regresar la selección). Para
+     * «Cambios sin guardar»: Guardar / Descartar.
+     */
+    public static void decidir(Node ref, String titulo, String mensaje, String textoAceptar, Runnable alAceptar,
+            String textoAlterno, boolean alternoPeligroso, Runnable alAlterno, Runnable alEsc) {
+        mostrar(ref, "confirmar", "mdi2h-help-circle-outline", titulo, mensaje, null, textoAceptar, false,
+                alAceptar, alEsc, textoAlterno, alAlterno, false, alternoPeligroso);
+    }
+
+    /**
      * Formulario dentro de la pantalla (p. ej. el alta rápida desde un selector): título, los campos que se
      * pasen y Cancelar / {@code textoAceptar}. El botón principal se habilita con {@code puedeAceptar}; al
      * pulsarlo (o Enter) se cierra el diálogo y se ejecuta {@code alAceptar}. Esc cancela.
@@ -189,6 +200,13 @@ public final class DialogosFX {
     private static void mostrar(Node ref, String tipo, String icono, String titulo, String mensaje, String detalle,
             String textoAceptar, boolean peligroso, Runnable alAceptar, Runnable alCancelar, String textoAlterno,
             Runnable alAlterno) {
+        mostrar(ref, tipo, icono, titulo, mensaje, detalle, textoAceptar, peligroso, alAceptar, alCancelar,
+                textoAlterno, alAlterno, true, false);
+    }
+
+    private static void mostrar(Node ref, String tipo, String icono, String titulo, String mensaje, String detalle,
+            String textoAceptar, boolean peligroso, Runnable alAceptar, Runnable alCancelar, String textoAlterno,
+            Runnable alAlterno, boolean conCancelar, boolean alternoPeligroso) {
         Optional<RaizFX> raiz = RaizFX.de(ref);
         if (raiz.isEmpty()) {
             alertaDeRespaldo(ref, tipo, titulo, mensaje, detalle, alAceptar, alCancelar);
@@ -230,10 +248,15 @@ public final class DialogosFX {
             principal = new Button(textoAceptar);
             principal.getStyleClass().add(peligroso ? Styles.DANGER : Styles.ACCENT);
             principal.setOnAction(e -> { cerrar.run(); alAceptar.run(); });
-            botones.getChildren().add(cancelar);
+            if (conCancelar) {
+                botones.getChildren().add(cancelar);
+            }
             if (alAlterno != null) {
                 Button alterno = new Button(textoAlterno);
                 alterno.getStyleClass().add(Styles.BUTTON_OUTLINED);
+                if (alternoPeligroso) {
+                    alterno.getStyleClass().add(Styles.DANGER);
+                }
                 alterno.setOnAction(e -> { cerrar.run(); alAlterno.run(); });
                 botones.getChildren().add(alterno);
             }

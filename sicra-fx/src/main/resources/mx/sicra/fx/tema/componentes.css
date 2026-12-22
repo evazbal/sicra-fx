@@ -93,6 +93,11 @@
     -fx-background-insets: 0, 2, 2;
     -fx-text-fill: -color-fg-default;
 }
+/* Fila de la celda seleccionada: marcada entera, con la franja del acento (para Quitar / Cambiar salario…) */
+.tabla-sicra.tabla-editable .table-row-cell:marcada {
+    -fx-background-color: -color-cell-border, -color-accent-emphasis, -sicra-seleccion;
+    -fx-background-insets: 0, 0 0 1 0, 0 0 1 4;
+}
 .tabla-sicra .table-cell:editing { -fx-padding: 0; -fx-background-color: -color-accent-emphasis, -color-bg-default; -fx-background-insets: 0, 2; }
 .tabla-sicra .table-cell .editor-celda { -fx-background-radius: 0; -fx-border-radius: 0; }
 .tabla-sicra .table-cell .check-box { -fx-padding: 0; }

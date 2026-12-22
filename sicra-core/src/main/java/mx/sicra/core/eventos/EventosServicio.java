@@ -21,7 +21,7 @@ public class EventosServicio {
     public record Guardada(ActividadMelga actividad, CapturaActividad captura, boolean nueva, String aviso) {
     }
 
-    static final int MAX_OBSERVACIONES = 255;
+    public static final int MAX_OBSERVACIONES = 255;
 
     private final EventosRepositorio repo;
 

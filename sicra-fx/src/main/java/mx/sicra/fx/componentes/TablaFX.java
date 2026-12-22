@@ -51,6 +51,8 @@ public class TablaFX<T> extends TableView<T> {
     /** Filas que se muestran atenuadas (p. ej. «ya agregada»); {@code null} = ninguna. */
     private Predicate<T> atenuada;
     private static final javafx.css.PseudoClass ATENUADA = javafx.css.PseudoClass.getPseudoClass("atenuada");
+    /** Fila con alguna celda seleccionada (tablas editables: la selección es por celda; se marca la fila entera). */
+    private static final javafx.css.PseudoClass MARCADA = javafx.css.PseudoClass.getPseudoClass("marcada");
 
     public TablaFX() {
         SortedList<T> ordenados = new SortedList<>(filtrados);
@@ -69,6 +71,13 @@ public class TablaFX<T> extends TableView<T> {
                     pseudoClassStateChanged(ATENUADA, !vacia && item != null && atenuada != null && atenuada.test(item));
                 }
             };
+            Runnable marcar = () -> fila.pseudoClassStateChanged(MARCADA, !fila.isEmpty()
+                    && getSelectionModel().isCellSelectionEnabled()
+                    && getSelectionModel().getSelectedIndices().contains(fila.getIndex()));
+            fila.indexProperty().addListener((o, a, b) -> marcar.run());
+            fila.emptyProperty().addListener((o, a, b) -> marcar.run());
+            getSelectionModel().getSelectedIndices().addListener(
+                    (javafx.collections.ListChangeListener<Integer>) c -> marcar.run());
             fila.setOnMouseClicked(e -> {
                 if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !fila.isEmpty()
                         && alActivar != null) {
@@ -330,7 +339,17 @@ public class TablaFX<T> extends TableView<T> {
             int c = EdicionTabla.cercana(getVisibleLeafIndex(p.getTableColumn()), getVisibleLeafColumns().size(),
                     j -> esEditable(fila, getVisibleLeafColumn(j)));
             if (c >= 0) {
-                javafx.application.Platform.runLater(() -> irA(fila, getVisibleLeafColumn(c)));
+                TableColumn<T, ?> origen = p.getTableColumn();
+                boolean varias = getSelectionModel().getSelectedCells().size() > 1;
+                javafx.application.Platform.runLater(() -> {
+                    if (varias) {   // Ctrl/Mayús+clic: conservar las filas ya marcadas
+                        getSelectionModel().clearSelection(fila, origen);
+                        getSelectionModel().select(fila, getVisibleLeafColumn(c));
+                        getFocusModel().focus(fila, getVisibleLeafColumn(c));
+                    } else {
+                        irA(fila, getVisibleLeafColumn(c));
+                    }
+                });
             }
         });
     }
