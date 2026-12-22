@@ -40,6 +40,11 @@
                   <fx:include fx:id="inventario" source="Inventario.fxml" />
                </content>
             </Tab>
+            <Tab text="Lecturas">
+               <content>
+                  <fx:include fx:id="lecturas" source="Lecturas.fxml" />
+               </content>
+            </Tab>
             <Tab text="Catálogo de servicios">
                <content>
                   <fx:include fx:id="servicios" source="Servicios.fxml" />

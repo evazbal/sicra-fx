@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox spacing="8.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.LecturasControlador">
+   <padding>
+      <Insets top="10.0" />
+   </padding>
+   <children>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <children>
+            <Label styleClass="etiqueta-campo" text="Fecha de lectura" />
+            <DatePicker fx:id="dpFecha" prefWidth="140.0" />
+            <Label fx:id="lblResumen" styleClass="text-muted" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnLimpiar" onAction="#limpiar" text="Limpiar captura">
+               <graphic><FontIcon iconLiteral="mdi2e-eraser" /></graphic>
+            </Button>
+            <Button fx:id="btnGuardar" defaultButton="true" onAction="#guardar" styleClass="accent" text="Guardar lecturas">
+               <graphic><FontIcon iconLiteral="mdi2c-content-save-outline" /></graphic>
+            </Button>
+         </children>
+      </HBox>
+      <SplitPane dividerPositions="0.58" orientation="VERTICAL" VBox.vgrow="ALWAYS">
+         <items>
+            <TablaFX fx:id="tabla" />
+            <VBox spacing="6.0">
+               <padding>
+                  <Insets top="8.0" />
+               </padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label fx:id="lblEquipo" styleClass="title-4" />
+                        <Label styleClass="text-muted" text="Corrija una lectura editando la columna «Lectura»; se revisa contra sus vecinas." />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnEliminar" onAction="#eliminar" styleClass="danger" text="Eliminar lectura">
+                           <graphic><FontIcon iconLiteral="mdi2d-delete-outline" /></graphic>
+                        </Button>
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="historial" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
+         </items>
+      </SplitPane>
+   </children>
+</VBox>

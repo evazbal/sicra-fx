@@ -235,6 +235,17 @@ public class TablaFX<T> extends TableView<T> {
         return registrar(c);
     }
 
+    /**
+     * Decimal no negativo donde la celda VACÍA es «sin captura» ({@code null}), no 0 (p. ej. la lectura nueva de un
+     * horómetro: el equipo que no se leyó no lleva lectura).
+     */
+    public ColumnaEditable<T, Number> columnaEditableDecimalOpcional(String titulo,
+            Function<T, ? extends javafx.beans.property.Property<Number>> propiedad, int decimales) {
+        ColumnaEditable<T, Number> c = columnaEditableDecimal(titulo, propiedad, decimales, false);
+        c.deTexto = EdicionTabla::leerDecimalOpcional;
+        return c;
+    }
+
     /** Entero no negativo con separador de miles; vacío = 0. */
     public ColumnaEditable<T, Number> columnaEditableEntero(String titulo,
             Function<T, ? extends javafx.beans.property.Property<Number>> propiedad) {

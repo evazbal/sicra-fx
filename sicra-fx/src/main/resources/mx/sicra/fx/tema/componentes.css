@@ -72,6 +72,10 @@
 .campo-error { -fx-border-color: -color-danger-emphasis; -fx-border-radius: 4; }
 .etiqueta-campo { -fx-text-fill: -color-fg-muted; }
 .mensaje-error { -fx-text-fill: -color-danger-fg; }
+/* Revisión de una captura en una tabla (lecturas…): error impide guardar; aviso se guarda pero conviene revisar. */
+.revision-error { -fx-text-fill: -color-danger-fg; }
+.revision-aviso { -fx-text-fill: -color-warning-fg; }
+.revision-ok { -fx-text-fill: -color-success-fg; }
 .icono-titulo { -fx-icon-color: -color-accent-emphasis; }
 
 /* Ícono de ficha técnica (PDF) en la lista de insumos */

@@ -85,6 +85,12 @@ final class EdicionTabla {
         return b == null ? 0.0 : b.doubleValue();
     }
 
+    /** Lo capturado en una celda decimal opcional; vacío = {@code null}. */
+    static Double leerDecimalOpcional(String texto) {
+        BigDecimal b = FormatosFX.leerDecimal(texto == null ? null : texto.trim());
+        return b == null ? null : b.doubleValue();
+    }
+
     /** Lo capturado en una celda entera; vacío = 0. */
     static Integer leerEntero(String texto) {
         String t = texto == null ? "" : texto.trim();

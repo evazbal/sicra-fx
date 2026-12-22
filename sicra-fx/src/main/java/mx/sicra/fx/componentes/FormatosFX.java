@@ -166,4 +166,15 @@ public final class FormatosFX {
     public static void aplicar(TextField campo, TextFormatter<?> formato) {
         campo.setTextFormatter(formato);
     }
+
+    /** En el calendario de {@code dp} no se pueden elegir días futuros (lecturas, precios, capturas de campo). */
+    public static void hastaHoy(javafx.scene.control.DatePicker dp) {
+        dp.setDayCellFactory(x -> new javafx.scene.control.DateCell() {
+            @Override
+            public void updateItem(java.time.LocalDate d, boolean vacio) {
+                super.updateItem(d, vacio);
+                setDisable(vacio || d == null || d.isAfter(java.time.LocalDate.now()));
+            }
+        });
+    }
 }

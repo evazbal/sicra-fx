@@ -261,6 +261,13 @@ public class InventarioControlador {
         }
     }
 
+    /** Recarga la flota conservando el equipo elegido (al volver a la pestaña); no si hay cambios sin guardar. */
+    void refrescar() {
+        if (!sucio() && !ocupado.get()) {
+            cargar(seleccionadoId());
+        }
+    }
+
     /** {@code true} si hay captura sin guardar. */
     boolean sucio() {
         return formulario.cambiadoProperty().get();
