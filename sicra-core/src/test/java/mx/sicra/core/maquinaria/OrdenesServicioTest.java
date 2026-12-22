@@ -34,7 +34,11 @@ class OrdenesServicioTest {
         public List<LineaOrden> lineas(int idOrden) {
             return lineas.stream().filter(l -> lineaDe.stream().anyMatch(x -> x[0] == l.id() && x[1] == idOrden)).toList();
         }
-        public GastoActividad gasto(int id) { return GastoActividad.VACIO; }
+        final java.util.Map<Integer, GastoActividad> gastos = new java.util.HashMap<>();
+        public GastoActividad gasto(int id) { return gastos.getOrDefault(id, GastoActividad.VACIO); }
+        public List<OrdenServicio> ordenesDeEmpresa(int e, LocalDate ini, LocalDate fin) {
+            return ordenes.stream().filter(o -> !o.fecha().isBefore(ini) && !o.fecha().isAfter(fin)).toList();
+        }
         public Optional<ActividadCosto> actividadCosto(int e) { return Optional.ofNullable(actividad); }
         public void guardarActividadCosto(int e, int id) { actividad = new ActividadCosto(id, "X", true); }
         public int crear(int e, int act, int m, DatosOrden d, GastoActividad g, List<FilaReparto> f) {
@@ -53,6 +57,7 @@ class OrdenesServicioTest {
         private void poner(int id, int m, int boleta, DatosOrden d, GastoActividad g) {
             ordenes.add(new OrdenServicio(id, m, boleta, d.fecha(), d.lectura(), d.tipo(), d.observaciones(),
                     d.servicios().size(), g.total()));
+            gastos.put(id, g);
             for (int s : d.servicios()) {
                 lineas.add(new LineaOrden(++siguiente, s, "S" + s));
                 lineaDe.add(new int[]{siguiente, id});
@@ -133,5 +138,31 @@ class OrdenesServicioTest {
                 .noneMatch(f -> f.idLote() == 2));
         assertThrows(ErrorNegocio.class, () -> srv.guardar(8, 0, 3, new DatosOrden(HOY.plusDays(1), null,
                 TipoMtto.CORRECTIVO, "", List.of(2)), gasto, HOY));
+    }
+
+    @Test
+    void reportesSumanLosRenglonesYElUsoSaleDeLasLecturas() throws Exception {
+        var gasto = mx.sicra.core.gastos.RepartoGastoTestAcceso.gasto();   // MO 600 + insumos 2500 + servicio 1000
+        srv.guardar(8, 0, 1, new DatosOrden(HOY, 4150.0, TipoMtto.PREVENTIVO, "", List.of(1, 2)), gasto, HOY);
+        srv.guardar(8, 0, 1, new DatosOrden(HOY.minusDays(3), 4120.0, TipoMtto.CORRECTIVO, "", List.of(2)),
+                GastoActividad.VACIO, HOY);
+        srv.guardar(8, 0, 3, new DatosOrden(HOY, null, TipoMtto.CORRECTIVO, "", List.of(2)), gasto, HOY);
+        var rep = new ReportesMaquinariaServicio(cat, repo, lect);
+        var l = rep.porEquipo(8, LocalDate.of(2026, 12, 2), HOY);
+        assertEquals(2, l.size());
+        CostoEquipo t02 = l.stream().filter(c -> c.equipo().id() == 1).findFirst().orElseThrow();
+        assertEquals(4100, t02.total(), 1e-9);
+        assertEquals(600, t02.manoObra(), 1e-9);
+        assertEquals(3, t02.servicios());
+        assertEquals(1, t02.ordenes(TipoMtto.CORRECTIVO));
+        assertEquals(4100, t02.total(TipoMtto.PREVENTIVO), 1e-9);
+        assertEquals(150, t02.uso(), 1e-9);                 // 4000 (antes del 2/12) → 4150 (22/12)
+        assertEquals(4100 / 150.0, t02.costoPorUso(), 1e-9);
+        assertEquals(null, l.stream().filter(c -> c.equipo().id() == 3).findFirst().orElseThrow().uso());
+        // sin lectura antes del inicio no hay uso
+        assertEquals(null, rep.porEquipo(8, LocalDate.of(2026, 12, 1), HOY).stream()
+                .filter(c -> c.equipo().id() == 1).findFirst().orElseThrow().uso());
+        assertEquals(2, rep.ordenes(8, HOY, HOY).size());
+        assertThrows(ErrorNegocio.class, () -> rep.porEquipo(8, HOY, HOY.minusDays(1)));
     }
 }

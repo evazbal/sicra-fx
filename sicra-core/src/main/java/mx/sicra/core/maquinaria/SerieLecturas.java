@@ -68,6 +68,19 @@ public final class SerieLecturas {
         return lecturas.stream().filter(l -> l.fecha().isAfter(fecha)).findFirst();
     }
 
+    /**
+     * Uso del medidor en un periodo: la última lectura ANTES del inicio contra la última hasta el fin (ambos días
+     * incluidos). {@code null} si falta alguna de las dos o no hubo avance (no se puede calcular costo por uso).
+     */
+    public Double usoEntre(LocalDate inicio, LocalDate fin) {
+        Optional<Lectura> a = anterior(inicio);
+        Optional<Lectura> b = anterior(fin.plusDays(1));
+        if (a.isEmpty() || b.isEmpty() || b.get().valor() <= a.get().valor()) {
+            return null;
+        }
+        return redondear(b.get().valor() - a.get().valor());
+    }
+
     /** Uso del periodo que termina en {@code l} (0 en la primera lectura). */
     public double usoHasta(Lectura l) {
         return anterior(l.fecha()).map(a -> Math.max(0, l.valor() - a.valor())).orElse(0.0);

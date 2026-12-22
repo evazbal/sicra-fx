@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.ReportesControlador">
+   <padding>
+      <Insets top="10.0" />
+   </padding>
+   <top>
+      <VBox spacing="6.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <Label styleClass="etiqueta-campo" text="Periodo del" />
+                  <DatePicker fx:id="dpInicio" prefWidth="150.0" />
+                  <Label styleClass="etiqueta-campo" text="al" />
+                  <DatePicker fx:id="dpFin" prefWidth="150.0" />
+                  <Label fx:id="lblMensaje" styleClass="mensaje-error" />
+               </children>
+            </HBox>
+            <Label styleClass="text-muted" text="Los importes son los mismos con que se guarda y reparte cada orden; el uso (horas o km) sale de las lecturas del periodo." wrapText="true" />
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </VBox>
+   </top>
+   <center>
+      <ScrollPane fitToWidth="true" styleClass="edge-to-edge">
+         <content>
+            <VBox fx:id="lista" spacing="8.0" />
+         </content>
+      </ScrollPane>
+   </center>
+</BorderPane>

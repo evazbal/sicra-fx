@@ -8,7 +8,8 @@ import mx.sicra.fx.componentes.DialogosFX;
 /**
  * Ventana de Maquinaria agrícola en JavaFX (migración por fases, PLAN «Diseño de Maquinaria»). F1: Inventario
  * de flota y Catálogo de servicios; F2: Lecturas; F3: Planes, Alertas y Perfiles (semáforo del núcleo); F4: Órdenes de
- * servicio con su costo (captura de gasto compartida); los reportes, en la siguiente fase.
+ * servicio con su costo (captura de gasto compartida); F5: Reportes (RP-123..129, los genera Pineapple con
+ * los datos del núcleo). Pantalla oficial; MaquinariaUI queda de respaldo.
  */
 public class MaquinariaControlador {
 
@@ -21,6 +22,7 @@ public class MaquinariaControlador {
     @FXML private AlertasControlador alertasController;
     @FXML private PerfilesControlador perfilesController;
     @FXML private OrdenesControlador ordenesController;
+    @FXML private ReportesControlador reportesController;
 
     static final int INVENTARIO = 0, LECTURAS = 1, PLANES = 2, ALERTAS = 3, PERFILES = 4, ORDENES = 5;
 
@@ -37,6 +39,7 @@ public class MaquinariaControlador {
         // Una orden registra su lectura en Lecturas y su servicio cambia el semáforo de Planes y Alertas (cada
         // pestaña se refresca al entrar).
         ordenesController.configurar(op, inventarioController::refrescar);
+        reportesController.configurar(op);
         // Desde Alertas se abre el plan en su pestaña.
         alertasController.configurar(op, (idMaquinaria, idPlan) -> {
             pestanas.getSelectionModel().select(PLANES);

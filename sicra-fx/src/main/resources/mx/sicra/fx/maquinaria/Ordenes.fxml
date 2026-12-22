@@ -48,7 +48,12 @@
             </VBox>
             <VBox spacing="8.0" HBox.hgrow="ALWAYS">
              <children>
-            <Label fx:id="lblTitulo" styleClass="title-4" />
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <Label fx:id="lblTitulo" styleClass="title-4" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="btnImprimir" minWidth="-Infinity" onAction="#imprimir" text="Imprimir orden…" />
+               </children>
+            </HBox>
             <HBox spacing="16.0" VBox.vgrow="ALWAYS">
                <children>
                   <GridPane fx:id="form" hgap="8.0" vgap="8.0" prefWidth="360.0" minWidth="320.0">

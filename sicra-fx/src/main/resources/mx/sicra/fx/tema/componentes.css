@@ -202,3 +202,9 @@
 /* Maquinaria · Órdenes: estado de la actividad de costo */
 .texto-ok { -fx-text-fill: -color-success-fg; -fx-font-weight: bold; }
 .texto-riesgo { -fx-text-fill: -color-danger-fg; -fx-font-weight: bold; }
+.tarjeta-reporte {
+    -fx-background-color: -color-bg-default;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}

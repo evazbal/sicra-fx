@@ -57,6 +57,7 @@ public class OrdenesControlador {
     @FXML private Label lblEquipo;
     @FXML private Label lblActividad;
     @FXML private Button btnConfigurar;
+    @FXML private Button btnImprimir;
     @FXML private TablaFX<OrdenServicio> tablaOrdenes;
     @FXML private Label lblTitulo;
     @FXML private DatePicker dpFecha;
@@ -163,6 +164,9 @@ public class OrdenesControlador {
         captura.editableProperty().bind(editando.and(ocupado.not()));
         captura.disableProperty().bind(editando.not());
         btnConfigurar.disableProperty().bind(ocupado);
+        // Se imprime lo guardado: con cambios pendientes primero hay que guardar.
+        btnImprimir.disableProperty().bind(actual.isNull().or(ocupado).or(cabeceraCambiada)
+                .or(captura.cambiadoProperty()));
 
         // Cualquier cambio en la cabecera o en los servicios recalcula si hay cambios.
         for (ObservableValue<?> v : List.of(dpFecha.valueProperty(), txtLectura.textProperty(),
@@ -479,6 +483,20 @@ public class OrdenesControlador {
                         }
                     });
                 });
+    }
+
+    /** Boleta de la orden guardada (RP-124, la genera Pineapple). */
+    @FXML
+    private void imprimir() {
+        OrdenServicio o = actual.get();
+        if (o == null || opciones.reportes() == null) {
+            if (o != null) {
+                DialogosFX.informar(tablaOrdenes, "Imprimir orden", "La boleta se imprime desde SiCRA.");
+            }
+            return;
+        }
+        VentanaFX.de(tablaOrdenes).ifPresent(v -> javax.swing.SwingUtilities.invokeLater(
+                () -> opciones.reportes().orden(v, o.id())));
     }
 
     /** Elegir la actividad distribuible en la que se registra el costo de las órdenes (por empresa). */

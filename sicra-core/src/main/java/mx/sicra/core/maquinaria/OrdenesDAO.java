@@ -23,15 +23,9 @@ public class OrdenesDAO implements OrdenesRepositorio {
     /** Clave de maquinaria_config con la actividad de costo de la empresa. */
     static final String CFG_ACTIVIDAD_COSTO = "idActividadCosto";
 
+    /** El costo NO se suma aquí: sale de los renglones del gasto ({@link GastoActividad#total()}, fuente única). */
     private static final String ORDEN = "SELECT ad.idActividadesDistribuibles, ad.idMaquinaria, ad.Boleta, "
-            + "ad.FechaActividad, MAX(t.LecturaAlMtto), MIN(t.Tipo), ad.Observaciones, COUNT(t.idMantenimiento), "
-            + "COALESCE((SELECT SUM(mo.UnidadesUtilizadas * pi.precio) FROM manoobra_distribuible mo "
-            + "   JOIN precioinsumos pi ON pi.idPrecioInsumos = mo.idPrecioInsumos "
-            + "   WHERE mo.idActividadesDistribuibles = ad.idActividadesDistribuibles), 0) "
-            + "+ COALESCE((SELECT SUM(i.Cantidad * i.Precio) FROM insumos_distribuibles i "
-            + "   WHERE i.idActividadesDistribuibles = ad.idActividadesDistribuibles), 0) "
-            + "+ COALESCE((SELECT SUM(s.Cantidad * s.Costo) FROM servicios_distribuibles s "
-            + "   WHERE s.idActividadesDistribuibles = ad.idActividadesDistribuibles), 0) "
+            + "ad.FechaActividad, MAX(t.LecturaAlMtto), MIN(t.Tipo), ad.Observaciones, COUNT(t.idMantenimiento) "
             + "FROM actividades_distribuibles ad "
             + "LEFT JOIN maquinaria_mantenimiento t ON t.idActividadesDistribuibles = ad.idActividadesDistribuibles "
             + "WHERE ad.Origen = 'M' AND ";
@@ -60,20 +54,34 @@ public class OrdenesDAO implements OrdenesRepositorio {
         return ordenes(ORDEN + "ad.idActividadesDistribuibles = ?" + GRUPO, id).stream().findFirst();
     }
 
-    private List<OrdenServicio> ordenes(String sql, int p) throws SQLException {
+    @Override
+    public List<OrdenServicio> ordenesDeEmpresa(int idEmpresa, java.time.LocalDate inicio, java.time.LocalDate fin)
+            throws SQLException {
+        return ordenes(ORDEN + "ad.idempresa = ? AND ad.FechaActividad BETWEEN ? AND ?" + GRUPO
+                + " ORDER BY ad.FechaActividad, ad.Boleta", idEmpresa, Date.valueOf(inicio), Date.valueOf(fin));
+    }
+
+    private List<OrdenServicio> ordenes(String sql, Object... p) throws SQLException {
         List<OrdenServicio> l = new ArrayList<>();
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setInt(1, p);
+            for (int i = 0; i < p.length; i++) {
+                ps.setObject(i + 1, p[i]);
+            }
+            List<Object[]> filas = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     double lect = rs.getDouble(5);
                     Double lectura = rs.wasNull() ? null : lect;
-                    String tipo = rs.getString(6);
-                    l.add(new OrdenServicio(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getDate(4).toLocalDate(),
-                            lectura, tipo == null ? TipoMtto.PREVENTIVO : TipoMtto.valueOf(tipo),
-                            rs.getString(7) == null ? "" : rs.getString(7), rs.getInt(8),
-                            Math.round(rs.getDouble(9) * 100.0) / 100.0));
+                    filas.add(new Object[]{rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getDate(4).toLocalDate(),
+                            lectura, rs.getString(6), rs.getString(7), rs.getInt(8)});
                 }
+            }
+            for (Object[] f : filas) {
+                String tipo = (String) f[5];
+                double total = GastosDAO.leer(c, (int) f[0]).total();
+                l.add(new OrdenServicio((int) f[0], (int) f[1], (int) f[2], (java.time.LocalDate) f[3], (Double) f[4],
+                        tipo == null ? TipoMtto.PREVENTIVO : TipoMtto.valueOf(tipo), f[6] == null ? "" : (String) f[6],
+                        (int) f[7], Math.round(total * 100.0) / 100.0));
             }
         }
         return l;

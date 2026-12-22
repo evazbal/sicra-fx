@@ -14,6 +14,10 @@ public interface OrdenesRepositorio {
 
     Optional<OrdenServicio> orden(int id) throws SQLException;
 
+    /** Órdenes de la empresa con fecha en el periodo (ambos días incluidos), por fecha y folio. */
+    List<OrdenServicio> ordenesDeEmpresa(int idEmpresa, java.time.LocalDate inicio, java.time.LocalDate fin)
+            throws SQLException;
+
     List<LineaOrden> lineas(int idOrden) throws SQLException;
 
     GastoActividad gasto(int idOrden) throws SQLException;
