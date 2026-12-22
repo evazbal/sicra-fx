@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.PerfilesControlador">
+   <padding>
+      <Insets top="10.0" />
+   </padding>
+   <center>
+      <VBox spacing="8.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <TextField fx:id="txtBuscar" promptText="Buscar perfil…" HBox.hgrow="ALWAYS" />
+                  <CheckBox fx:id="chkInactivos" text="Mostrar inactivos" />
+               </children>
+            </HBox>
+            <TablaFX fx:id="tabla" prefHeight="220.0" VBox.vgrow="SOMETIMES" />
+            <Label fx:id="lblServicios" styleClass="title-4">
+               <VBox.margin>
+                  <Insets top="6.0" />
+               </VBox.margin>
+            </Label>
+            <TablaFX fx:id="tablaRenglones" VBox.vgrow="ALWAYS" />
+         </children>
+      </VBox>
+   </center>
+   <right>
+      <VBox prefWidth="400.0" spacing="10.0">
+         <BorderPane.margin>
+            <Insets left="16.0" />
+         </BorderPane.margin>
+         <children>
+            <Label fx:id="lblTitulo" styleClass="title-4" wrapText="true" />
+            <GridPane hgap="8.0" vgap="8.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="140.0" prefWidth="140.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+               <children>
+                  <Label styleClass="etiqueta-campo" text="Nombre *" />
+                  <TextField fx:id="txtNombre" promptText="p. ej. Tractor de 90 hp" GridPane.columnIndex="1" />
+                  <Label styleClass="etiqueta-campo" text="Descripción" GridPane.rowIndex="1" />
+                  <TextField fx:id="txtDescripcion" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                  <Label styleClass="etiqueta-campo" text="Aplica a" GridPane.rowIndex="2" />
+                  <ComboBox fx:id="cmbAplicaA" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                  <CheckBox fx:id="chkActivo" text="Activo (se ofrece al aplicar perfiles)" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+               </children>
+            </GridPane>
+            <Label fx:id="lblMensaje" minHeight="-Infinity" styleClass="mensaje-error" wrapText="true" />
+            <Separator>
+               <VBox.margin>
+                  <Insets top="4.0" />
+               </VBox.margin>
+            </Separator>
+            <Label styleClass="title-4" text="Servicio del perfil" />
+            <GridPane hgap="8.0" vgap="8.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="140.0" prefWidth="140.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+               <children>
+                  <Label styleClass="etiqueta-campo" text="Servicio *" />
+                  <ComboBox fx:id="cmbServicio" GridPane.columnIndex="1" />
+                  <Label styleClass="etiqueta-campo" text="Cada (horas/km)" GridPane.rowIndex="1" />
+                  <TextField fx:id="txtUso" promptText="Vacío = no vence por uso" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                  <Label styleClass="etiqueta-campo" text="Cada (meses)" GridPane.rowIndex="2" />
+                  <TextField fx:id="txtMeses" promptText="Vacío = no vence por calendario" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                  <Label styleClass="etiqueta-campo" text="Aviso antes (h/km)" GridPane.rowIndex="3" />
+                  <TextField fx:id="txtMargenUso" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                  <Label styleClass="etiqueta-campo" text="Aviso antes (días)" GridPane.rowIndex="4" />
+                  <TextField fx:id="txtMargenDias" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+               </children>
+            </GridPane>
+            <Label styleClass="text-muted" text="En equipos sin medidor solo se toma el criterio de calendario." wrapText="true" minHeight="-Infinity" />
+            <Label fx:id="lblMensajeRenglon" minHeight="-Infinity" styleClass="mensaje-error" wrapText="true" />
+            <HBox alignment="CENTER_RIGHT" spacing="8.0">
+               <children>
+                  <Button fx:id="btnQuitarRenglon" onAction="#quitarRenglon" styleClass="danger" text="Quitar" />
+                  <Button fx:id="btnNuevoRenglon" onAction="#nuevoRenglon" text="Otro servicio" />
+                  <Button fx:id="btnGuardarRenglon" onAction="#guardarRenglon" styleClass="accent" />
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+   </right>
+   <bottom>
+      <BarraAccionesFX fx:id="barra">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+      </BarraAccionesFX>
+   </bottom>
+</BorderPane>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.AlertasControlador">
+   <padding>
+      <Insets top="10.0" />
+   </padding>
+   <center>
+      <VBox spacing="8.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <ComboBox fx:id="cmbFiltro" prefWidth="200.0" />
+                  <TextField fx:id="txtBuscar" promptText="Buscar equipo o servicio…" HBox.hgrow="ALWAYS" />
+                  <Label fx:id="lblVencidos" minWidth="-Infinity" styleClass="pildora-mtto, rojo" />
+                  <Label fx:id="lblProximos" minWidth="-Infinity" styleClass="pildora-mtto, amarillo" />
+                  <Label fx:id="lblAlDia" minWidth="-Infinity" styleClass="pildora-mtto, verde" />
+                  <Label fx:id="lblSinDatos" minWidth="-Infinity" styleClass="pildora-mtto, sin-datos" />
+               </children>
+            </HBox>
+            <TablaFX fx:id="tabla" VBox.vgrow="ALWAYS" />
+         </children>
+      </VBox>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+         <children>
+            <Label fx:id="lblDetalle" styleClass="text-muted" wrapText="true" HBox.hgrow="ALWAYS" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnVerPlan" onAction="#verPlan" text="Ver plan" />
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>

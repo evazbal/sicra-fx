@@ -180,3 +180,21 @@
 .circulo-icono .icono-titulo { -fx-icon-color: -color-fg-emphasis; -fx-icon-size: 22; }
 .raiz-sicra .table-view .column-header-background { -fx-border-color: -color-accent-emphasis; -fx-border-width: 0 0 2 0; }
 .raiz-sicra .title-4 { -fx-border-color: -color-accent-emphasis; -fx-border-width: 0 0 0 4; -fx-padding: 0 0 0 8; }
+
+/* ---- Maquinaria: semáforo de mantenimiento (mismas zonas que la Paleta: OK / ALERTA / RIESGO) ---- */
+.pildora-mtto {
+    -fx-padding: 1 8;
+    -fx-background-radius: 10;
+    -fx-font-weight: bold;
+    -fx-font-size: 0.9em;
+}
+.pildora-mtto.verde { -fx-background-color: -sicra-ok; -fx-text-fill: -sicra-texto-sobre-oscuro; }
+.pildora-mtto.amarillo { -fx-background-color: -sicra-alerta; -fx-text-fill: -sicra-texto-sobre-claro; }
+.pildora-mtto.rojo { -fx-background-color: -sicra-riesgo; -fx-text-fill: -sicra-texto-sobre-oscuro; }
+.pildora-mtto.sin-datos, .pildora-mtto.inactivo {
+    -fx-background-color: -color-bg-subtle;
+    -fx-text-fill: -color-fg-muted;
+    -fx-border-color: -color-border-muted;
+    -fx-border-radius: 10;
+}
+.conteo-mtto { -fx-font-weight: bold; }

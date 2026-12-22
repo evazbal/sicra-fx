@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.PlanesControlador">
+   <padding>
+      <Insets top="10.0" />
+   </padding>
+   <center>
+      <VBox spacing="8.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <Label styleClass="etiqueta-campo" text="Equipo" minWidth="-Infinity" />
+                  <ComboBox fx:id="cmbEquipo" minWidth="-Infinity" prefWidth="300.0" />
+                  <Label fx:id="lblEquipo" minWidth="0.0" maxWidth="Infinity" styleClass="text-muted" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="btnAplicar" minWidth="-Infinity" onAction="#aplicarPerfil" text="Aplicar perfil…" />
+                  <Button fx:id="btnComoPerfil" minWidth="-Infinity" onAction="#guardarComoPerfil" text="Guardar como perfil…" />
+               </children>
+            </HBox>
+            <TablaFX fx:id="tabla" VBox.vgrow="ALWAYS" />
+         </children>
+      </VBox>
+   </center>
+   <right>
+      <VBox prefWidth="400.0" spacing="10.0">
+         <BorderPane.margin>
+            <Insets left="16.0" />
+         </BorderPane.margin>
+         <children>
+            <Label fx:id="lblTitulo" styleClass="title-4" wrapText="true" />
+            <GridPane fx:id="form" hgap="8.0" vgap="8.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="140.0" prefWidth="140.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+            </GridPane>
+            <Label fx:id="lblMensaje" minHeight="-Infinity" styleClass="mensaje-error" wrapText="true" />
+            <Separator />
+            <Label fx:id="lblReferencia" minHeight="-Infinity" styleClass="text-muted" wrapText="true" />
+         </children>
+      </VBox>
+   </right>
+   <bottom>
+      <BarraAccionesFX fx:id="barra">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+      </BarraAccionesFX>
+   </bottom>
+</BorderPane>

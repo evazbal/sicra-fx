@@ -45,6 +45,21 @@
                   <fx:include fx:id="lecturas" source="Lecturas.fxml" />
                </content>
             </Tab>
+            <Tab text="Planes">
+               <content>
+                  <fx:include fx:id="planes" source="Planes.fxml" />
+               </content>
+            </Tab>
+            <Tab text="Alertas">
+               <content>
+                  <fx:include fx:id="alertas" source="Alertas.fxml" />
+               </content>
+            </Tab>
+            <Tab text="Perfiles">
+               <content>
+                  <fx:include fx:id="perfiles" source="Perfiles.fxml" />
+               </content>
+            </Tab>
             <Tab text="Catálogo de servicios">
                <content>
                   <fx:include fx:id="servicios" source="Servicios.fxml" />
