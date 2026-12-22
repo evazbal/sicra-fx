@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="720.0" prefWidth="1280.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.MaquinariaControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2t-tractor-variant" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Maquinaria agrícola" />
+                  <Label styleClass="text-muted" text="Flota, lecturas de horómetro u odómetro, planes de mantenimiento, órdenes de servicio y su costo." />
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblEmpresa" styleClass="text-muted" />
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <TabPane fx:id="pestanas" tabClosingPolicy="UNAVAILABLE">
+         <tabs>
+            <Tab text="Inventario de flota">
+               <content>
+                  <fx:include fx:id="inventario" source="Inventario.fxml" />
+               </content>
+            </Tab>
+            <Tab text="Catálogo de servicios">
+               <content>
+                  <fx:include fx:id="servicios" source="Servicios.fxml" />
+               </content>
+            </Tab>
+         </tabs>
+      </TabPane>
+   </center>
+</BorderPane>

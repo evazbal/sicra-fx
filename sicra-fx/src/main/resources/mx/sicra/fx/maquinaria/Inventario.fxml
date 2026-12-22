@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.InventarioControlador">
+   <padding>
+      <Insets top="10.0" />
+   </padding>
+   <center>
+      <VBox spacing="8.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+               <children>
+                  <TextField fx:id="txtBuscar" promptText="Buscar No. económico, marca, modelo, tipo u observaciones…" HBox.hgrow="ALWAYS" />
+                  <CheckBox fx:id="chkBajas" text="Mostrar dados de baja" />
+                  <Label fx:id="lblConteo" minWidth="-Infinity" styleClass="text-muted" />
+               </children>
+            </HBox>
+            <TablaFX fx:id="tabla" VBox.vgrow="ALWAYS" />
+         </children>
+      </VBox>
+   </center>
+   <right>
+      <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="400.0" styleClass="edge-to-edge">
+         <BorderPane.margin>
+            <Insets left="16.0" />
+         </BorderPane.margin>
+         <content>
+            <VBox spacing="10.0">
+               <padding>
+                  <Insets right="6.0" />
+               </padding>
+               <children>
+                  <Label fx:id="lblTitulo" styleClass="title-4" wrapText="true" />
+                  <GridPane fx:id="form" hgap="8.0" vgap="8.0">
+                     <columnConstraints>
+                        <ColumnConstraints minWidth="125.0" prefWidth="125.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                     </columnConstraints>
+                  </GridPane>
+                  <Label fx:id="lblMensaje" minHeight="-Infinity" styleClass="mensaje-error" wrapText="true" />
+                  <Separator />
+                  <Label fx:id="lblUso" minHeight="-Infinity" styleClass="text-muted" wrapText="true" />
+                  <Button fx:id="btnFicha" onAction="#ficha" text="Ficha del equipo…">
+                     <graphic><FontIcon iconLiteral="mdi2f-file-pdf-box" styleClass="icono-pdf" /></graphic>
+                  </Button>
+               </children>
+            </VBox>
+         </content>
+      </ScrollPane>
+   </right>
+   <bottom>
+      <BarraAccionesFX fx:id="barra">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+      </BarraAccionesFX>
+   </bottom>
+</BorderPane>

@@ -59,7 +59,8 @@ public class MelgasSeleccionServicio {
     }
 
     /** Compara textos con números por su valor: «A-2» antes que «A-10»; sin distinguir mayúsculas. */
-    static int natural(String a, String b) {
+    /** Orden natural de textos con números («2» antes que «10»); lo reusan otros catálogos. */
+    public static int natural(String a, String b) {
         int i = 0, j = 0;
         while (i < a.length() && j < b.length()) {
             char x = a.charAt(i), y = b.charAt(j);
