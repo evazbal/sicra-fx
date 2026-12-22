@@ -6,7 +6,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import mx.sicra.core.datos.ProveedorConexion;
 
@@ -32,51 +36,85 @@ public class GastosDAO implements GastosRepositorio {
 
     /** Lee el gasto con una conexión ya abierta (la usa también la orden de servicio). */
     public static GastoActividad leer(Connection c, int idActividad) throws SQLException {
-        List<RenglonManoObra> mo = new ArrayList<>();
-        try (PreparedStatement ps = c.prepareStatement("SELECT mo.idManoObraDistribuible, mo.idEmpleado, p.Nombre, "
-                + "mo.idInsumos, s.Nombre, mo.idPrecioInsumos, pi.precio, mo.UnidadesUtilizadas "
-                + "FROM manoobra_distribuible mo JOIN personal p ON p.idEmpleado = mo.idEmpleado "
+        return leerVarias(c, "ad.idActividadesDistribuibles = ?", idActividad)
+                .getOrDefault(idActividad, GastoActividad.VACIO);
+    }
+
+    /**
+     * Lee de una vez el gasto de todas las actividades que cumplen {@code filtro} (condición sobre
+     * {@code actividades_distribuibles ad}); tres consultas en total, no tres por actividad. Las actividades sin
+     * renglones no aparecen en el mapa.
+     */
+    public static Map<Integer, GastoActividad> leerVarias(Connection c, String filtro, Object... p) throws SQLException {
+        Map<Integer, List<RenglonManoObra>> mo = new HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT mo.idActividadesDistribuibles, mo.idManoObraDistribuible, "
+                + "mo.idEmpleado, pe.Nombre, mo.idInsumos, s.Nombre, mo.idPrecioInsumos, pi.precio, mo.UnidadesUtilizadas "
+                + "FROM manoobra_distribuible mo "
+                + "JOIN actividades_distribuibles ad ON ad.idActividadesDistribuibles = mo.idActividadesDistribuibles "
+                + "JOIN personal pe ON pe.idEmpleado = mo.idEmpleado "
                 + "JOIN precioinsumos pi ON pi.idPrecioInsumos = mo.idPrecioInsumos "
                 + "LEFT JOIN insumos s ON s.idInsumos = mo.idInsumos "
-                + "WHERE mo.idActividadesDistribuibles = ? ORDER BY p.Nombre, mo.idManoObraDistribuible")) {
-            ps.setInt(1, idActividad);
+                + "WHERE " + filtro + " ORDER BY pe.Nombre, mo.idManoObraDistribuible")) {
+            parametros(ps, p);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    mo.add(new RenglonManoObra(rs.getInt(1), rs.getInt(2), rs.getString(3), rs.getInt(4),
-                            texto(rs.getString(5)), rs.getInt(6), rs.getDouble(7), rs.getDouble(8)));
+                    mo.computeIfAbsent(rs.getInt(1), k -> new ArrayList<>()).add(new RenglonManoObra(rs.getInt(2),
+                            rs.getInt(3), rs.getString(4), rs.getInt(5), texto(rs.getString(6)), rs.getInt(7),
+                            rs.getDouble(8), rs.getDouble(9)));
                 }
             }
         }
-        List<RenglonInsumo> ins = new ArrayList<>();
-        try (PreparedStatement ps = c.prepareStatement("SELECT d.idInsumosDistribuibles, d.idInsumos, i.Nombre, "
-                + "d.Documento, d.Cantidad, d.Precio FROM insumos_distribuibles d "
+        Map<Integer, List<RenglonInsumo>> ins = new HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT d.idActividadesDistribuibles, d.idInsumosDistribuibles, "
+                + "d.idInsumos, i.Nombre, d.Documento, d.Cantidad, d.Precio FROM insumos_distribuibles d "
+                + "JOIN actividades_distribuibles ad ON ad.idActividadesDistribuibles = d.idActividadesDistribuibles "
                 + "JOIN insumos i ON i.idInsumos = d.idInsumos "
-                + "WHERE d.idActividadesDistribuibles = ? ORDER BY i.Nombre, d.idInsumosDistribuibles")) {
-            ps.setInt(1, idActividad);
+                + "WHERE " + filtro + " ORDER BY i.Nombre, d.idInsumosDistribuibles")) {
+            parametros(ps, p);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    ins.add(new RenglonInsumo(rs.getInt(1), rs.getInt(2), rs.getString(3), texto(rs.getString(4)),
-                            rs.getDouble(5), rs.getDouble(6)));
+                    ins.computeIfAbsent(rs.getInt(1), k -> new ArrayList<>()).add(new RenglonInsumo(rs.getInt(2),
+                            rs.getInt(3), rs.getString(4), texto(rs.getString(5)), rs.getDouble(6), rs.getDouble(7)));
                 }
             }
         }
-        List<RenglonServicio> srv = new ArrayList<>();
-        try (PreparedStatement ps = c.prepareStatement("SELECT d.idServiciosDistribuibles, d.idInsumos, i.Nombre, "
-                + "d.Documento, d.Cantidad, d.Costo, d.FechaIniServicio, d.FechaFinServicio "
-                + "FROM servicios_distribuibles d JOIN insumos i ON i.idInsumos = d.idInsumos "
-                + "WHERE d.idActividadesDistribuibles = ? ORDER BY i.Nombre, d.idServiciosDistribuibles")) {
-            ps.setInt(1, idActividad);
+        Map<Integer, List<RenglonServicio>> srv = new HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT d.idActividadesDistribuibles, d.idServiciosDistribuibles, "
+                + "d.idInsumos, i.Nombre, d.Documento, d.Cantidad, d.Costo, d.FechaIniServicio, d.FechaFinServicio "
+                + "FROM servicios_distribuibles d "
+                + "JOIN actividades_distribuibles ad ON ad.idActividadesDistribuibles = d.idActividadesDistribuibles "
+                + "JOIN insumos i ON i.idInsumos = d.idInsumos "
+                + "WHERE " + filtro + " ORDER BY i.Nombre, d.idServiciosDistribuibles")) {
+            parametros(ps, p);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    Date i = rs.getDate(7);
-                    Date f = rs.getDate(8);
-                    srv.add(new RenglonServicio(rs.getInt(1), rs.getInt(2), rs.getString(3), texto(rs.getString(4)),
-                            rs.getDouble(5), rs.getDouble(6), i == null ? null : i.toLocalDate(),
-                            f == null ? null : f.toLocalDate()));
+                    Date i = rs.getDate(8);
+                    Date f = rs.getDate(9);
+                    srv.computeIfAbsent(rs.getInt(1), k -> new ArrayList<>()).add(new RenglonServicio(rs.getInt(2),
+                            rs.getInt(3), rs.getString(4), texto(rs.getString(5)), rs.getDouble(6), rs.getDouble(7),
+                            i == null ? null : i.toLocalDate(), f == null ? null : f.toLocalDate()));
                 }
             }
         }
-        return new GastoActividad(mo, ins, srv);
+        Set<Integer> ids = new HashSet<>(mo.keySet());
+        ids.addAll(ins.keySet());
+        ids.addAll(srv.keySet());
+        Map<Integer, GastoActividad> r = new HashMap<>();
+        for (int id : ids) {
+            r.put(id, new GastoActividad(mo.getOrDefault(id, List.of()), ins.getOrDefault(id, List.of()),
+                    srv.getOrDefault(id, List.of())));
+        }
+        return r;
+    }
+
+    static void parametros(PreparedStatement ps, Object... p) throws SQLException {
+        for (int i = 0; i < p.length; i++) {
+            if (p[i] instanceof java.time.LocalDate d) {
+                ps.setDate(i + 1, Date.valueOf(d));
+            } else {
+                ps.setObject(i + 1, p[i]);
+            }
+        }
     }
 
     private static String texto(String s) {
