@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import mx.sicra.fx.gastos.CapturaGastoFX?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.maquinaria.OrdenesControlador">
+   <padding>
+      <Insets top="10.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <children>
+            <Label styleClass="etiqueta-campo" text="Equipo" minWidth="-Infinity" />
+            <ComboBox fx:id="cmbEquipo" minWidth="-Infinity" prefWidth="300.0" />
+            <Label fx:id="lblEquipo" minWidth="0.0" maxWidth="Infinity" styleClass="text-muted" HBox.hgrow="ALWAYS" />
+            <Label styleClass="etiqueta-campo" text="Actividad de costo" minWidth="-Infinity" />
+            <Label fx:id="lblActividad" minWidth="0.0" />
+            <Button fx:id="btnConfigurar" minWidth="-Infinity" onAction="#configurarActividad" text="Configurar…" />
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <VBox spacing="8.0">
+         <children>
+          <HBox spacing="16.0" prefHeight="250.0" minHeight="220.0">
+           <children>
+            <VBox prefWidth="400.0" minWidth="300.0" spacing="6.0">
+               <children>
+                  <Label styleClass="etiqueta-campo" text="Órdenes del equipo" />
+                  <TablaFX fx:id="tablaOrdenes" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
+            <VBox spacing="8.0" HBox.hgrow="ALWAYS">
+             <children>
+            <Label fx:id="lblTitulo" styleClass="title-4" />
+            <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+               <children>
+                  <GridPane fx:id="form" hgap="8.0" vgap="8.0" prefWidth="360.0" minWidth="320.0">
+                     <columnConstraints>
+                        <ColumnConstraints minWidth="100.0" prefWidth="100.0" />
+                        <ColumnConstraints hgrow="ALWAYS" />
+                     </columnConstraints>
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Fecha *" GridPane.rowIndex="0" />
+                        <DatePicker fx:id="dpFecha" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <Label fx:id="lblLectura" styleClass="etiqueta-campo" text="Lectura" GridPane.rowIndex="1" />
+                        <TextField fx:id="txtLectura" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <Label styleClass="etiqueta-campo" text="Tipo *" GridPane.rowIndex="2" />
+                        <ComboBox fx:id="cmbTipo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                        <Label styleClass="etiqueta-campo" text="Observaciones" GridPane.rowIndex="3" />
+                        <TextField fx:id="txtObs" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                     </children>
+                  </GridPane>
+                  <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="6.0">
+                           <children>
+                              <Label styleClass="etiqueta-campo" text="Servicios *" minWidth="-Infinity" />
+                              <ComboBox fx:id="cmbServicio" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnAgregarServicio" minWidth="-Infinity" onAction="#agregarServicio" text="Agregar" />
+                              <Button fx:id="btnQuitarServicio" minWidth="-Infinity" onAction="#quitarServicio" text="Quitar" />
+                           </children>
+                        </HBox>
+                        <TablaFX fx:id="tablaLineas" VBox.vgrow="ALWAYS" />
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <Label fx:id="lblMensaje" minHeight="-Infinity" styleClass="text-muted" wrapText="true" />
+             </children>
+            </VBox>
+           </children>
+          </HBox>
+            <CapturaGastoFX fx:id="captura" VBox.vgrow="ALWAYS" />
+         </children>
+      </VBox>
+   </center>
+   <bottom>
+      <BarraAccionesFX fx:id="barra">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+      </BarraAccionesFX>
+   </bottom>
+</BorderPane>

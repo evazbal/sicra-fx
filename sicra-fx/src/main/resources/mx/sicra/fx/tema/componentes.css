@@ -198,3 +198,7 @@
     -fx-border-radius: 10;
 }
 .conteo-mtto { -fx-font-weight: bold; }
+
+/* Maquinaria · Órdenes: estado de la actividad de costo */
+.texto-ok { -fx-text-fill: -color-success-fg; -fx-font-weight: bold; }
+.texto-riesgo { -fx-text-fill: -color-danger-fg; -fx-font-weight: bold; }

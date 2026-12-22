@@ -60,6 +60,11 @@
                   <fx:include fx:id="perfiles" source="Perfiles.fxml" />
                </content>
             </Tab>
+            <Tab text="Órdenes de servicio">
+               <content>
+                  <fx:include fx:id="ordenes" source="Ordenes.fxml" />
+               </content>
+            </Tab>
             <Tab text="Catálogo de servicios">
                <content>
                   <fx:include fx:id="servicios" source="Servicios.fxml" />
