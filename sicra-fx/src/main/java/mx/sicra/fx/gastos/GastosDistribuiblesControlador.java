@@ -109,12 +109,13 @@ public class GastosDistribuiblesControlador {
                     : (Predicate<ActividadDistribuible>) x -> c.equals(x.concepto());
         }, cmbConcepto.valueProperty()));
 
-        tabla.columnaTexto("Folio", ActividadDistribuible::folio).setPrefWidth(70);
-        tabla.columnaTexto("Fecha", a -> a.fecha() == null ? "" : FECHA.format(a.fecha())).setPrefWidth(95);
-        tabla.columnaTexto("Concepto", ActividadDistribuible::concepto).setPrefWidth(220);
-        tabla.columnaDecimal("Total", ActividadDistribuible::total, 2).setPrefWidth(95);
-        pildora(tabla.columnaTexto("Estado", GastosDistribuiblesControlador::estado)).setPrefWidth(115);
-        tabla.setColumnResizePolicy(javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        // Folio, Fecha, Total y Estado con tope: el ancho que sobra (lista más ancha o divisor movido) va a Concepto.
+        fija(tabla.columnaTexto("Folio", ActividadDistribuible::folio), 70, 90);
+        fija(tabla.columnaTexto("Fecha", a -> a.fecha() == null ? "" : FECHA.format(a.fecha())), 95, 105);
+        tabla.columnaTexto("Concepto", ActividadDistribuible::concepto).setPrefWidth(320);
+        fija(tabla.columnaDecimal("Total", ActividadDistribuible::total, 2), 100, 130);
+        fija(pildora(tabla.columnaTexto("Estado", GastosDistribuiblesControlador::estado)), 115, 140);
+        tabla.setColumnResizePolicy(javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabla.setMensajeVacio("No hay gastos en el periodo");
         tabla.seleccionado().addListener((o, a, s) -> {
             if (regresando || s == null || (actual.get() != null && s.id() == actual.get().id())) {
@@ -251,6 +252,12 @@ public class GastosDistribuiblesControlador {
     static String nombre(ActividadDistribuible a) {
         return a.folio().isEmpty() ? "sin folio (" + (a.fecha() == null ? "" : FECHA.format(a.fecha())) + ")"
                 : a.folio();
+    }
+
+    private static void fija(TableColumn<?, ?> col, double ancho, double maximo) {
+        col.setPrefWidth(ancho);
+        col.setMinWidth(ancho - 10);
+        col.setMaxWidth(maximo);
     }
 
     /** Estado como píldora: «Sin repartir» en ámbar; «Orden …» neutra. */

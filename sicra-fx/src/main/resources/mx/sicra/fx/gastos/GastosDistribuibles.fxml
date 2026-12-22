@@ -61,11 +61,11 @@
    <center>
       <SplitPane fx:id="division" orientation="VERTICAL" dividerPositions="0.48">
          <items>
-            <HBox spacing="16.0" minHeight="180.0">
-               <padding><Insets bottom="8.0" /></padding>
-               <children>
-                  <TablaFX fx:id="tabla" prefWidth="620.0" minWidth="560.0" />
-                  <VBox spacing="8.0" HBox.hgrow="ALWAYS">
+            <SplitPane fx:id="divisionLista" dividerPositions="0.65" minHeight="180.0" styleClass="division-lista">
+               <items>
+                  <TablaFX fx:id="tabla" minWidth="420.0" />
+                  <VBox spacing="8.0" minWidth="340.0">
+                     <padding><Insets left="14.0" bottom="8.0" /></padding>
                      <children>
                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                            <children>
@@ -73,7 +73,7 @@
                               <Button fx:id="btnAbrirOrden" minWidth="-Infinity" onAction="#abrirOrden" text="Abrir en Maquinaria" />
                            </children>
                         </HBox>
-                        <GridPane fx:id="form" hgap="8.0" vgap="8.0" maxWidth="560.0">
+                        <GridPane fx:id="form" hgap="8.0" vgap="8.0">
                            <columnConstraints>
                               <ColumnConstraints minWidth="90.0" prefWidth="90.0" />
                               <ColumnConstraints hgrow="ALWAYS" />
@@ -99,8 +99,8 @@
                         </HBox>
                      </children>
                   </VBox>
-               </children>
-            </HBox>
+               </items>
+            </SplitPane>
             <CapturaGastoFX fx:id="captura" minHeight="200.0">
                <padding><Insets top="8.0" /></padding>
             </CapturaGastoFX>
