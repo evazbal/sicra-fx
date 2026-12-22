@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import atlantafx.base.controls.CustomTextField?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.BarraAccionesFX?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="760.0" prefWidth="1440.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.insumos.PreciosControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2c-currency-usd" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Precios de insumos" />
+                  <Label styleClass="text-muted" text="Historial de precios por insumo: cada precio vale desde su fecha; los costos de campo usan el vigente." />
+               </children>
+            </VBox>
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <SplitPane fx:id="split">
+         <items>
+            <VBox minWidth="720.0" spacing="8.0">
+               <padding>
+                  <Insets right="10.0" />
+               </padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <CustomTextField fx:id="txtBuscar" promptText="Buscar por nombre, marca, ID o estado (sin precio, repetida, mezcla)…" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="lblConteo" minWidth="-Infinity" styleClass="text-muted" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tabla" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
+            <VBox minWidth="420.0" spacing="8.0">
+               <padding>
+                  <Insets left="12.0" />
+               </padding>
+               <children>
+                  <Label fx:id="lblTitulo" styleClass="title-4" wrapText="true" />
+                  <Label fx:id="lblNota" maxWidth="Infinity" minHeight="-Infinity" styleClass="aviso-bloqueo" wrapText="true" />
+                  <TablaFX fx:id="historial" prefHeight="220.0" VBox.vgrow="SOMETIMES" />
+                  <StackPane fx:id="contenedorGrafica" minHeight="180.0" prefHeight="240.0" VBox.vgrow="ALWAYS" />
+                  <Label fx:id="lblModo" styleClass="text-bold" wrapText="true" minHeight="-Infinity" />
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Fecha" />
+                        <DatePicker fx:id="dpFecha" prefWidth="150.0" />
+                        <Label styleClass="etiqueta-campo" text="Precio ($)" />
+                        <TextField fx:id="txtPrecio" alignment="CENTER_RIGHT" prefWidth="140.0" promptText="0.00" />
+                     </children>
+                  </HBox>
+                  <Label fx:id="lblAviso" maxWidth="Infinity" minHeight="-Infinity" styleClass="aviso-bloqueo" wrapText="true" />
+               </children>
+            </VBox>
+         </items>
+      </SplitPane>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+         <children>
+            <Button fx:id="btnImprimir" onAction="#imprimir" text="Imprimir">
+               <graphic>
+                  <FontIcon iconLiteral="mdi2p-printer-outline" />
+               </graphic>
+            </Button>
+            <Region HBox.hgrow="ALWAYS" />
+            <BarraAccionesFX fx:id="barra" />
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>

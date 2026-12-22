@@ -14,6 +14,10 @@ import javafx.scene.layout.VBox;
  * dentro de un JFXPanel (pantalla JavaFX en Swing), una ventana JavaFX aparte no quedaría modal respecto a
  * Swing y pierde el foco en Wayland.
  *
+ * <p>Adorno común (componentes.css): franja del color de acento arriba, el encabezado (el contenedor del
+ * {@code .icono-titulo}) como banda con degradado y el ícono en un círculo, subrayado de las cabeceras de tabla y barrita en los títulos de sección
+ * ({@code .title-4}); todo con el acento del tema del usuario.</p>
+ *
  * <p>{@code VentanaFX} la aplica sola; una aplicación JavaFX pura (demos) llama {@link #envolver}.</p>
  */
 public final class RaizFX extends StackPane {
@@ -28,6 +32,17 @@ public final class RaizFX extends StackPane {
         avisos.setPickOnBounds(false);   // la capa vacía no tapa los clics del contenido
         avisos.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         getChildren().addAll(contenido, avisos, modal);
+        // Encabezado de la ventana (ícono + título): el contenedor del ícono de título lleva la línea de acento.
+        Node icono = contenido.lookup(".icono-titulo");
+        if (icono != null && icono.getParent() instanceof javafx.scene.layout.Pane encabezado) {
+            encabezado.getStyleClass().add("encabezado-ventana");
+            // El ícono va dentro de un círculo del color de acento.
+            int i = encabezado.getChildren().indexOf(icono);
+            StackPane circulo = new StackPane();
+            circulo.getStyleClass().add("circulo-icono");
+            encabezado.getChildren().set(i, circulo);
+            circulo.getChildren().add(icono);
+        }
     }
 
     /** Envuelve el contenido (si ya es una RaizFX la devuelve tal cual). */

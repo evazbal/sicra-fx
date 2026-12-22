@@ -157,3 +157,22 @@
 /* Melgas destino: aplicación sin área definida */
 .table-cell.area-sin-definir { -fx-text-fill: -sicra-riesgo; -fx-font-weight: bold; }
 .table-row-cell:selected .table-cell.area-sin-definir { -fx-text-fill: -color-fg-emphasis; }
+/* Celda en riesgo (p. ej. Precios: «Fecha repetida») */
+.table-cell.celda-riesgo { -fx-text-fill: -sicra-riesgo; -fx-font-weight: bold; }
+.table-row-cell:selected .table-cell.celda-riesgo { -fx-text-fill: -color-fg-emphasis; }
+/* Globo de las gráficas (GraficaFX): fecha y valor del punto bajo el mouse */
+.tooltip.globo-grafica { -fx-font-size: 1.05em; -fx-font-weight: bold; }
+
+/* ---- Adorno de acento (variantes A+B, 22-dic): sigue el color de acento del tema de cada usuario ---- */
+.raiz-sicra { -fx-border-color: -color-accent-emphasis; -fx-border-width: 4 0 0 0; }
+/* Variante B sobre la A: banda con degradado (nace del acento y se desvanece), barra lateral y línea inferior */
+.encabezado-ventana {
+  -fx-background-color: linear-gradient(to right, -color-accent-muted 0%, transparent 85%);
+  -fx-background-radius: 0 8 0 0; -fx-padding: 10 16 10 14;
+  -fx-border-color: transparent transparent -color-accent-muted -color-accent-emphasis; -fx-border-width: 0 0 2 5;
+}
+.encabezado-ventana .title-3 { -fx-text-fill: -color-accent-fg; }
+.circulo-icono { -fx-background-color: -color-accent-emphasis; -fx-background-radius: 50; -fx-padding: 7; -fx-min-width: 40; -fx-min-height: 40; }
+.circulo-icono .icono-titulo { -fx-icon-color: -color-fg-emphasis; -fx-icon-size: 22; }
+.raiz-sicra .table-view .column-header-background { -fx-border-color: -color-accent-emphasis; -fx-border-width: 0 0 2 0; }
+.raiz-sicra .title-4 { -fx-border-color: -color-accent-emphasis; -fx-border-width: 0 0 0 4; -fx-padding: 0 0 0 8; }
