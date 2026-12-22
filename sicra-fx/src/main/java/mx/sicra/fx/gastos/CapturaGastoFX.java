@@ -200,6 +200,29 @@ public class CapturaGastoFX extends VBox {
         return total.getReadOnlyProperty();
     }
 
+    /**
+     * Avisa los servicios cuyo rango tuvo días sin lotes en producción (su costo se repartió solo en los demás días).
+     * Mismo texto en órdenes de servicio y gastos distribuibles.
+     */
+    public static void avisarDias(javafx.scene.Node ref, java.util.List<mx.sicra.core.gastos.AvisoReparto> avisos) {
+        if (avisos == null || avisos.isEmpty()) {
+            return;
+        }
+        var fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        StringBuilder sb = new StringBuilder("Algunos días no tenían lotes en producción y el costo del servicio se "
+                + "repartió solo en los días con lotes:\n");
+        for (var a : avisos) {
+            sb.append("\n• ").append(a.servicio()).append(": ").append(a.diasOmitidos().size())
+                    .append(a.diasOmitidos().size() == 1 ? " día omitido (" : " días omitidos (");
+            var dias = a.diasOmitidos();
+            for (int i = 0; i < Math.min(dias.size(), 6); i++) {
+                sb.append(i == 0 ? "" : ", ").append(fmt.format(dias.get(i)));
+            }
+            sb.append(dias.size() > 6 ? ", …)" : ")");
+        }
+        mx.sicra.fx.componentes.DialogosFX.avisar(ref, "Días sin lotes en producción", sb.toString());
+    }
+
     /** {@code false}: solo consulta (sin agregar, quitar ni editar). */
     public BooleanProperty editableProperty() {
         return editable;

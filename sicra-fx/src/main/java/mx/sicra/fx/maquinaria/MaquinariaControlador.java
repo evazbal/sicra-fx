@@ -58,6 +58,12 @@ public class MaquinariaControlador {
         });
     }
 
+    /** Lleva a la pestaña Órdenes con la orden indicada abierta. */
+    void irAOrden(int idMaquinaria, int idOrden) {
+        pestanas.getSelectionModel().select(ORDENES);
+        ordenesController.mostrarOrden(idMaquinaria, idOrden);
+    }
+
     /** Al cerrar: si hay captura sin guardar, se confirma. */
     void antesDeCerrar(Runnable cerrar) {
         String que = inventarioController.sucio() ? "Los datos del equipo"

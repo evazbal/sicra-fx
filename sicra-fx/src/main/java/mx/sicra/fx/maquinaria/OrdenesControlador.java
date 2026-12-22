@@ -20,7 +20,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
 import mx.sicra.core.actividades.AlcanceActividades;
-import mx.sicra.core.gastos.AvisoReparto;
 import mx.sicra.core.gastos.GastoActividad;
 import mx.sicra.core.maquinaria.ActividadCosto;
 import mx.sicra.core.maquinaria.DatosOrden;
@@ -88,6 +87,8 @@ public class OrdenesControlador {
     private Runnable alCambiar = () -> { };
     /** Al regresar la selección tras «Cancelar» no se vuelve a preguntar. */
     private boolean regresando;
+    /** Orden pedida desde fuera (equipo, orden) que se abre en cuanto terminan de cargar los equipos. */
+    private int[] pendiente;
 
     @FXML
     private void initialize() {
@@ -206,6 +207,22 @@ public class OrdenesControlador {
         }
     }
 
+    /**
+     * Abre la orden {@code idOrden} del equipo {@code idMaquinaria} (p. ej. desde Gastos Distribuibles). Si hay una
+     * orden en edición con cambios, avisa y no la cambia.
+     */
+    void mostrarOrden(int idMaquinaria, int idOrden) {
+        if (sucio()) {
+            DialogosFX.avisar(tablaOrdenes, "Orden de servicio", "Hay una orden en edición sin guardar: guárdela o "
+                    + "descártela antes de abrir otra.");
+            return;
+        }
+        pendiente = new int[]{idMaquinaria, idOrden};
+        if (!ocupado.get()) {
+            cargarEquipos();   // si ya está cargando, al terminar abre la pendiente
+        }
+    }
+
     boolean sucio() {
         return editando.get() && (cabeceraCambiada.get() || captura.cambiadoProperty().get()
                 || actual.get() == null && !tablaLineas.getDatos().isEmpty());
@@ -223,7 +240,10 @@ public class OrdenesControlador {
                     @SuppressWarnings("unchecked") Optional<ActividadCosto> act = (Optional<ActividadCosto>) r[2];
                     catalogo = sv;
                     mostrarActividad(act);
-                    Equipo antes = cmbEquipo.getValue();
+                    Equipo antes = pendiente == null ? cmbEquipo.getValue()
+                            : eq.stream().filter(x -> x.id() == pendiente[0]).findFirst().orElse(cmbEquipo.getValue());
+                    int buscar = pendiente != null ? pendiente[1] : actual.get() == null ? 0 : actual.get().id();
+                    pendiente = null;
                     regresando = true;
                     cmbEquipo.getItems().setAll(eq);   // los de baja también: sus órdenes se consultan
                     Equipo nuevo = antes == null ? null : eq.stream().filter(e -> e.id() == antes.id()).findFirst()
@@ -233,9 +253,10 @@ public class OrdenesControlador {
                     }
                     cmbEquipo.setValue(nuevo);
                     regresando = false;
-                    cargarOrdenes(actual.get() == null ? 0 : actual.get().id());
+                    cargarOrdenes(buscar);
                 }, error -> {
                     ocupado.set(false);
+                    pendiente = null;
                     DialogosFX.fallo(tablaOrdenes, "cargar los equipos", error);
                 });
     }
@@ -423,7 +444,7 @@ public class OrdenesControlador {
             ocupado.set(false);
             DialogosFX.notificar(tablaOrdenes, (r.nueva() ? "Orden guardada: " : "Orden actualizada: ")
                     + r.orden().folio() + " · costo $" + dos.format(r.orden().total()));
-            avisarDias(r.avisos());
+            CapturaGastoFX.avisarDias(tablaOrdenes, r.avisos());
             terminarEdicion();
             cargarOrdenes(r.orden().id());
             alCambiar.run();
@@ -435,24 +456,6 @@ public class OrdenesControlador {
                 DialogosFX.fallo(tablaOrdenes, "guardar la orden", error);
             }
         });
-    }
-
-    private void avisarDias(List<AvisoReparto> avisos) {
-        if (avisos.isEmpty()) {
-            return;
-        }
-        StringBuilder sb = new StringBuilder("Algunos días no tenían lotes en producción y el costo del servicio se "
-                + "repartió solo en los días con lotes:\n");
-        for (AvisoReparto a : avisos) {
-            sb.append("\n• ").append(a.servicio()).append(": ").append(a.diasOmitidos().size())
-                    .append(a.diasOmitidos().size() == 1 ? " día omitido (" : " días omitidos (");
-            var dias = a.diasOmitidos();
-            for (int i = 0; i < Math.min(dias.size(), 6); i++) {
-                sb.append(i == 0 ? "" : ", ").append(InventarioControlador.FECHA.format(dias.get(i)));
-            }
-            sb.append(dias.size() > 6 ? ", …)" : ")");
-        }
-        DialogosFX.avisar(tablaOrdenes, "Días sin lotes en producción", sb.toString());
     }
 
     private void eliminar() {
