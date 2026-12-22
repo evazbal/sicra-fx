@@ -403,6 +403,55 @@ public class ProgramasControlador {
 
     // ------------------------------------------------------------------ cargar
 
+    // «Ir a corregir» pendiente (se aplica al terminar de cargar la lista de programas).
+    private int irAPrograma;
+    private int irAAplicacion;
+    private int aplicacionPreferida = -1;
+
+    /**
+     * «Ir a corregir» (Salud de datos): selecciona el programa y, en la pestaña Aplicaciones, la aplicación. Si la
+     * lista aún se está cargando, se hace al terminar. Con cambios sin guardar no se mueve (se avisa).
+     */
+    void irA(int idPrograma, int idAplicacion) {
+        if (idPrograma <= 0) {
+            return;
+        }
+        if (hayCambios()) {
+            DialogosFX.avisar(tabla, "Programas de nutrición", "Hay cambios sin guardar. Guárdelos o descártelos y "
+                    + "vuelva a usar «Ir a corregir».");
+            return;
+        }
+        irAPrograma = idPrograma;
+        irAAplicacion = idAplicacion;
+        if (!tabla.getItems().isEmpty() && !ocupado.get()) {
+            aplicarIrA();
+        }
+    }
+
+    private void aplicarIrA() {
+        int prog = irAPrograma;
+        int apl = irAAplicacion;
+        irAPrograma = 0;
+        irAAplicacion = 0;
+        ProgramaListado actualSel = seleccionado.get();
+        if (actualSel != null && actualSel.id() == prog) {
+            if (apl > 0) {
+                aplicaciones.setPrograma(actualSel, apl);
+            }
+        } else {
+            aplicacionPreferida = apl;
+            if (!tabla.seleccionar(p -> p.id() == prog)) {
+                aplicacionPreferida = -1;
+                DialogosFX.avisar(tabla, "Programas de nutrición", "No se encontró el programa " + prog + ".");
+                return;
+            }
+            aplicacionPreferida = -1;
+        }
+        if (apl > 0) {
+            pestanas.getSelectionModel().select(tabAplicaciones);
+        }
+    }
+
     private void cargarInicial() {
         ocupado.set(true);
         TareaFX.ejecutar(cultivos::activos, l -> {
@@ -425,7 +474,9 @@ public class ProgramasControlador {
             regresando = false;
             tabla.setMensajeVacio(lista.isEmpty() ? "Aún no hay programas: capture uno y pulse Guardar"
                     : "Ningún programa coincide con la búsqueda");
-            if (idSeleccionar == 0 || !tabla.seleccionar(p -> p.id() == idSeleccionar)) {
+            if (irAPrograma > 0) {
+                aplicarIrA();
+            } else if (idSeleccionar == 0 || !tabla.seleccionar(p -> p.id() == idSeleccionar)) {
                 nuevo();
             } else if (seleccionado.get() == null && tabla.seleccionado().get() != null) {
                 mostrar(tabla.seleccionado().get());   // ya estaba seleccionado: el listener no se disparó
@@ -489,7 +540,7 @@ public class ProgramasControlador {
         cargarZonas(p.idCultivo(), p.idZona());
         calcularTotales(p.id());
         revisar();
-        aplicaciones.setPrograma(p);
+        aplicaciones.setPrograma(p, aplicacionPreferida);
         destino.mostrar(p, -1);
     }
 

@@ -250,6 +250,11 @@ final class AplicacionesPanel {
 
     /** El programa cuyas aplicaciones se muestran ({@code null} = ninguno: la pestaña queda vacía). */
     void setPrograma(ProgramaListado p) {
+        setPrograma(p, -1);
+    }
+
+    /** Como {@link #setPrograma(ProgramaListado)}, eligiendo esa aplicación («Ir a corregir»; -1 = la de siempre). */
+    void setPrograma(ProgramaListado p, int idPreferida) {
         ProgramaListado antes = programa.get();
         boolean mismo = antes != null && p != null && antes.id() == p.id();
         programa.set(p);
@@ -264,7 +269,7 @@ final class AplicacionesPanel {
             limpiar();
             return;
         }
-        cargarPrograma(p, mismo && actual.get() != null ? actual.get().id() : -1);
+        cargarPrograma(p, idPreferida > 0 ? idPreferida : mismo && actual.get() != null ? actual.get().id() : -1);
     }
 
     // ------------------------------------------------------------------ construir
