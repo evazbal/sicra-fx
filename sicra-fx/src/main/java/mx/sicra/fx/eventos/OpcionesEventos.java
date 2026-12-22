@@ -7,10 +7,11 @@ import java.awt.Window;
  * Aplicación Múltiple, Orden Técnica y «Ver aplicación»). Los callbacks del {@link Anfitrion} se llaman en el hilo de
  * Swing.
  *
- * @param auditar tras guardar, mover o borrar (tabla, operación INSERT/UPDATE/DELETE, id), en un hilo de trabajo
+ * @param auditar  tras guardar, mover o borrar (tabla, operación INSERT/UPDATE/DELETE, id), en un hilo de trabajo
+ * @param alCerrar al cerrarse la ventana, en el hilo de Swing (p. ej. recargar el Dashboard); puede ser {@code null}
  */
 public record OpcionesEventos(int idEmpresa, String razonSocial, int idUsuario, Auditoria auditar,
-        Anfitrion anfitrion) {
+        Anfitrion anfitrion, Runnable alCerrar) {
 
     public interface Auditoria {
         void registrar(String tabla, String operacion, Object id);
@@ -36,6 +37,6 @@ public record OpcionesEventos(int idEmpresa, String razonSocial, int idUsuario, 
 
     /** Sin nada del anfitrión (pruebas). */
     public static OpcionesEventos minimas(int idEmpresa) {
-        return new OpcionesEventos(idEmpresa, "", 0, null, null);
+        return new OpcionesEventos(idEmpresa, "", 0, null, null, null);
     }
 }

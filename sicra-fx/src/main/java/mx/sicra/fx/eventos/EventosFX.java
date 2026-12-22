@@ -8,7 +8,7 @@ import mx.sicra.fx.base.VentanaFX;
 import mx.sicra.fx.tema.TemaFX;
 import mx.sicra.fx.tema.TemaVisual;
 
-/** Punto de entrada desde Swing a Eventos (actividades de campo por melga) en JavaFX. */
+/** Punto de entrada desde Swing a Eventos (actividades de campo por melga) en JavaFX: la pantalla oficial. */
 public final class EventosFX {
 
     private EventosFX() {
@@ -39,6 +39,14 @@ public final class EventosFX {
         VentanaFX v = new VentanaFX(duenio, "Eventos · actividades de campo · SiCRA", false);
         abierta = v;
         controlador = null;
+        if (opciones.alCerrar() != null) {
+            v.addWindowListener(new java.awt.event.WindowAdapter() {
+                @Override
+                public void windowClosed(java.awt.event.WindowEvent e) {
+                    opciones.alCerrar().run();
+                }
+            });
+        }
         v.mostrar(() -> construir(opciones, destino));
     }
 
