@@ -24,6 +24,8 @@ class PreciosServicioTest {
         final List<Fila> filas = new ArrayList<>();
         int siguiente = 100, propagadas;
         boolean mezcla;
+        /** Simula a otro usuario que guarda esa fecha justo antes (el índice único rechaza el alta). */
+        Fila intrusa;
 
         PrecioRegistrado reg(Fila f) {
             boolean rep = filas.stream().anyMatch(o -> o.id() != f.id() && o.insumo() == f.insumo()
@@ -46,7 +48,12 @@ class PreciosServicioTest {
             return filas.stream().filter(f -> f.insumo() == i && f.fecha().equals(d) && f.id() != excluir).findFirst()
                     .map(this::reg);
         }
-        public int alta(int i, LocalDate d, double p) { filas.add(new Fila(++siguiente, i, d, p, 0)); return siguiente; }
+        public int alta(int i, LocalDate d, double p) throws java.sql.SQLException {
+            if (intrusa != null) {
+                filas.add(intrusa);
+                throw new java.sql.SQLIntegrityConstraintViolationException("Duplicate entry", "23000", 1062);
+            }
+            filas.add(new Fila(++siguiente, i, d, p, 0)); return siguiente; }
         public void actualizar(int id, LocalDate d, double p) {
             filas.replaceAll(f -> f.id() == id ? new Fila(id, f.insumo(), d, p, f.usos()) : f);
         }
@@ -79,6 +86,20 @@ class PreciosServicioTest {
         assertTrue(e.getMessage().contains("12.00"), e.getMessage());
         assertEquals(2, repo.filas.size());
         assertEquals(0, repo.propagadas);
+    }
+
+    @Test
+    void carreraConOtroUsuarioDaElAvisoDeNegocio() {
+        repo.intrusa = new Falso.Fila(50, 7, D3, 14.5, 0);
+        var e = assertThrows(ErrorNegocio.class, () -> srv.alta(7, D3, 15));
+        assertTrue(e.getMessage().contains("14.50"), e.getMessage());
+        assertEquals(0, repo.propagadas);
+    }
+
+    @Test
+    void otroErrorDeBaseSigueIgual() {
+        assertFalse(PreciosServicio.esDuplicado(new java.sql.SQLException("se cayó", "08S01", 0)));
+        assertTrue(PreciosServicio.esDuplicado(new java.sql.SQLException("x", new java.sql.SQLException("dup", "23000", 1062))));
     }
 
     @Test

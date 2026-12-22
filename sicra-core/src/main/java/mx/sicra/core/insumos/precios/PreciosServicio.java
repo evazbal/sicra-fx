@@ -70,7 +70,12 @@ public class PreciosServicio {
         validarImporte(precio);
         noMezcla(idInsumo);
         fechaLibre(idInsumo, fecha, 0);
-        int id = repo.alta(idInsumo, fecha, redondear(precio));
+        int id;
+        try {
+            id = repo.alta(idInsumo, fecha, redondear(precio));
+        } catch (SQLException e) {
+            throw fechaOcupadaAlGuardar(e, idInsumo, fecha, 0);
+        }
         return new Guardado(id, repo.propagarAMezclas(idInsumo));
     }
 
@@ -92,7 +97,11 @@ public class PreciosServicio {
             }
             fechaLibre(idInsumo, fecha, idPrecio);
         }
-        repo.actualizar(idPrecio, fecha, redondear(precio));
+        try {
+            repo.actualizar(idPrecio, fecha, redondear(precio));
+        } catch (SQLException e) {
+            throw fechaOcupadaAlGuardar(e, idInsumo, fecha, idPrecio);
+        }
         return new Guardado(idPrecio, repo.propagarAMezclas(idInsumo));
     }
 
@@ -129,6 +138,30 @@ public class PreciosServicio {
             throw new ErrorNegocio("Es un insumo compuesto (mezcla): su precio se calcula con el de sus componentes "
                     + "y no se captura a mano.");
         }
+    }
+
+    /**
+     * El índice único {@code (idInsumos, fecha)} rechazó el guardado: otro usuario (u otra PC) registró esa fecha entre
+     * la verificación y el guardado. Se responde con el mismo aviso de negocio; cualquier otro error sigue igual.
+     */
+    private SQLException fechaOcupadaAlGuardar(SQLException e, int idInsumo, LocalDate fecha, int excluirId)
+            throws SQLException {
+        if (esDuplicado(e)) {
+            fechaLibre(idInsumo, fecha, excluirId);   // lanza el aviso con el precio que ya quedó
+        }
+        return e;
+    }
+
+    /** Violación de llave única (MySQL 1062, SQLSTATE 23000). */
+    static boolean esDuplicado(SQLException e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLException s && (s.getErrorCode() == 1062
+                    || t instanceof java.sql.SQLIntegrityConstraintViolationException
+                    && "23000".equals(s.getSQLState()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void fechaLibre(int idInsumo, LocalDate fecha, int excluirId) throws SQLException {
