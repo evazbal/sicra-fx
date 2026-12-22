@@ -22,11 +22,13 @@ import java.util.function.Consumer;
  * @param precios            abre el catálogo de Precios (modal) y al cerrarlo corre el {@code Runnable}
  * @param mezclaObjetivo     abre la Calculadora de mezcla objetivo; {@code null} = sin calculadora
  * @param sugerirEtapa       etapa fenológica predominante de las melgas a la fecha; {@code null} = sin sugerencia
+ * @param impresion          reportes (estándar / compacto / móvil) y texto de aplicaciones por id, desde lo
+ *                           guardado; {@code null} = sin imprimir ni texto
  */
 public record OpcionesProgramas(int idEmpresa, int idUsuario, BiConsumer<Window, ReportePrograma> reporte,
         BiConsumer<Window, Runnable> balanceNutricional, Consumer<Window> requisiciones,
         GeneradorPlantilla desdePlantilla, BiConsumer<Window, Runnable> insumos, BiConsumer<Window, Runnable> precios,
-        MezclaObjetivo mezclaObjetivo, SugeridorEtapa sugerirEtapa) {
+        MezclaObjetivo mezclaObjetivo, SugeridorEtapa sugerirEtapa, ImpresionAplicaciones impresion) {
 
     /** Los reportes del programa, en el orden de ProgNutUI (el índice + 1 es el de {@code ProgNutReportes}). */
     public static final List<String> REPORTES = List.of(
@@ -76,8 +78,30 @@ public record OpcionesProgramas(int idEmpresa, int idUsuario, BiConsumer<Window,
         EtapaSugerida sugerir(int idPrograma, int idAplicacion, LocalDate fecha) throws Exception;
     }
 
+    /** Formato del reporte de aplicaciones. */
+    public enum FormatoImpresion {
+        /** Una página por aplicación con medidores CE/pH, ppm, alertas y melgas destino. */
+        ESTANDAR,
+        /** Estilo «Paquete tecnológico»: todas en una tabla. */
+        COMPACTO,
+        /** Tarjeta de la app móvil, una por página. */
+        MOVIL
+    }
+
+    /** Reportes, texto e interpretación con IA de aplicaciones guardadas (pueden ser de varios programas). */
+    public interface ImpresionAplicaciones {
+        /** Genera y muestra el reporte; se llama en el hilo de Swing. */
+        void imprimir(Window duenio, List<Integer> idsAplicaciones, FormatoImpresion formato);
+
+        /** Texto plano de la aplicación (WhatsApp/correo); se llama en un hilo de trabajo. */
+        String texto(int idAplicacion) throws Exception;
+
+        /** Abre «Interpretar con IA» de la aplicación guardada; se llama en el hilo de Swing. */
+        void interpretarIA(Window duenio, int idAplicacion);
+    }
+
     /** Sin nada del anfitrión (pruebas). */
     public static OpcionesProgramas minimas(int idEmpresa) {
-        return new OpcionesProgramas(idEmpresa, 0, null, null, null, null, null, null, null, null);
+        return new OpcionesProgramas(idEmpresa, 0, null, null, null, null, null, null, null, null, null);
     }
 }

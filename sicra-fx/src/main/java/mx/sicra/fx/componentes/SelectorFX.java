@@ -35,6 +35,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 public class SelectorFX<T> extends VBox {
 
     private final ComboBox<Object> cmbFiltro = new ComboBox<>();
+    private double anchoFiltro = 220;
     private final TextField txtBuscar = new TextField();
     private final Label lblConteo = new Label();
     private final TablaFX<T> tabla = new TablaFX<>();
@@ -195,7 +196,7 @@ public class SelectorFX<T> extends VBox {
         cmbFiltro.getItems().addAll(opciones);
         cmbFiltro.setValue(sinFiltro);
         cmbFiltro.setVisibleRowCount(14);
-        cmbFiltro.setPrefWidth(220);
+        cmbFiltro.setPrefWidth(anchoFiltro);
         condicionFiltro.bind(Bindings.createObjectBinding(() -> {
             Object o = cmbFiltro.getValue();
             if (o == null || o == sinFiltro || !opciones.contains(o)) {
@@ -246,6 +247,12 @@ public class SelectorFX<T> extends VBox {
     }
 
     /** La opción elegida en el filtro (la primera, «todos», es un objeto propio del selector). */
+    /** Ancho preferido del combo de filtro (para opciones con texto largo). */
+    public void setAnchoFiltro(double ancho) {
+        anchoFiltro = ancho;
+        cmbFiltro.setPrefWidth(ancho);
+    }
+
     public javafx.beans.property.ObjectProperty<Object> valorFiltro() {
         return cmbFiltro.valueProperty();
     }

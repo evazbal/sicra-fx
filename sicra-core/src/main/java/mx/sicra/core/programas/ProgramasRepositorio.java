@@ -16,6 +16,9 @@ public interface ProgramasRepositorio {
     /** Programas de la empresa, por cultivo, nombre y ciclo. */
     List<ProgramaListado> programas(int idEmpresa) throws SQLException;
 
+    /** Todas las aplicaciones de la empresa, de la más reciente (id mayor) a la más antigua. */
+    List<AplicacionParaReporte> aplicacionesParaReporte(int idEmpresa) throws SQLException;
+
     /** Zonas de producción del cultivo, por región. */
     List<ZonaProduccion> zonas(int idCultivo) throws SQLException;
 
@@ -106,4 +109,7 @@ public interface ProgramasRepositorio {
 
     /** Fija el área de la aplicación; con ALGUNAS_MELGAS reemplaza sus melgas. En una transacción. */
     void guardarDestino(int idAplicacion, DestinoAplicacion modo, List<Integer> idsMelgas) throws SQLException;
+
+    /** Área de aplicación de cada aplicación del programa, por fecha (pestaña «Melgas destino»). */
+    List<AreaAplicacion> areasDelPrograma(int idPrograma) throws SQLException;
 }

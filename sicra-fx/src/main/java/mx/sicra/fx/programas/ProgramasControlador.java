@@ -86,6 +86,7 @@ public class ProgramasControlador {
     @FXML private MenuButton btnReportes;
     @FXML private MenuButton btnMas;
     @FXML private Button btnRequisiciones;
+    @FXML private Button btnAplicacionesReporte;
     @FXML private BarraAccionesFX barra;
     @FXML private HBox barraProgramas;
 
@@ -109,6 +110,7 @@ public class ProgramasControlador {
 
     private final ProgramasServicio servicio = new ProgramasServicio();
     private final AplicacionesPanel aplicaciones = new AplicacionesPanel(servicio);
+    private final DestinoPanel destino = new DestinoPanel(servicio);
     private final CatalogoCultivos cultivos = new CatalogoCultivos();
     private final ObjectProperty<ProgramaListado> seleccionado = new SimpleObjectProperty<>();
     /** Lo guardado del programa seleccionado, normalizado (null = alta). */
@@ -139,6 +141,8 @@ public class ProgramasControlador {
         }
         btnReportes.setVisible(op.reporte() != null);
         btnReportes.setManaged(op.reporte() != null);
+        btnAplicacionesReporte.setVisible(op.impresion() != null);
+        btnAplicacionesReporte.setManaged(op.impresion() != null);
         btnRequisiciones.setVisible(op.requisiciones() != null);
         btnRequisiciones.setManaged(op.requisiciones() != null);
         btnBalance.setVisible(op.balanceNutricional() != null);
@@ -221,14 +225,22 @@ public class ProgramasControlador {
         btnBalance.setOnAction(e -> enSwing(w -> opciones.balanceNutricional().accept(w,
                 () -> Platform.runLater(this::recargarZonas))));
         btnBalance.disableProperty().bind(ocupado);
+        btnAplicacionesReporte.setTooltip(new javafx.scene.control.Tooltip(
+                "Reporte de aplicaciones de cualquier programa o lote (selección múltiple; estándar, compacto o móvil)"));
 
         tabAplicaciones.setContent(aplicaciones.vista());
         tabAplicaciones.disableProperty().bind(seleccionado.isNull());
-        // La barra de abajo es de la pestaña Programas; Aplicaciones tiene la suya.
-        barraProgramas.visibleProperty().bind(pestanas.getSelectionModel().selectedItemProperty()
-                .isNotEqualTo(tabAplicaciones));
+        tabDestino.setContent(destino.vista());
+        tabDestino.disableProperty().bind(seleccionado.isNull());
+        // La barra de abajo es de la pestaña Programas; Aplicaciones y Melgas destino tienen la suya.
+        barraProgramas.visibleProperty().bind(pestanas.getSelectionModel().selectedIndexProperty().isEqualTo(0));
         barraProgramas.managedProperty().bind(barraProgramas.visibleProperty());
-        pendiente(tabDestino, "La pestaña «Melgas destino» se migra en la fase 4.");
+        // Melgas destino se vuelve a leer al entrar (pudieron cambiar las aplicaciones) y elige la de la otra pestaña.
+        pestanas.getSelectionModel().selectedItemProperty().addListener((o, a, t) -> {
+            if (t == tabDestino) {
+                destino.mostrar(seleccionado.get(), aplicaciones.idActual());
+            }
+        });
     }
 
     // ------------------------------------------------------------------ paneles
@@ -372,18 +384,6 @@ public class ProgramasControlador {
         return l;
     }
 
-    private static void pendiente(Tab tab, String texto) {
-        Label l = new Label(texto + "\nMientras tanto use «Programas de nutrición» del menú (la versión oficial).");
-        l.getStyleClass().add("text-muted");
-        l.setWrapText(true);
-        VBox v = new VBox(l);
-        v.setAlignment(Pos.CENTER);
-        v.setMaxWidth(560);
-        HBox h = new HBox(v);
-        h.setAlignment(Pos.CENTER);
-        tab.setContent(h);
-    }
-
     private static MenuItem item(String texto, String icono, Runnable accion) {
         MenuItem m = new MenuItem(texto, new FontIcon(icono));
         m.setOnAction(e -> accion.run());
@@ -454,6 +454,7 @@ public class ProgramasControlador {
             DialogosFX.confirmar(tabla, "Cambios sin guardar", textoCambios(), "Descartar", true, () -> {
                         sucio.set(false);
                         aplicaciones.setPrograma(null);
+                        destino.mostrar(null, -1);
                         mostrar(p);
                     }, () -> {
                         regresando = true;
@@ -489,6 +490,7 @@ public class ProgramasControlador {
         calcularTotales(p.id());
         revisar();
         aplicaciones.setPrograma(p);
+        destino.mostrar(p, -1);
     }
 
     private void nuevo() {
@@ -499,7 +501,8 @@ public class ProgramasControlador {
         seleccionado.set(null);
         cargado.set(null);
         aplicaciones.setPrograma(null);
-        if (pestanas.getSelectionModel().getSelectedItem() == tabAplicaciones) {
+        destino.mostrar(null, -1);
+        if (pestanas.getSelectionModel().getSelectedIndex() != 0) {
             pestanas.getSelectionModel().select(0);
         }
         cargando = true;
@@ -653,14 +656,24 @@ public class ProgramasControlador {
     }
 
     private boolean hayCambios() {
-        return sucio.get() || aplicaciones.sucioProperty().get();
+        return sucio.get() || aplicaciones.sucioProperty().get() || destino.sucioProperty().get();
     }
 
     private String textoCambios() {
-        return sucio.get() && aplicaciones.sucioProperty().get()
-                ? "El programa y la aplicación abierta tienen cambios sin guardar. ¿Descartarlos?"
-                : sucio.get() ? "El programa tiene cambios sin guardar. ¿Descartarlos?"
-                : "La aplicación abierta (pestaña Aplicaciones) tiene cambios sin guardar. ¿Descartarlos?";
+        List<String> que = new java.util.ArrayList<>();
+        if (sucio.get()) {
+            que.add("el programa");
+        }
+        if (aplicaciones.sucioProperty().get()) {
+            que.add("la aplicación abierta (pestaña Aplicaciones)");
+        }
+        if (destino.sucioProperty().get()) {
+            que.add("el área de aplicación (pestaña Melgas destino)");
+        }
+        String lista = que.size() == 1 ? que.get(0)
+                : String.join(", ", que.subList(0, que.size() - 1)) + " y " + que.get(que.size() - 1);
+        return Character.toUpperCase(lista.charAt(0)) + lista.substring(1)
+                + (que.size() == 1 ? " tiene" : " tienen") + " cambios sin guardar. ¿Descartarlos?";
     }
 
     private void descartarSiHayCambios(Runnable accion) {
@@ -672,8 +685,52 @@ public class ProgramasControlador {
             if (aplicaciones.sucioProperty().get()) {
                 aplicaciones.setPrograma(null);
             }
+            if (destino.sucioProperty().get()) {
+                destino.descartar();
+            }
             accion.run();
         });
+    }
+
+    /**
+     * Al cerrar la ventana: cambios sin guardar y, como ProgNutUI, aviso si el programa tiene aplicaciones sin área
+     * de aplicación (con la opción de ir a Melgas destino).
+     */
+    void antesDeCerrar(Runnable cerrar) {
+        if (hayCambios()) {
+            DialogosFX.confirmar(tabla, "Cambios sin guardar", textoCambios(), "Descartar y cerrar", true, () -> {
+                sucio.set(false);
+                aplicaciones.setPrograma(null);
+                destino.mostrar(null, -1);
+                revisarAreasYCerrar(cerrar);
+            });
+            return;
+        }
+        revisarAreasYCerrar(cerrar);
+    }
+
+    private void revisarAreasYCerrar(Runnable cerrar) {
+        ProgramaListado p = seleccionado.get();
+        if (p == null) {
+            cerrar.run();
+            return;
+        }
+        TareaFX.ejecutar(() -> servicio.sinArea(p.id()), sin -> {
+            if (sin.isEmpty()) {
+                cerrar.run();
+                return;
+            }
+            StringBuilder m = new StringBuilder("El programa tiene ").append(sin.size()).append(sin.size() == 1
+                    ? " aplicación sin definir su área de aplicación:\n" : " aplicaciones sin definir su área de "
+                    + "aplicación:\n");
+            sin.stream().limit(12).forEach(a -> m.append("\n•  ").append(a.descripcion()));
+            if (sin.size() > 12) {
+                m.append("\n…y ").append(sin.size() - 12).append(" más");
+            }
+            m.append("\n\nSe definen en la pestaña «Melgas destino». ¿Cerrar de todos modos?");
+            DialogosFX.confirmar(tabla, "Áreas de aplicación sin definir", m.toString(), "Cerrar", false, cerrar,
+                    () -> pestanas.getSelectionModel().select(tabDestino));
+        }, error -> cerrar.run());
     }
 
     // ------------------------------------------------------------------ guardar
@@ -850,6 +907,14 @@ public class ProgramasControlador {
         var pedido = new OpcionesProgramas.ReportePrograma(indice, p.id(), p.nombre(), p.variedad(), p.ciclo(),
                 p.densidad());
         enSwing(w -> opciones.reporte().accept(w, pedido));
+    }
+
+    /** «Aplicaciones…»: selector global de aplicaciones de la empresa para imprimirlas juntas. */
+    @FXML
+    private void aplicacionesReporte() {
+        ProgramaListado p = seleccionado.get();
+        int idPrograma = p == null ? 0 : p.id();
+        enSwing(w -> SelectorAplicacionesReporteFX.abrir(w, opciones.idEmpresa(), idPrograma, opciones.impresion()));
     }
 
     private void enSwing(Consumer<java.awt.Window> accion) {

@@ -67,6 +67,13 @@ class ProgramasServicioTest {
         public Optional<LotePrograma> loteDelPrograma(int p) { return Optional.empty(); }
         public List<MelgaDestino> melgasDestino(int l, int a) { return List.of(); }
         public void guardarDestino(int a, DestinoAplicacion m, List<Integer> ids) { }
+        public List<AplicacionParaReporte> aplicacionesParaReporte(int e) { return List.of(); }
+        public List<AreaAplicacion> areasDelPrograma(int p) {
+            return List.of(new AreaAplicacion(1, "A", null, DestinoAplicacion.TODO_LOTE, 0),
+                    new AreaAplicacion(2, "B", null, DestinoAplicacion.ALGUNAS_MELGAS, 2),
+                    new AreaAplicacion(3, "C", null, DestinoAplicacion.ALGUNAS_MELGAS, 0),
+                    new AreaAplicacion(4, "D", null, DestinoAplicacion.SIN_DEFINIR, 5));
+        }
     }
 
     final Falso falso = new Falso();
@@ -194,5 +201,13 @@ class ProgramasServicioTest {
         assertThrows(ErrorNegocio.class, () -> srv.quitarAplicacionDelPrograma(5));
         assertThrows(ErrorNegocio.class, () -> srv.moverAplicacion(5, 7, otro));
         assertFalse(falso.quitada || falso.movida);
+    }
+
+    @Test
+    void areaSinDefinirComoProgNutUI() throws Exception {
+        // Sin definir = SIN_DEFINIR, o ALGUNAS_MELGAS sin ninguna marcada; TODO_LOTE siempre definida.
+        assertEquals(List.of(3, 4), srv.sinArea(9).stream().map(AreaAplicacion::idAplicacion).toList());
+        assertEquals("2 melgas", srv.areasDelPrograma(9).get(1).texto());
+        assertEquals("Sin definir", srv.areasDelPrograma(9).get(3).texto());
     }
 }

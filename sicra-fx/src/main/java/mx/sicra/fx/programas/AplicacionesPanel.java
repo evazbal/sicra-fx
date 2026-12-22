@@ -170,17 +170,16 @@ final class AplicacionesPanel {
     private final Label lblSat = new Label();
     private final Label lblCat = new Label();
     private final Label[] semaforo = new Label[6];
-    private final MedidorFX medidorCE = new MedidorFX("CE (dS/m)", 0, 80, 20, List.of(
-            new MedidorFX.Zona(0, 30, PaletaSiCRA.OK), new MedidorFX.Zona(30, 40, PaletaSiCRA.ALERTA),
-            new MedidorFX.Zona(40, 60, PaletaSiCRA.RIESGO), new MedidorFX.Zona(60, 80, PaletaSiCRA.AZUL)));
-    private final MedidorFX medidorPH = new MedidorFX("pH", 0, 14, 2, List.of(
-            new MedidorFX.Zona(0, 5, PaletaSiCRA.RIESGO), new MedidorFX.Zona(5, 6.5, PaletaSiCRA.OK),
-            new MedidorFX.Zona(6.5, 14, PaletaSiCRA.AZUL)));
+    private final MedidorFX medidorCE = mx.sicra.fx.componentes.MedidoresSolucion.ce();
+    private final MedidorFX medidorPH = mx.sicra.fx.componentes.MedidoresSolucion.ph();
     private final VBox alertas = new VBox(4);
     // Barra
     private final MenuButton btnMas = new MenuButton("Más acciones", new FontIcon("mdi2d-dots-horizontal"));
     private final MenuButton btnCatalogos = new MenuButton("Catálogos", new FontIcon("mdi2b-book-open-variant"));
     private final Button btnMezcla = new Button("Mezcla objetivo…", new FontIcon("mdi2f-flask-outline"));
+    private final MenuButton btnImprimir = new MenuButton("Imprimir", new FontIcon("mdi2p-printer-outline"));
+    private final MenuButton btnTexto = new MenuButton("Texto", new FontIcon("mdi2t-text-box-outline"));
+    private final Button btnIA = new Button("Interpretar IA", new FontIcon("mdi2r-robot-outline"));
     private final BarraAccionesFX barra = new BarraAccionesFX();
 
     private final BorderPane vista = new BorderPane();
@@ -232,6 +231,16 @@ final class AplicacionesPanel {
         }
         btnCatalogos.setVisible(!btnCatalogos.getItems().isEmpty());
         btnCatalogos.setManaged(!btnCatalogos.getItems().isEmpty());
+        boolean imprime = op.impresion() != null;
+        for (javafx.scene.control.ButtonBase b : List.of(btnImprimir, btnTexto, btnIA)) {
+            b.setVisible(imprime);
+            b.setManaged(imprime);
+        }
+    }
+
+    /** La aplicación del formulario (0 = ninguna o nueva). */
+    int idActual() {
+        return actual.get() == null ? 0 : actual.get().id();
     }
 
     /** Cambios sin guardar en la aplicación del formulario. */
@@ -566,7 +575,8 @@ final class AplicacionesPanel {
         Region hueco = new Region();
         HBox.setHgrow(hueco, Priority.ALWAYS);
         lblMensaje.setMaxWidth(420);
-        HBox h = new HBox(8, btnMas, btnCatalogos, btnMezcla, hueco, lblMensaje, barra);
+        menusImpresion();
+        HBox h = new HBox(8, btnMas, btnImprimir, btnTexto, btnIA, btnCatalogos, btnMezcla, hueco, lblMensaje, barra);
         h.setAlignment(Pos.CENTER_LEFT);
         h.setPadding(new Insets(10, 0, 0, 0));
         return h;
@@ -1090,6 +1100,11 @@ final class AplicacionesPanel {
     // ------------------------------------------------------------------ guardar
 
     private void guardar() {
+        guardar(null);
+    }
+
+    /** Guarda y, si se guardó, corre {@code despues} con el id de la aplicación (ya con su área si es nueva). */
+    private void guardar(java.util.function.IntConsumer despues) {
         if (!tablaInsumos.confirmarEdicion()) {
             return;
         }
@@ -1100,7 +1115,12 @@ final class AplicacionesPanel {
             ejecutar(() -> servicio.crearAplicacion(opciones.idEmpresa(), d, ins), g -> {
                 DialogosFX.notificar(lista, "Aplicación registrada");
                 sucio.set(false);
-                pedirDestino(g.id(), d.descripcion(), () -> recargar(g.id()));
+                pedirDestino(g.id(), d.descripcion(), () -> {
+                    recargar(g.id());
+                    if (despues != null) {
+                        despues.accept(g.id());
+                    }
+                });
             }, "registrar la aplicación");
             return;
         }
@@ -1113,6 +1133,9 @@ final class AplicacionesPanel {
                         + "cambiaron porque la aplicación ya se registró en actividades de campo.");
             }
             recargar(a.id());
+            if (despues != null) {
+                despues.accept(a.id());
+            }
         }, "guardar la aplicación");
     }
 
@@ -1205,7 +1228,7 @@ final class AplicacionesPanel {
         TablaFX<MelgaMarcable> t = new TablaFX<>();
         t.columnaCasilla("", m -> m.marcada).columna().setPrefWidth(36);
         t.columnaTexto("Melga", m -> m.melga.identificacion()).setPrefWidth(120);
-        t.columnaDecimal("Superficie (m²)", m -> m.melga.superficie(), 2).setPrefWidth(110);
+        t.columnaDecimal("Superficie (ha)", m -> m.melga.superficie(), 2).setPrefWidth(110);
         t.columnaEntero("Plantas", m -> m.melga.plantas()).setPrefWidth(90);
         List<MelgaMarcable> filas = melgas.stream().map(MelgaMarcable::new).toList();
         t.setDatos(filas);
@@ -1365,6 +1388,149 @@ final class AplicacionesPanel {
                     + "de cada insumo y el volumen de agua (en modo sólido las dosis son kg por tonelada de mezcla) y "
                     + "pulse Guardar.");
         }, "cargar la mezcla objetivo");
+    }
+
+    // ------------------------------------------------------------------ imprimir y texto
+
+    private void menusImpresion() {
+        OpcionesProgramas.FormatoImpresion est = OpcionesProgramas.FormatoImpresion.ESTANDAR;
+        OpcionesProgramas.FormatoImpresion mov = OpcionesProgramas.FormatoImpresion.MOVIL;
+        OpcionesProgramas.FormatoImpresion comp = OpcionesProgramas.FormatoImpresion.COMPACTO;
+        MenuItem estaEst = item("Esta aplicación (estándar)", "mdi2f-file-document-outline",
+                () -> conGuardado(id -> imprimir(List.of(id), est)));
+        MenuItem estaMov = item("Esta aplicación (formato móvil)", "mdi2c-cellphone",
+                () -> conGuardado(id -> imprimir(List.of(id), mov)));
+        MenuItem todasEst = item("Todas las del programa (estándar)", "mdi2f-file-document-multiple-outline",
+                () -> conGuardado(id -> imprimir(todas(id), est)));
+        MenuItem todasComp = item("Todas las del programa (compacto)", "mdi2t-table",
+                () -> conGuardado(id -> imprimir(todas(id), comp)));
+        MenuItem todasMov = item("Todas las del programa (formato móvil)", "mdi2c-cellphone-text",
+                () -> conGuardado(id -> imprimir(todas(id), mov)));
+        // «Esta»: hay una guardada en el formulario, o una nueva que se puede guardar antes.
+        BooleanBinding sinEsta = actual.isNull().and(sucio.not()).or(ocupado);
+        estaEst.disableProperty().bind(sinEsta);
+        estaMov.disableProperty().bind(sinEsta);
+        BooleanBinding sinTodas = Bindings.isEmpty(lista.getDatos()).and(sucio.not()).or(ocupado);
+        for (MenuItem m : List.of(todasEst, todasComp, todasMov)) {
+            m.disableProperty().bind(sinTodas);
+        }
+        btnImprimir.getItems().setAll(estaEst, estaMov, new SeparatorMenuItem(), todasEst, todasComp, todasMov);
+        btnImprimir.disableProperty().bind(programa.isNull());
+
+        MenuItem copiar = item("Copiar texto", "mdi2c-content-copy", () -> conGuardado(id -> texto(id, false)));
+        MenuItem archivo = item("Guardar como archivo .txt…", "mdi2c-content-save-outline",
+                () -> conGuardado(id -> texto(id, true)));
+        copiar.disableProperty().bind(sinEsta);
+        archivo.disableProperty().bind(sinEsta);
+        btnTexto.getItems().setAll(copiar, archivo);
+        btnTexto.disableProperty().bind(programa.isNull());
+        btnTexto.setTooltip(new Tooltip("Texto de la aplicación para WhatsApp o correo (desde lo guardado)"));
+
+        btnIA.setOnAction(e -> conGuardado(id -> {
+            if (id > 0 && opciones.impresion() != null) {
+                enSwing(w -> opciones.impresion().interpretarIA(w, id));
+            }
+        }));
+        btnIA.disableProperty().bind(programa.isNull().or(sinEsta));
+        btnIA.setTooltip(new Tooltip("Interpretación de la solución con IA (propiedades y recomendación), desde lo "
+                + "guardado"));
+    }
+
+    /**
+     * Los reportes y el texto salen de lo GUARDADO. Con cambios sin guardar se ofrece guardar primero o seguir con lo
+     * guardado; {@code accion} recibe el id de la aplicación del formulario (0 si no hay).
+     */
+    private void conGuardado(java.util.function.IntConsumer accion) {
+        AplicacionListado a = actual.get();
+        if (!sucio.get()) {
+            accion.accept(a == null ? 0 : a.id());
+            return;
+        }
+        if (!mensaje.get().isEmpty()) {
+            if (a == null) {
+                DialogosFX.avisar(lista, "Cambios sin guardar", "La aplicación nueva aún no se puede guardar: "
+                        + mensaje.get());
+            } else {
+                DialogosFX.confirmar(lista, "Cambios sin guardar", "Los cambios de la aplicación aún no se pueden "
+                        + "guardar (" + mensaje.get() + "). ¿Continuar con lo guardado?", "Continuar con lo guardado",
+                        false, () -> accion.accept(a.id()));
+            }
+            return;
+        }
+        if (a == null) {
+            DialogosFX.confirmar(lista, "Aplicación sin guardar", "La aplicación nueva se tiene que guardar para "
+                    + "imprimirla o sacar su texto. ¿Guardarla?", "Guardar y continuar", false, () -> guardar(accion));
+            return;
+        }
+        DialogosFX.elegir(lista, "Cambios sin guardar", "La aplicación tiene cambios sin guardar. El reporte y el "
+                + "texto salen de lo guardado.", "Guardar y continuar", () -> guardar(accion),
+                "Continuar con lo guardado", () -> accion.accept(a.id()));
+    }
+
+    /** Las aplicaciones del programa por fecha (más la recién guardada si aún no está en la lista). */
+    private List<Integer> todas(int idActual) {
+        List<Integer> ids = new ArrayList<>(lista.getDatos().stream().map(AplicacionListado::id).toList());
+        if (idActual > 0 && !ids.contains(idActual)) {
+            ids.add(idActual);
+        }
+        return ids;
+    }
+
+    private void imprimir(List<Integer> ids, OpcionesProgramas.FormatoImpresion formato) {
+        if (ids.isEmpty() || ids.contains(0) || opciones.impresion() == null) {
+            return;
+        }
+        enSwing(w -> opciones.impresion().imprimir(w, ids, formato));
+    }
+
+    private void texto(int id, boolean aArchivo) {
+        if (id <= 0 || opciones.impresion() == null) {
+            return;
+        }
+        String nombre = archivoTexto();
+        ejecutar(() -> opciones.impresion().texto(id), t -> {
+            javafx.scene.input.ClipboardContent c = new javafx.scene.input.ClipboardContent();
+            c.putString(t);
+            boolean copiado = javafx.scene.input.Clipboard.getSystemClipboard().setContent(c);
+            if (!aArchivo) {
+                if (copiado) {
+                    DialogosFX.notificar(lista, "Texto copiado: listo para pegar en WhatsApp o correo");
+                } else {
+                    DialogosFX.avisar(lista, "Copiar texto", "No se pudo copiar al portapapeles en este equipo.");
+                }
+                return;
+            }
+            javafx.stage.FileChooser fc = new javafx.stage.FileChooser();
+            fc.setTitle("Guardar la aplicación como texto");
+            fc.setInitialFileName(nombre);
+            fc.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Texto (*.txt)", "*.txt"));
+            java.io.File f = fc.showSaveDialog(lista.getScene() == null ? null : lista.getScene().getWindow());
+            if (f == null) {
+                if (copiado) {
+                    DialogosFX.notificar(lista, "No se guardó el archivo; el texto quedó copiado");
+                }
+                return;
+            }
+            java.io.File destino = f.getName().toLowerCase(Locale.ROOT).endsWith(".txt") ? f
+                    : new java.io.File(f.getParentFile(), f.getName() + ".txt");
+            try {
+                java.nio.file.Files.writeString(destino.toPath(), t, java.nio.charset.StandardCharsets.UTF_8);
+                DialogosFX.informar(lista, "Texto guardado", "Se guardó en:\n" + destino.getAbsolutePath()
+                        + (copiado ? "\n\nTambién quedó copiado al portapapeles." : ""));
+            } catch (java.io.IOException ex) {
+                DialogosFX.fallo(lista, "guardar el archivo de texto", ex);
+            }
+        }, "armar el texto de la aplicación");
+    }
+
+    /** «Aplicacion_<programa>.txt», como ProgNutUI. */
+    private String archivoTexto() {
+        ProgramaListado p = programa.get();
+        String base = "Aplicacion";
+        if (p != null && p.nombre() != null && !p.nombre().isBlank()) {
+            base += "_" + p.nombre().trim().replaceAll("[^a-zA-Z0-9]+", "_");
+        }
+        return base + ".txt";
     }
 
     // ------------------------------------------------------------------ utilidades

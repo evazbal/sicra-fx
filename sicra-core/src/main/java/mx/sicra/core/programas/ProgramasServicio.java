@@ -31,6 +31,11 @@ public class ProgramasServicio {
         this.repo = repo;
     }
 
+    /** Todas las aplicaciones de la empresa para el selector global de reportes (id mayor primero). */
+    public List<AplicacionParaReporte> aplicacionesParaReporte(int idEmpresa) throws SQLException {
+        return repo.aplicacionesParaReporte(idEmpresa);
+    }
+
     public List<ProgramaListado> programas(int idEmpresa) throws SQLException {
         return repo.programas(idEmpresa);
     }
@@ -376,5 +381,15 @@ public class ProgramasServicio {
             throw new ErrorNegocio("Marque al menos una melga.");
         }
         repo.guardarDestino(idAplicacion, modo, ids);
+    }
+
+    /** Área de aplicación de cada aplicación del programa (pestaña «Melgas destino»). */
+    public List<AreaAplicacion> areasDelPrograma(int idPrograma) throws SQLException {
+        return repo.areasDelPrograma(idPrograma);
+    }
+
+    /** Aplicaciones del programa sin área definida (aviso al cerrar, como ProgNutUI). */
+    public List<AreaAplicacion> sinArea(int idPrograma) throws SQLException {
+        return repo.areasDelPrograma(idPrograma).stream().filter(a -> !a.definida()).toList();
     }
 }

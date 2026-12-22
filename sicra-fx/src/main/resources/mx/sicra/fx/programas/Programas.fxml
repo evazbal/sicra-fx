@@ -92,6 +92,11 @@
                   <FontIcon iconLiteral="mdi2f-file-chart-outline" />
                </graphic>
             </MenuButton>
+            <Button fx:id="btnAplicacionesReporte" onAction="#aplicacionesReporte" text="Aplicaciones…">
+               <graphic>
+                  <FontIcon iconLiteral="mdi2f-file-multiple-outline" />
+               </graphic>
+            </Button>
             <MenuButton fx:id="btnMas" text="Más acciones">
                <graphic>
                   <FontIcon iconLiteral="mdi2d-dots-horizontal" />

@@ -172,6 +172,14 @@ class ProgramasEscrituraDAOTest {
             assertEquals(1, uno("SELECT COUNT(*) FROM aplicacion_destino_melga WHERE idAplicaciones = ?", id));
             assertTrue(dao.melgasDestino(lote.get().id(), id).get(0).seleccionada());
             assertEquals(1, dao.melgasAsignadas(id));
+            AplicacionParaReporte rep = dao.aplicacionesParaReporte(uno("SELECT idEmpresa FROM aplicaciones WHERE "
+                    + "idAplicaciones = ?", id)).stream().filter(x -> x.id() == id).findFirst().orElseThrow();
+            assertEquals(p, rep.idPrograma());
+            assertEquals(lote.get().nombre(), rep.lote());
+            AreaAplicacion area = dao.areasDelPrograma(p).stream().filter(x -> x.idAplicacion() == id).findFirst()
+                    .orElseThrow();
+            assertEquals(DestinoAplicacion.ALGUNAS_MELGAS, area.modo());
+            assertEquals(1, area.melgas());
             dao.guardarDestino(id, DestinoAplicacion.TODO_LOTE, java.util.List.of());
             assertEquals(0, dao.melgasAsignadas(id));   // con todo el lote, las marcadas son solo memoria
             assertEquals(1, uno("SELECT COUNT(*) FROM aplicaciones WHERE idAplicaciones = ? AND DestinoModo = "

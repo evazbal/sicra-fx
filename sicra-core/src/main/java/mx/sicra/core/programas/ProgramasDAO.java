@@ -707,6 +707,59 @@ public class ProgramasDAO implements ProgramasRepositorio {
     }
 
     @Override
+    public List<AplicacionParaReporte> aplicacionesParaReporte(int idEmpresa) throws SQLException {
+        // Misma consulta que ProgNutDAO.listarTodasLasAplicaciones, más el lote del programa (el de loteDelPrograma).
+        String sql = "SELECT a.idAplicaciones, a.Descripcion, a.Fecha, pn.idProgNut, pn.NombrePrograma, pn.Ciclo, "
+                + "(SELECT l.NombreLote FROM lotes l WHERE l.idProgNut = pn.idProgNut "
+                + "  ORDER BY l.StatusActivo DESC, l.idLote DESC LIMIT 1), "
+                + "(SELECT COALESCE(SUM(aa.Costo), 0) FROM aplicacionesactividades aa "
+                + "  WHERE aa.idAplicaciones = a.idAplicaciones) "
+                + "FROM aplicaciones a JOIN prognut pn ON pn.idProgNut = a.idPrograma "
+                + "WHERE a.idEmpresa = ? ORDER BY a.idAplicaciones DESC";
+        List<AplicacionParaReporte> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, idEmpresa);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    Date f = r.getDate(3);
+                    l.add(new AplicacionParaReporte(r.getInt(1), texto(r.getString(2)),
+                            f == null ? null : f.toLocalDate(), r.getInt(4), texto(r.getString(5)),
+                            texto(r.getString(6)), texto(r.getString(7)), r.getDouble(8)));
+                }
+            }
+        }
+        return l;
+    }
+
+    @Override
+    public List<AreaAplicacion> areasDelPrograma(int idPrograma) throws SQLException {
+        String sql = "SELECT a.idAplicaciones, a.Descripcion, a.Fecha, a.DestinoModo, (SELECT COUNT(*) FROM "
+                + "aplicacion_destino_melga d WHERE d.idAplicaciones = a.idAplicaciones) FROM aplicaciones a "
+                + "WHERE a.idPrograma = ? ORDER BY a.Fecha, a.idAplicaciones";
+        List<AreaAplicacion> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, idPrograma);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    Date f = r.getDate(3);
+                    l.add(new AreaAplicacion(r.getInt(1), texto(r.getString(2)), f == null ? null : f.toLocalDate(),
+                            modoDestino(r.getString(4)), r.getInt(5)));
+                }
+            }
+        }
+        return l;
+    }
+
+    /** Valor de aplicaciones.DestinoModo; uno desconocido o nulo cuenta como sin definir (como ProgNutDAO). */
+    static DestinoAplicacion modoDestino(String valor) {
+        try {
+            return valor == null ? DestinoAplicacion.SIN_DEFINIR : DestinoAplicacion.valueOf(valor.trim());
+        } catch (IllegalArgumentException e) {
+            return DestinoAplicacion.SIN_DEFINIR;
+        }
+    }
+
+    @Override
     public void guardarDestino(int idAplicacion, DestinoAplicacion modo, List<Integer> idsMelgas) throws SQLException {
         try (Connection c = conexiones.abrir()) {
             c.setAutoCommit(false);

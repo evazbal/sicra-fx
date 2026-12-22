@@ -37,6 +37,7 @@ public final class ProgramasFX {
         Parent raiz = cargador.load();
         ProgramasControlador c = cargador.getController();
         c.configurar(opciones);
+        VentanaFX.alCerrar(raiz, c::antesDeCerrar);
         return raiz;
     }
 }

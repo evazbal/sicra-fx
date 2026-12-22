@@ -82,19 +82,22 @@ public class MedidorFX extends VBox {
         return valor;
     }
 
-    private double angulo(double v) {   // 180° (izquierda) … 0° (derecha)
-        double f = (Math.max(minimo, Math.min(maximo, v)) - minimo) / (maximo - minimo);
-        return 180 - f * 180;
+    private void pintar() {
+        GraphicsContext g = lienzo.getGraphicsContext2D();
+        g.clearRect(0, 0, lienzo.getWidth(), lienzo.getHeight());
+        Paint tinta = lblValor.getTextFill() == null ? Color.GRAY : lblValor.getTextFill();
+        dibujar(g, lienzo.getWidth(), lienzo.getHeight(), minimo, maximo, paso, zonas, valor, tinta);
     }
 
-    private void pintar() {
-        double w = lienzo.getWidth(), h = lienzo.getHeight();
-        GraphicsContext g = lienzo.getGraphicsContext2D();
-        g.clearRect(0, 0, w, h);
+    /**
+     * Dibuja la carátula (zonas, marcas numeradas y aguja) en un rectángulo de {@code w × h} con origen en 0,0. Es
+     * el MISMO dibujo de la pantalla y de los reportes impresos ({@link MedidoresSolucion#imagen}).
+     */
+    static void dibujar(GraphicsContext g, double w, double h, double minimo, double maximo, double paso,
+            List<Zona> zonas, double valor, Paint tinta) {
         if (w < 20 || h < 20) {
             return;
         }
-        Paint tinta = lblValor.getTextFill() == null ? Color.GRAY : lblValor.getTextFill();
         double grosor = Math.max(8, Math.min(w, h * 2) * 0.08);
         double r = Math.min(w / 2 - grosor - 4, h - grosor - 8);
         double cx = w / 2, cy = h - 6;
@@ -105,7 +108,7 @@ public class MedidorFX extends VBox {
         g.setLineCap(StrokeLineCap.BUTT);
         g.setLineWidth(grosor);
         for (Zona z : zonas) {
-            double a1 = angulo(z.desde()), a2 = angulo(z.hasta());
+            double a1 = angulo(z.desde(), minimo, maximo), a2 = angulo(z.hasta(), minimo, maximo);
             g.setStroke(Color.web(z.color()));
             g.strokeArc(cx - r, cy - r, 2 * r, 2 * r, a2, a1 - a2, ArcType.OPEN);
         }
@@ -117,7 +120,7 @@ public class MedidorFX extends VBox {
         g.setTextAlign(TextAlignment.CENTER);
         g.setTextBaseline(VPos.CENTER);
         for (double v = minimo; v <= maximo + 1e-9; v += paso) {
-            double a = Math.toRadians(angulo(v));
+            double a = Math.toRadians(angulo(v, minimo, maximo));
             double c = Math.cos(a), s = Math.sin(a);
             double r1 = r - grosor / 2 - 2, r2 = r1 - grosor * 0.45, rt = r2 - r * 0.13;
             g.strokeLine(cx + r1 * c, cy - r1 * s, cx + r2 * c, cy - r2 * s);
@@ -125,7 +128,7 @@ public class MedidorFX extends VBox {
         }
         // aguja
         if (!Double.isNaN(valor)) {
-            double a = Math.toRadians(angulo(valor));
+            double a = Math.toRadians(angulo(valor, minimo, maximo));
             double largo = r - grosor * 0.2;
             g.setLineCap(StrokeLineCap.ROUND);
             g.setLineWidth(Math.max(2.5, grosor * 0.28));
@@ -133,5 +136,14 @@ public class MedidorFX extends VBox {
         }
         double centro = Math.max(5, grosor * 0.45);
         g.fillOval(cx - centro, cy - centro, 2 * centro, 2 * centro);
+    }
+
+    private static double angulo(double v, double minimo, double maximo) {   // 180° (izquierda) … 0° (derecha)
+        double f = (Math.max(minimo, Math.min(maximo, v)) - minimo) / (maximo - minimo);
+        return 180 - f * 180;
+    }
+
+    static String formato(double v) {
+        return Double.isNaN(v) ? "—" : F2.format(v);
     }
 }

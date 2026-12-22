@@ -154,3 +154,6 @@
     -fx-border-color: -sicra-alerta;
     -fx-border-width: 0 0 0 4;
 }
+/* Melgas destino: aplicación sin área definida */
+.table-cell.area-sin-definir { -fx-text-fill: -sicra-riesgo; -fx-font-weight: bold; }
+.table-row-cell:selected .table-cell.area-sin-definir { -fx-text-fill: -color-fg-emphasis; }

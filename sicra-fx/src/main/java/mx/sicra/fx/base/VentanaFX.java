@@ -41,8 +41,12 @@ public class VentanaFX extends JDialog {
 
     private static final String CLAVE = VentanaFX.class.getName();
 
+    /** Propiedad de la raíz de la pantalla: un {@code Consumer<Runnable>} que decide si se cierra (ver {@link #alCerrar}). */
+    private static final String ANTES_DE_CERRAR = VentanaFX.class.getName() + ".antesDeCerrar";
+
     private final JFXPanel panelFX;
     private volatile Object resultado;
+    private volatile Consumer<Runnable> antesDeCerrar;
 
     public VentanaFX(Window duenio, String titulo, boolean modal) {
         super(duenio, titulo, modal ? ModalityType.DOCUMENT_MODAL : ModalityType.MODELESS);
@@ -55,6 +59,13 @@ public class VentanaFX extends JDialog {
             @Override
             public void windowOpened(WindowEvent e) {
                 panelFX.requestFocusInWindow();
+            }
+
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (antesDeCerrar != null) {
+                    solicitarCierre();
+                }
             }
         });
     }
@@ -94,6 +105,25 @@ public class VentanaFX extends JDialog {
         return Optional.ofNullable((T) resultado);
     }
 
+    /**
+     * La pantalla revisa antes de cerrarse (cambios sin guardar, avisos): al pulsar la X o «Cerrar» se llama
+     * {@code revision} en el hilo de JavaFX con la acción que cierra; si no la corre, la ventana sigue abierta.
+     * Se llama sobre la raíz que entrega el constructor de la escena, antes de devolverla.
+     */
+    public static void alCerrar(Parent raiz, Consumer<Runnable> revision) {
+        raiz.getProperties().put(ANTES_DE_CERRAR, revision);
+    }
+
+    /** Pide cerrar: pasa por la revisión de la pantalla si la tiene ({@link #alCerrar}). */
+    public void solicitarCierre() {
+        Consumer<Runnable> r = antesDeCerrar;
+        if (r == null) {
+            cerrar();
+        } else {
+            ArranqueFX.enFX(() -> r.accept(this::cerrar));
+        }
+    }
+
     /** Cierra la ventana (desde cualquier hilo). */
     public void cerrar() {
         SwingUtilities.invokeLater(this::dispose);
@@ -117,7 +147,7 @@ public class VentanaFX extends JDialog {
     public static void cerrarVentanaDe(Node nodo) {
         Optional<VentanaFX> v = de(nodo);
         if (v.isPresent()) {
-            v.get().cerrar();
+            v.get().solicitarCierre();
         } else if (nodo.getScene() != null && nodo.getScene().getWindow() instanceof Stage s) {
             s.close();
         }
@@ -130,7 +160,14 @@ public class VentanaFX extends JDialog {
         ArranqueFX.enFX(() -> {
             RaizFX raiz;
             try {
-                raiz = RaizFX.envolver(constructor.call());
+                Parent contenido = constructor.call();
+                raiz = RaizFX.envolver(contenido);
+                if (contenido.getProperties().get(ANTES_DE_CERRAR) instanceof Consumer<?> c) {
+                    @SuppressWarnings("unchecked")
+                    Consumer<Runnable> revision = (Consumer<Runnable>) c;
+                    antesDeCerrar = revision;
+                    SwingUtilities.invokeLater(() -> setDefaultCloseOperation(DO_NOTHING_ON_CLOSE));
+                }
             } catch (Exception ex) {
                 listo.accept(null);
                 SwingUtilities.invokeLater(() -> {
