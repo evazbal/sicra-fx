@@ -76,6 +76,8 @@
 .revision-error { -fx-text-fill: -color-danger-fg; }
 .revision-aviso { -fx-text-fill: -color-warning-fg; }
 .revision-ok { -fx-text-fill: -color-success-fg; }
+.revision-ok .ikonli-font-icon { -fx-icon-color: -color-success-fg; }
+.revision-aviso .ikonli-font-icon { -fx-icon-color: -color-warning-fg; }
 .icono-titulo { -fx-icon-color: -color-accent-emphasis; }
 
 /* Ícono de ficha técnica (PDF) en la lista de insumos */
