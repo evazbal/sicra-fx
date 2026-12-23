@@ -17,7 +17,7 @@ public final class CultivosFX {
     public static void abrir(Window duenio, TemaVisual tema) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Catálogo de cultivos · SiCRA", true)
+        new VentanaFX(duenio, "Catálogo de cultivos · SiCRA", true).temaAyuda("CatalogoCultivos")
                 .mostrarYEsperar(() -> FXMLLoader.load(CultivosFX.class.getResource("Cultivos.fxml")));
     }
 }

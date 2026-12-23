@@ -24,7 +24,7 @@ public final class AplicacionMultipleFX {
             Runnable alProcesar) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        VentanaFX v = new VentanaFX(duenio, "Aplicación Múltiple · " + lote.nombre() + " · SiCRA", false);
+        VentanaFX v = new VentanaFX(duenio, "Aplicación Múltiple · " + lote.nombre() + " · SiCRA", false).temaAyuda("Aplicaciones");
         v.mostrar(() -> construir(opciones, lote, alProcesar));
     }
 

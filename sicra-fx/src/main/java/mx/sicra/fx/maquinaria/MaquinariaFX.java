@@ -25,7 +25,7 @@ public final class MaquinariaFX {
         }
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        VentanaFX v = new VentanaFX(duenio, "Maquinaria agrícola · SiCRA", false);
+        VentanaFX v = new VentanaFX(duenio, "Maquinaria agrícola · SiCRA", false).temaAyuda("Maquinaria");
         abierta = v;
         if (opciones.alCerrar() != null) {
             v.addWindowListener(new java.awt.event.WindowAdapter() {

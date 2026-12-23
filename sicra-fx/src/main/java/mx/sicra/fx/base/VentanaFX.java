@@ -45,6 +45,7 @@ public class VentanaFX extends JDialog {
     private static final String ANTES_DE_CERRAR = VentanaFX.class.getName() + ".antesDeCerrar";
 
     private final JFXPanel panelFX;
+    private volatile String temaAyuda;
     private volatile Object resultado;
     private volatile Consumer<Runnable> antesDeCerrar;
 
@@ -68,6 +69,20 @@ public class VentanaFX extends JDialog {
                 }
             }
         });
+    }
+
+    /**
+     * Tema del Manual de Uso de esta pantalla (el id del tema; convención: el idCarta del módulo). La tecla F1 de
+     * SiCRA lo abre con {@link #temaAyudaDe}. Devuelve la misma ventana para encadenar.
+     */
+    public VentanaFX temaAyuda(String idTema) {
+        this.temaAyuda = idTema;
+        return this;
+    }
+
+    /** Tema del manual de la ventana, si es una pantalla de SiCRA-FX que lo declaró; si no, null. */
+    public static String temaAyudaDe(Window w) {
+        return w instanceof VentanaFX v ? v.temaAyuda : null;
     }
 
     /**

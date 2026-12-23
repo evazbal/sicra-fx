@@ -27,7 +27,7 @@ public final class ProveedoresFX {
     public static void abrir(Window duenio, TemaVisual tema, BiConsumer<Window, List<FichaProveedor>> listadoPdf) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Proveedores · SiCRA", true).mostrarYEsperar(() -> {
+        new VentanaFX(duenio, "Proveedores · SiCRA", true).temaAyuda("Proveedores").mostrarYEsperar(() -> {
             FXMLLoader cargador = new FXMLLoader(ProveedoresFX.class.getResource("Proveedores.fxml"));
             Parent raiz = cargador.load();
             cargador.<ProveedoresControlador>getController().configurar(listadoPdf);

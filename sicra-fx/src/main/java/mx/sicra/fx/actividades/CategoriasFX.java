@@ -17,7 +17,7 @@ public final class CategoriasFX {
     public static void abrir(Window duenio, TemaVisual tema) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Categorías de inversión y actividades · SiCRA", true)
+        new VentanaFX(duenio, "Categorías de inversión y actividades · SiCRA", true).temaAyuda("CatInversion")
                 .mostrarYEsperar(() -> FXMLLoader.load(CategoriasFX.class.getResource("Categorias.fxml")));
     }
 }

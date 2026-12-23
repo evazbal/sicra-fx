@@ -33,7 +33,7 @@ public final class InsumosFX {
         }
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        VentanaFX v = new VentanaFX(duenio, "Catálogo de insumos · SiCRA", false);
+        VentanaFX v = new VentanaFX(duenio, "Catálogo de insumos · SiCRA", false).temaAyuda("Insumos");
         abierta = v;
         v.mostrar(() -> construir(opciones, true));
     }
@@ -42,7 +42,7 @@ public final class InsumosFX {
     public static void abrirYEsperar(Window duenio, TemaVisual tema, OpcionesInsumos opciones) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Catálogo de insumos · SiCRA", true).mostrarYEsperar(() -> construir(opciones, false));
+        new VentanaFX(duenio, "Catálogo de insumos · SiCRA", true).temaAyuda("Insumos").mostrarYEsperar(() -> construir(opciones, false));
     }
 
     private static Parent construir(OpcionesInsumos opciones, boolean recordar) throws Exception {

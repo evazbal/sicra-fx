@@ -36,7 +36,7 @@ public final class GastosDistribuiblesFX {
         }
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        VentanaFX v = new VentanaFX(duenio, "Gastos distribuibles · SiCRA", false);
+        VentanaFX v = new VentanaFX(duenio, "Gastos distribuibles · SiCRA", false).temaAyuda("Distribuibles");
         abierta = v;
         controlador = null;
         v.mostrar(() -> construir(opciones, idGasto));

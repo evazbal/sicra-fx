@@ -17,7 +17,7 @@ public final class PersonalCampoFX {
     public static void abrir(Window duenio, TemaVisual tema) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Personal de Campo · SiCRA", true)
+        new VentanaFX(duenio, "Personal de Campo · SiCRA", true).temaAyuda("PersonalCampo")
                 .mostrarYEsperar(() -> FXMLLoader.load(PersonalCampoFX.class.getResource("PersonalCampo.fxml")));
     }
 }

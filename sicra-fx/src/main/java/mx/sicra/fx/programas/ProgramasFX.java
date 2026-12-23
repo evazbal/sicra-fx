@@ -42,7 +42,7 @@ public final class ProgramasFX {
         }
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        VentanaFX v = new VentanaFX(duenio, "Programas de nutrición · SiCRA", false);
+        VentanaFX v = new VentanaFX(duenio, "Programas de nutrición · SiCRA", false).temaAyuda("Programas");
         abierta = v;
         v.mostrar(() -> {
             Parent raiz = construir(opciones);

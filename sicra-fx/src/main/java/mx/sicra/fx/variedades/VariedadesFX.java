@@ -17,7 +17,7 @@ public final class VariedadesFX {
     public static void abrir(Window duenio, TemaVisual tema) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Variedades · SiCRA", true)
+        new VentanaFX(duenio, "Variedades · SiCRA", true).temaAyuda("Variedades")
                 .mostrarYEsperar(() -> FXMLLoader.load(VariedadesFX.class.getResource("Variedades.fxml")));
     }
 }

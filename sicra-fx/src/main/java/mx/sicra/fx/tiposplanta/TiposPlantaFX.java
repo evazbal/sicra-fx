@@ -17,7 +17,7 @@ public final class TiposPlantaFX {
     public static void abrir(Window duenio, TemaVisual tema) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Tipos de planta · SiCRA", true)
+        new VentanaFX(duenio, "Tipos de planta · SiCRA", true).temaAyuda("TipoPlanta")
                 .mostrarYEsperar(() -> FXMLLoader.load(TiposPlantaFX.class.getResource("TiposPlanta.fxml")));
     }
 }

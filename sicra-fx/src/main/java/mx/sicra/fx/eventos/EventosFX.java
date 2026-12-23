@@ -36,7 +36,7 @@ public final class EventosFX {
         }
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        VentanaFX v = new VentanaFX(duenio, "Eventos · actividades de campo · SiCRA", false);
+        VentanaFX v = new VentanaFX(duenio, "Eventos · actividades de campo · SiCRA", false).temaAyuda("Eventos");
         abierta = v;
         controlador = null;
         if (opciones.alCerrar() != null) {

@@ -34,7 +34,7 @@ public final class PreciosFX {
         }
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        VentanaFX v = new VentanaFX(duenio, TITULO, false);
+        VentanaFX v = new VentanaFX(duenio, TITULO, false).temaAyuda("PrecioInsumos");
         abierta = v;
         v.mostrar(() -> construir(opciones, true));
     }
@@ -43,7 +43,7 @@ public final class PreciosFX {
     public static void abrirYEsperar(Window duenio, TemaVisual tema, OpcionesPrecios opciones) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, TITULO, true).mostrarYEsperar(() -> construir(opciones, false));
+        new VentanaFX(duenio, TITULO, true).temaAyuda("PrecioInsumos").mostrarYEsperar(() -> construir(opciones, false));
     }
 
     private static Parent construir(OpcionesPrecios opciones, boolean recordar) throws Exception {

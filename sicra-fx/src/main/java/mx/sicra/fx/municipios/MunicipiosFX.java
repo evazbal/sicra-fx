@@ -17,7 +17,7 @@ public final class MunicipiosFX {
     public static void abrir(Window duenio, TemaVisual tema) {
         ArranqueFX.asegurar();
         ArranqueFX.enFX(() -> TemaFX.aplicar(tema));
-        new VentanaFX(duenio, "Municipios · SiCRA", true)
+        new VentanaFX(duenio, "Municipios · SiCRA", true).temaAyuda("Municipios")
                 .mostrarYEsperar(() -> FXMLLoader.load(MunicipiosFX.class.getResource("Municipios.fxml")));
     }
 }
