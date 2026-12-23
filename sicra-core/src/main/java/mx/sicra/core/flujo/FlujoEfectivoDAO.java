@@ -220,6 +220,44 @@ public final class FlujoEfectivoDAO {
 
     /* ================= Persistencia (requiere la migración V185 aplicada) ================= */
 
+    // ================================================================ catálogos de la pantalla
+
+    /** Opción de un catálogo (cultivo, unidad de venta, lote, plantilla de protocolo). */
+    public record Opcion(int id, String nombre) {
+        @Override
+        public String toString() {
+            return nombre;
+        }
+    }
+
+    private static List<Opcion> opciones(Connection conn, String sql) throws SQLException {
+        List<Opcion> l = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) l.add(new Opcion(rs.getInt(1), rs.getString(2)));
+        }
+        return l;
+    }
+
+    /** Cultivos del catálogo, por nombre. */
+    public static List<Opcion> cultivos(Connection conn) throws SQLException {
+        return opciones(conn, "SELECT idCultivo, Nombre FROM cat_cultivo ORDER BY Nombre");
+    }
+
+    /** Unidades de venta (cat_unidad_cosecha), por nombre. */
+    public static List<Opcion> unidadesCosecha(Connection conn) throws SQLException {
+        return opciones(conn, "SELECT idUnidadCosecha, Nombre FROM cat_unidad_cosecha ORDER BY Nombre");
+    }
+
+    /** Lotes con su etiqueta «(id) Nombre», para ubicar las siembras planificadas. */
+    public static List<Opcion> lotes(Connection conn) throws SQLException {
+        return opciones(conn, "SELECT idLote, CONCAT('(', idLote, ') ', NombreLote) FROM lotes ORDER BY NombreLote");
+    }
+
+    /** Plantillas de protocolo activas (todas los cultivos), por nombre. */
+    public static List<Opcion> protocolosActivos(Connection conn) throws SQLException {
+        return opciones(conn, "SELECT id_protocolo, nombre FROM cat_protocolos_nutricion WHERE status=1 ORDER BY nombre");
+    }
+
     /** Cabecera/configuración de un escenario de flujo. */
     public static final class Escenario {
         public int id;

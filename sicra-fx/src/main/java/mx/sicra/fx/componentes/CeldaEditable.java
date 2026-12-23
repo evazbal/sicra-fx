@@ -38,6 +38,15 @@ final class CeldaEditable<T, V> extends TableCell<T, V> {
     /** Esc (o un valor inválido al perder el foco): cancelar sin guardar. */
     private boolean descartar;
     private boolean confirmando;
+    /**
+     * Celda «fantasma»: JavaFX reutiliza celdas y, tras recargar la tabla, puede quedar una oculta con el mismo renglón
+     * que también entra en edición. No debe escribir nada (su editor trae el valor viejo y pisaría lo capturado).
+     */
+    private boolean fantasma;
+    /** Valor de la celda al abrirse: al cancelar solo se guarda si el editor trae algo distinto. */
+    private V valorAlAbrir;
+    /** Renglón que se abrió: si JavaFX recicla la celda a media edición, lo capturado va a ESTE renglón. */
+    private T filaAlAbrir;
     /** Lo tecleado para abrir una celda de fecha (ver startEdit). */
     private String fechaInicial;
 
@@ -110,20 +119,29 @@ final class CeldaEditable<T, V> extends TableCell<T, V> {
             liberarEdicionAtorada();
             return;
         }
-        String inicial = col.tabla.tomarTextoInicial();
+        CeldaEditable<T, ?> otra = col.tabla.celdaEnEdicion;
+        boolean oculta = !visibleEnPantalla();
+        boolean repetida = otra != null && otra != this && otra.isEditing() && otra.getIndex() == getIndex()
+                && otra.getTableColumn() == getTableColumn();
+        fantasma = oculta || repetida;
+        valorAlAbrir = getItem();
+        filaAlAbrir = fila();
+        String inicial = fantasma ? null : col.tabla.tomarTextoInicial();
         descartar = false;
         editor = crearEditor(inicial);
         editor.getStyleClass().add("editor-celda");
         editor.addEventFilter(KeyEvent.KEY_PRESSED, this::teclaEnEditor);
         editor.focusedProperty().addListener((o, antes, ahora) -> {
-            if (!ahora && isEditing() && !confirmando) {
+            if (!ahora && isEditing() && !confirmando && !fantasma) {
                 alPerderFoco();
             }
         });
         setText(null);
         setGraphic(editor);
         setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        col.tabla.celdaEnEdicion = this;
+        if (!fantasma) {
+            col.tabla.celdaEnEdicion = this;
+        }
         if (fecha != null) {
             // El DatePicker crea su apariencia tarde y al hacerlo vuelve a escribir su texto (el cursor regresa al
             // principio). Se fuerza ahora y después se pone lo tecleado.
@@ -136,6 +154,9 @@ final class CeldaEditable<T, V> extends TableCell<T, V> {
                 fechaInicial = null;
             }
         }
+        if (fantasma) {
+            return;
+        }
         editor.requestFocus();
         TextField texto = campo != null ? campo : fecha != null ? fecha.getEditor() : null;
         if (texto != null) {
@@ -147,6 +168,19 @@ final class CeldaEditable<T, V> extends TableCell<T, V> {
                 }
             });
         }
+    }
+
+    /** La celda se ve: está en una escena y ni ella ni sus contenedores están ocultos. */
+    private boolean visibleEnPantalla() {
+        if (getScene() == null) {
+            return false;
+        }
+        for (javafx.scene.Node n = this; n != null; n = n.getParent()) {
+            if (!n.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** JavaFX pidió editar (p. ej. un clic en la celda ya seleccionada) pero no corresponde: no dejarla «editando». */
@@ -169,13 +203,17 @@ final class CeldaEditable<T, V> extends TableCell<T, V> {
 
     @Override
     public void cancelEdit() {
-        if (isEditing() && !descartar && !confirmando) {
+        if (isEditing() && !descartar && !confirmando && !fantasma) {
             // Clic en otra celda: JavaFX cancelaría y se perdería lo capturado. Se guarda si es válido.
             guardarSiValido();
         }
+        boolean teniaFoco = editor != null && editor.isFocused() && !fantasma;
         descartar = false;
         terminar();
         super.cancelEdit();
+        if (teniaFoco) {
+            col.tabla.requestFocus();   // que el foco no salte a otro control (p. ej. el selector de escenario)
+        }
         setText(col.mostrar.apply(getItem()));
         setGraphic(null);
     }
@@ -198,6 +236,7 @@ final class CeldaEditable<T, V> extends TableCell<T, V> {
         setContentDisplay(ContentDisplay.LEFT);
         if (col.tabla.celdaEnEdicion == this) {
             col.tabla.celdaEnEdicion = null;
+            col.tabla.edicionTerminada();
         }
     }
 
@@ -405,8 +444,13 @@ final class CeldaEditable<T, V> extends TableCell<T, V> {
     private void guardarSiValido() {
         try {
             V v = leerEditor();
-            if (col.motivo(fila(), v) == null) {
-                col.escribir(fila(), v);
+            if (java.util.Objects.equals(v, valorAlAbrir) || v instanceof Number x && valorAlAbrir instanceof Number y
+                    && Double.compare(x.doubleValue(), y.doubleValue()) == 0) {
+                return;   // no se cambió nada en esta celda: no reescribir (podría pisar lo guardado por otra vía)
+            }
+            T f = filaAlAbrir != null ? filaAlAbrir : fila();
+            if (col.motivo(f, v) == null) {
+                col.escribir(f, v);
             }
         } catch (IllegalArgumentException ex) {
             // inválido: se descarta

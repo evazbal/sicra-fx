@@ -215,3 +215,12 @@
     -fx-border-radius: 6;
     -fx-background-radius: 6;
 }
+
+/* Flujo de efectivo: tarjetas de resumen del saldo */
+.tarjeta-flujo .cifra { -fx-font-size: 1.35em; -fx-font-weight: bold; -fx-text-fill: -color-fg-default; }
+.tarjeta-flujo .cifra.revision-error { -fx-text-fill: -color-danger-fg; }
+
+/* Aviso de «trabajando»: barra y texto en el acento del tema */
+.indicador-trabajo .progress-bar > .bar { -fx-background-color: -color-accent-emphasis; }
+.indicador-trabajo .progress-bar > .track { -fx-background-color: -color-accent-muted; }
+.indicador-trabajo-texto { -fx-text-fill: -color-accent-fg; -fx-font-weight: bold; }

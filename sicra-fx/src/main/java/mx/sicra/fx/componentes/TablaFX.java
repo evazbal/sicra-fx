@@ -113,6 +113,20 @@ public class TablaFX<T> extends TableView<T> {
         return columnaNumero(titulo, valor, decimales);
     }
 
+    /**
+     * Decimal calculado que se actualiza solo: {@code valor} da una propiedad o enlace de la fila (p. ej. un ingreso
+     * que depende de lo capturado). Evita llamar a {@code refresh()} en cada cambio, que reconstruye todas las celdas.
+     */
+    public TableColumn<T, Number> columnaCalculada(String titulo,
+            Function<T, javafx.beans.value.ObservableValue<? extends Number>> valor, int decimales) {
+        TableColumn<T, Number> c = columnaNumero(titulo, x -> 0, decimales);
+        c.setCellValueFactory(f -> {
+            javafx.beans.value.ObservableValue<? extends Number> v = valor.apply(f.getValue());
+            return javafx.beans.binding.Bindings.createObjectBinding(v::getValue, v);
+        });
+        return c;
+    }
+
     private TableColumn<T, Number> columnaNumero(String titulo, Function<T, ? extends Number> valor, int decimales) {
         TableColumn<T, Number> c = new TableColumn<>(titulo);
         c.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(valor.apply(f.getValue())));
@@ -215,6 +229,29 @@ public class TablaFX<T> extends TableView<T> {
     private String textoInicial;
     /** Celda abierta en este momento (la pone y quita la propia celda). */
     CeldaEditable<T, ?> celdaEnEdicion;
+    /** Se pidió {@code refresh()} con una celda en edición: se hace al terminarla. */
+    private boolean refrescarAlTerminar;
+
+    /**
+     * {@code refresh()} reconstruye todas las celdas en el siguiente pulso; con una celda en edición la descartaría a
+     * media captura (se perdía lo tecleado y el foco saltaba a otro control). Mientras se edita, se pospone.
+     */
+    @Override
+    public void refresh() {
+        if (celdaEnEdicion != null || getEditingCell() != null) {
+            refrescarAlTerminar = true;
+            return;
+        }
+        refrescarAlTerminar = false;
+        super.refresh();
+    }
+
+    /** La celda terminó su edición: si quedó un {@code refresh()} pendiente, se hace ahora. */
+    void edicionTerminada() {
+        if (refrescarAlTerminar) {
+            javafx.application.Platform.runLater(this::refresh);
+        }
+    }
 
     /** Texto libre (hasta {@code maximo} caracteres; con {@code mayusculas} se convierte al teclear). */
     public ColumnaEditable<T, String> columnaEditableTexto(String titulo,
