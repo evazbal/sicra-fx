@@ -39,8 +39,7 @@ public class PreciosDAO implements PreciosRepositorio {
     @Override
     public List<InsumoConPrecio> insumos() throws SQLException {
         String sql = "SELECT i.idInsumos, i.Nombre, i.Fabricante, COALESCE(u.Clave, ''), COALESCE(i.es_mezcla, 0), "
-                + "(SELECT p.precio FROM precioinsumos p WHERE p.idInsumos = i.idInsumos "
-                + "  ORDER BY p.fecha DESC, p.idPrecioInsumos DESC LIMIT 1), "
+                + "(SELECT p.precio FROM precioinsumos p WHERE p.idPrecioInsumos = " + PrecioVigente.idDe("i.idInsumos") + "), "
                 + "(SELECT MAX(p.fecha) FROM precioinsumos p WHERE p.idInsumos = i.idInsumos), "
                 + "(SELECT COUNT(*) FROM (SELECT p.idInsumos FROM precioinsumos p GROUP BY p.idInsumos, p.fecha "
                 + "  HAVING COUNT(*) > 1) r WHERE r.idInsumos = i.idInsumos) "
@@ -62,7 +61,7 @@ public class PreciosDAO implements PreciosRepositorio {
 
     @Override
     public List<PrecioRegistrado> precios(int idInsumo) throws SQLException {
-        return consultar("p.idInsumos = ? ORDER BY p.fecha DESC, p.idPrecioInsumos DESC", idInsumo);
+        return consultar("p.idInsumos = ? ORDER BY " + PrecioVigente.orden("p"), idInsumo);
     }
 
     @Override

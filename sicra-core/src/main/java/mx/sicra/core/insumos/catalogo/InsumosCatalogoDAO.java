@@ -126,8 +126,8 @@ public class InsumosCatalogoDAO implements InsumosCatalogoRepositorio {
     }
 
     private static PrecioInsumo ultimoPrecio(Connection c, int id) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("SELECT precio, fecha FROM precioinsumos WHERE idInsumos = ? "
-                + "ORDER BY fecha DESC, idPrecioInsumos DESC LIMIT 1")) {
+        try (PreparedStatement ps = c.prepareStatement("SELECT p.precio, p.fecha FROM precioinsumos p WHERE p.idInsumos = ? "
+                + "ORDER BY " + mx.sicra.core.insumos.precios.PrecioVigente.orden("p") + " LIMIT 1")) {
             ps.setInt(1, id);
             try (ResultSet r = ps.executeQuery()) {
                 return r.next() ? new PrecioInsumo(r.getFloat(1), r.getDate(2) == null ? null : r.getDate(2).toLocalDate())

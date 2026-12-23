@@ -92,4 +92,33 @@ class ReglasLotesTest {
         assertThrows(IllegalArgumentException.class, () -> Georreferencia.leer("abc", "N", true));
         assertThrows(IllegalArgumentException.class, () -> Georreferencia.leer("95", "N", true));
     }
+
+    @Test
+    void cosechaProyectadaEnCascada() {
+        LocalDate cm = LocalDate.of(2027, 3, 1), im = LocalDate.of(2026, 10, 1), sb = LocalDate.of(2026, 1, 10),
+                il = LocalDate.of(2026, 11, 1), cl = LocalDate.of(2027, 6, 1);
+        var r = ReglasLotes.cosechaProyectada(cm, im, sb, 400, il, cl, 170);
+        assertEquals(cm, r.fecha());
+        assertEquals(ReglasLotes.OrigenCosecha.MELGA, r.origen());
+        r = ReglasLotes.cosechaProyectada(null, im, sb, 400, il, cl, 170);
+        assertEquals(im.plusDays(170), r.fecha());
+        assertEquals(ReglasLotes.OrigenCosecha.INDUCCION_MELGA, r.origen());
+        r = ReglasLotes.cosechaProyectada(null, null, sb, 400, il, cl, 170);
+        assertEquals(sb.plusDays(400), r.fecha());
+        assertEquals(ReglasLotes.OrigenCosecha.CICLO_LOTE, r.origen());
+        r = ReglasLotes.cosechaProyectada(null, null, null, 400, il, cl, 170);
+        assertEquals(il.plusDays(170), r.fecha(), "sin siembra el ciclo no aplica");
+        r = ReglasLotes.cosechaProyectada(null, null, sb, null, null, cl, 170);
+        assertEquals(cl, r.fecha());
+        assertEquals(ReglasLotes.OrigenCosecha.LOTE, r.origen());
+        r = ReglasLotes.cosechaProyectada(null, null, sb, null, null, null, 170);
+        assertNull(r.fecha());
+        assertNull(r.origen());
+        assertEquals(LocalDate.of(2027, 3, 20), ReglasLotes.cosechaDeInduccion(LocalDate.of(2026, 10, 1), 170));
+        assertNull(ReglasLotes.cosechaDeInduccion(null, 170));
+        assertEquals("COALESCE(m.FechaCosechaObjetivo, DATE_ADD(m.FechaInduccionObjetivo, INTERVAL 170 DAY), "
+                + "DATE_ADD(m.fechaSiembra, INTERVAL l.CicloObjetivoDias DAY), "
+                + "DATE_ADD(l.FechaInduccionObjetivo, INTERVAL 170 DAY), l.FechaCosechaObjetivo)",
+                ReglasLotes.sqlCosechaProyectada("m", "l", 170));
+    }
 }

@@ -296,4 +296,77 @@ public final class ReglasLotes {
     static boolean vacio(String s) {
         return s == null || s.isBlank();
     }
+
+    // =========================================================================== cosecha proyectada
+
+    /** De dónde sale la fecha de cosecha proyectada de una melga, en orden de prioridad. */
+    public enum OrigenCosecha {
+        MELGA("cosecha objetivo de la melga"),
+        INDUCCION_MELGA("inducción objetivo de la melga + DDTIF"),
+        CICLO_LOTE("siembra + ciclo objetivo del lote"),
+        INDUCCION_LOTE("inducción objetivo del lote + DDTIF"),
+        LOTE("cosecha objetivo del lote");
+
+        private final String texto;
+
+        OrigenCosecha(String texto) {
+            this.texto = texto;
+        }
+
+        public String texto() {
+            return texto;
+        }
+    }
+
+    /** Fecha de cosecha proyectada y su origen; {@code fecha} nula si la melga no tiene con qué proyectarla. */
+    public record CosechaProyectada(LocalDate fecha, OrigenCosecha origen) {
+    }
+
+    /**
+     * La regla ÚNICA de la fecha de cosecha proyectada de una melga (flujo de efectivo, seguimiento del protocolo,
+     * BioBalance…): la primera que exista de cosecha objetivo de la melga → inducción objetivo de la melga + DDTIF →
+     * siembra + ciclo objetivo del lote → inducción objetivo del lote + DDTIF → cosecha objetivo del lote.
+     * {@link #sqlCosechaProyectada} es la misma regla para las consultas.
+     */
+    public static CosechaProyectada cosechaProyectada(LocalDate cosechaMelga, LocalDate induccionMelga,
+            LocalDate siembra, Integer cicloLoteDias, LocalDate induccionLote, LocalDate cosechaLote, int ddtif) {
+        if (cosechaMelga != null) {
+            return new CosechaProyectada(cosechaMelga, OrigenCosecha.MELGA);
+        }
+        if (induccionMelga != null) {
+            return new CosechaProyectada(induccionMelga.plusDays(ddtif), OrigenCosecha.INDUCCION_MELGA);
+        }
+        if (siembra != null && cicloLoteDias != null) {
+            return new CosechaProyectada(siembra.plusDays(cicloLoteDias), OrigenCosecha.CICLO_LOTE);
+        }
+        if (induccionLote != null) {
+            return new CosechaProyectada(induccionLote.plusDays(ddtif), OrigenCosecha.INDUCCION_LOTE);
+        }
+        if (cosechaLote != null) {
+            return new CosechaProyectada(cosechaLote, OrigenCosecha.LOTE);
+        }
+        return new CosechaProyectada(null, null);
+    }
+
+    /**
+     * {@link #cosechaProyectada} como expresión SQL, con los alias de {@code melgas} y {@code lotes} dados (columnas
+     * FechaCosechaObjetivo, FechaInduccionObjetivo, fechaSiembra y CicloObjetivoDias).
+     */
+    public static String sqlCosechaProyectada(String m, String l, int ddtif) {
+        return "COALESCE(" + m + ".FechaCosechaObjetivo, "
+                + "DATE_ADD(" + m + ".FechaInduccionObjetivo, INTERVAL " + ddtif + " DAY), "
+                + "DATE_ADD(" + m + ".fechaSiembra, INTERVAL " + l + ".CicloObjetivoDias DAY), "
+                + "DATE_ADD(" + l + ".FechaInduccionObjetivo, INTERVAL " + ddtif + " DAY), "
+                + l + ".FechaCosechaObjetivo)";
+    }
+
+    /** Cosecha de una siembra que solo tiene inducción (siembra planificada): inducción + DDTIF, o nula. */
+    public static LocalDate cosechaDeInduccion(LocalDate induccion, int ddtif) {
+        return induccion == null ? null : induccion.plusDays(ddtif);
+    }
+
+    /** {@link #cosechaDeInduccion} como expresión SQL sobre la columna dada. */
+    public static String sqlCosechaDeInduccion(String columnaInduccion, int ddtif) {
+        return "DATE_ADD(" + columnaInduccion + ", INTERVAL " + ddtif + " DAY)";
+    }
 }

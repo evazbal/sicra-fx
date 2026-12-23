@@ -46,8 +46,8 @@ public class InsumosSeleccionDAO implements InsumosSeleccionRepositorio {
                 + "COALESCE(i.Fabricante, ''), " + existencia + ", COALESCE(u.Abreviatura, ''), "
                 + "x.idPrecioInsumos, x.precio FROM insumos i "
                 + "LEFT JOIN cat_unidad_insumo u ON u.idUnidadInsumo = i.idUnidadMedida "
-                + "LEFT JOIN precioinsumos x ON x.idPrecioInsumos = (SELECT y.idPrecioInsumos FROM precioinsumos y "
-                + "  WHERE y.idInsumos = i.idInsumos ORDER BY y.fecha DESC, y.idPrecioInsumos DESC LIMIT 1) "
+                + "LEFT JOIN precioinsumos x ON x.idPrecioInsumos = "
+                + mx.sicra.core.insumos.precios.PrecioVigente.idDe("i.idInsumos") + " "
                 + "WHERE i.Status = 1 ");
         if (!q.categorias().isEmpty()) {
             sql.append("AND i.Categoria IN (").append("?,".repeat(q.categorias().size() - 1)).append("?) ");
