@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import mx.sicra.fx.eventos.CapturaCampoFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="800.0" prefWidth="1340.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.eventos.AplicacionMultipleControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <VBox spacing="10.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+               <children>
+                  <FontIcon iconLiteral="mdi2s-sprinkler-variant" iconSize="26" styleClass="icono-titulo" />
+                  <VBox>
+                     <children>
+                        <Label styleClass="title-3" text="Aplicación Múltiple" />
+                        <Label styleClass="text-muted" text="La misma actividad en varias melgas con una boleta: lo capturado es el TOTAL y se reparte por plantas." />
+                     </children>
+                  </VBox>
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label fx:id="lblLote" styleClass="title-4" minWidth="0.0" />
+               </children>
+            </HBox>
+            <GridPane hgap="8.0" vgap="8.0">
+               <columnConstraints>
+                  <ColumnConstraints minWidth="-Infinity" />
+                  <ColumnConstraints hgrow="ALWAYS" minWidth="150.0" />
+                  <ColumnConstraints minWidth="-Infinity" />
+                  <ColumnConstraints minWidth="-Infinity" />
+                  <ColumnConstraints minWidth="135.0" prefWidth="140.0" />
+                  <ColumnConstraints minWidth="-Infinity" />
+                  <ColumnConstraints minWidth="90.0" prefWidth="100.0" />
+               </columnConstraints>
+               <children>
+                  <Label styleClass="etiqueta-campo" text="Actividad *" GridPane.rowIndex="0" />
+                  <TextField fx:id="txtActividad" editable="false" focusTraversable="false" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                  <Button fx:id="btnActividad" minWidth="-Infinity" onAction="#elegirActividad" text="Elegir…" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                  <Label styleClass="etiqueta-campo" text="Fecha *" GridPane.columnIndex="3" GridPane.rowIndex="0" />
+                  <DatePicker fx:id="dpFecha" maxWidth="Infinity" GridPane.columnIndex="4" GridPane.rowIndex="0" />
+                  <Label styleClass="etiqueta-campo" text="Boleta *" GridPane.columnIndex="5" GridPane.rowIndex="0" />
+                  <TextField fx:id="txtBoleta" GridPane.columnIndex="6" GridPane.rowIndex="0" />
+                  <Label styleClass="etiqueta-campo" text="Observaciones" GridPane.rowIndex="1" />
+                  <TextField fx:id="txtObs" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="1" />
+                  <Label styleClass="etiqueta-campo" text="Evento" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+                  <ComboBox fx:id="cmbEvento" maxWidth="Infinity" GridPane.columnIndex="4" GridPane.columnSpan="3" GridPane.rowIndex="1" />
+               </children>
+            </GridPane>
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </VBox>
+   </top>
+   <center>
+      <SplitPane dividerPositions="0.42" styleClass="division-lista">
+         <items>
+            <VBox spacing="6.0" minWidth="380.0">
+               <padding><Insets right="8.0" /></padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Melgas" minWidth="-Infinity" />
+                        <Label fx:id="lblMelgas" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnTodas" minWidth="-Infinity" onAction="#marcarTodas" text="Todas">
+                           <tooltip><Tooltip text="Marca todas las melgas reales al 100 % (sin la DISTRIBUIBLE)" /></tooltip>
+                        </Button>
+                        <Button fx:id="btnNinguna" minWidth="-Infinity" onAction="#marcarNinguna" text="Ninguna" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tablaMelgas" VBox.vgrow="ALWAYS" />
+                  <Label fx:id="lblAyuda" styleClass="text-muted" wrapText="true" text="\% = parte de la melga que se trabajó. La parte de cada melga = sus plantas × % entre el total. La DISTRIBUIBLE va sola: ya se reparte a todo el lote." />
+               </children>
+            </VBox>
+            <VBox spacing="6.0" minWidth="600.0">
+               <padding><Insets left="14.0" /></padding>
+               <children>
+                  <CapturaCampoFX fx:id="captura" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
+         </items>
+      </SplitPane>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+         <children>
+            <Label fx:id="lblResumen" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" wrapText="true" />
+            <Button fx:id="btnCerrar" minWidth="-Infinity" onAction="#cerrar" styleClass="button-outlined" text="Cerrar" />
+            <Button fx:id="btnProcesar" defaultButton="true" minWidth="-Infinity" onAction="#procesar" styleClass="accent" text="Procesar" />
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>

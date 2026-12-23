@@ -3,9 +3,9 @@ package mx.sicra.fx.eventos;
 import java.awt.Window;
 
 /**
- * Lo que Pineapple aporta a la pantalla de Eventos: auditoría y lo que sigue en Swing (reportes Jasper/gráficas,
- * Aplicación Múltiple, Orden Técnica y «Ver aplicación»). Los callbacks del {@link Anfitrion} se llaman en el hilo de
- * Swing.
+ * Lo que Pineapple aporta a la pantalla de Eventos y a las que abre (Aplicación Múltiple y Orden técnica, JavaFX):
+ * auditoría y los reportes Jasper/gráficas y «Ver aplicación», que siguen en Swing. Los callbacks del {@link Anfitrion}
+ * se llaman en el hilo de Swing.
  *
  * @param auditar  tras guardar, mover o borrar (tabla, operación INSERT/UPDATE/DELETE, id), en un hilo de trabajo
  * @param alCerrar al cerrarse la ventana, en el hilo de Swing (p. ej. recargar el Dashboard); puede ser {@code null}
@@ -28,11 +28,11 @@ public record OpcionesEventos(int idEmpresa, String razonSocial, int idUsuario, 
 
         void verAplicacion(Window duenio, int idAplicacion, String programa, String ciclo);
 
-        void aplicacionMultiple(Window duenio, int idLote, int idPrograma, String programa, String ciclo,
-                Runnable alCerrar);
+        /** Boleta electrónica de la Aplicación Múltiple recién procesada (resumen por melga). */
+        void boletaMultiple(Window duenio, int boleta);
 
-        void ordenTecnica(Window duenio, int idLote, String nombreLote, int idPrograma, String programa,
-                String ciclo);
+        /** Imprime (o reimprime) una orden técnica del lote. */
+        void imprimirOrden(Window duenio, mx.sicra.core.ordentecnica.OrdenTecnica orden, String nombreLote);
     }
 
     /** Sin nada del anfitrión (pruebas). */

@@ -153,6 +153,22 @@ class EventosServicioTest {
             capturas.put(id, cap);
             return new int[]{id, b};
         }
+        @Override public Altas crearVarias(List<Integer> idMelgas, CabeceraActividad c, List<CapturaActividad> caps,
+                boolean sugerida) {
+            int b = c.boleta();
+            if (sugerida && actividades.values().stream().anyMatch(a -> a.boleta() == c.boleta())) {
+                b = siguienteBoleta();
+            }
+            List<Integer> ids = new ArrayList<>();
+            for (int i = 0; i < idMelgas.size(); i++) {
+                int id = sig++;
+                actividades.put(id, new ActividadMelga(id, idMelgas.get(i), c.fecha(), c.idActividad(), "CHAPEO", b,
+                        c.observaciones(), c.status()));
+                capturas.put(id, caps.get(i));
+                ids.add(id);
+            }
+            return new Altas(ids, b);
+        }
         @Override public void actualizar(int id, CabeceraActividad c, CapturaActividad cap) {
             capturas.put(id, cap);
         }

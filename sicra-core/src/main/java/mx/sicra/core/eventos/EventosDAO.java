@@ -186,33 +186,49 @@ public class EventosDAO implements EventosRepositorio {
     @Override
     public int[] crear(int idMelga, CabeceraActividad cab, CapturaActividad captura, boolean boletaSugerida)
             throws SQLException {
-        int[] r = new int[2];
+        Altas a = crearVarias(List.of(idMelga), cab, List.of(captura), boletaSugerida);
+        return new int[]{a.ids().get(0), a.boleta()};
+    }
+
+    @Override
+    public Altas crearVarias(List<Integer> idMelgas, CabeceraActividad cab, List<CapturaActividad> capturas,
+            boolean boletaSugerida) throws SQLException {
+        if (idMelgas.size() != capturas.size() || idMelgas.isEmpty()) {
+            throw new IllegalArgumentException("Una captura por melga");
+        }
+        List<Integer> ids = new ArrayList<>();
+        int[] usada = new int[1];
         enTransaccion(c -> {
+            ids.clear();
             int boleta = cab.boleta();
             if (boletaSugerida && boletaUsada(c, boleta)) {
                 boleta = siguienteBoleta(c);
             }
+            usada[0] = boleta;
             try (PreparedStatement ps = c.prepareStatement("INSERT INTO actividadmelgas (FechaActividad, idMelga, "
                     + "idActividades, Boleta, Observaciones, Status) VALUES (?,?,?,?,?,?)",
                     Statement.RETURN_GENERATED_KEYS)) {
-                ps.setDate(1, Date.valueOf(cab.fecha()));
-                ps.setInt(2, idMelga);
-                ps.setInt(3, cab.idActividad());
-                ps.setInt(4, boleta);
-                ps.setString(5, cab.observaciones());
-                ps.setInt(6, cab.status());
-                ps.executeUpdate();
-                try (ResultSet k = ps.getGeneratedKeys()) {
-                    if (!k.next()) {
-                        throw new SQLException("No se obtuvo el id de la actividad.");
+                for (int i = 0; i < idMelgas.size(); i++) {
+                    ps.setDate(1, Date.valueOf(cab.fecha()));
+                    ps.setInt(2, idMelgas.get(i));
+                    ps.setInt(3, cab.idActividad());
+                    ps.setInt(4, boleta);
+                    ps.setString(5, cab.observaciones());
+                    ps.setInt(6, cab.status());
+                    ps.executeUpdate();
+                    int id;
+                    try (ResultSet k = ps.getGeneratedKeys()) {
+                        if (!k.next()) {
+                            throw new SQLException("No se obtuvo el id de la actividad.");
+                        }
+                        id = k.getInt(1);
                     }
-                    r[0] = k.getInt(1);
+                    ids.add(id);
+                    escribir(c, id, CapturaActividad.VACIA, capturas.get(i));
                 }
             }
-            r[1] = boleta;
-            escribir(c, r[0], CapturaActividad.VACIA, captura);
         });
-        return r;
+        return new Altas(ids, usada[0]);
     }
 
     @Override

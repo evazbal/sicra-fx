@@ -233,7 +233,7 @@ public class EventosControlador {
                 : "Empresa: " + op.razonSocial());
         captura.configurar(op.idEmpresa(), op.idUsuario(), this::verAplicacion);
         boolean anfitrion = op.anfitrion() != null;
-        for (var n : List.of(cmbReporte, btnReporte, btnMultiple, btnOrden)) {
+        for (var n : List.of(cmbReporte, btnReporte)) {
             n.setVisible(anfitrion);
             n.setManaged(anfitrion);
         }
@@ -779,29 +779,27 @@ public class EventosControlador {
     @FXML
     private void aplicacionMultiple() {
         LoteCampo l = cmbLote.getValue();
-        if (opciones.anfitrion() == null || l == null) {
+        if (l == null) {
             return;
         }
         siSinCambios(() -> {
             int abierta = actual.get() == null ? 0 : actual.get().id();
-            enSwing(w -> opciones.anfitrion().aplicacionMultiple(w, l.id(), l.idPrograma(), l.programa(),
-                    l.cicloPrograma(), () -> Platform.runLater(() -> {
-                        if (!sucio()) {
-                            terminarEdicion();
-                            cargarActividades(abierta);
-                        }
-                    })));
+            enSwing(w -> AplicacionMultipleFX.abrir(w, TemaFX.tema(), opciones, l, () -> {
+                if (!sucio()) {
+                    terminarEdicion();
+                    cargarActividades(abierta);
+                }
+            }));
         }, null);
     }
 
     @FXML
     private void ordenTecnica() {
         LoteCampo l = cmbLote.getValue();
-        if (opciones.anfitrion() == null || l == null) {
+        if (l == null) {
             return;
         }
-        enSwing(w -> opciones.anfitrion().ordenTecnica(w, l.id(), l.nombre(), l.idPrograma(), l.programa(),
-                l.cicloPrograma()));
+        enSwing(w -> OrdenTecnicaFX.abrir(w, TemaFX.tema(), opciones, l));
     }
 
     private void enSwing(Consumer<java.awt.Window> accion) {

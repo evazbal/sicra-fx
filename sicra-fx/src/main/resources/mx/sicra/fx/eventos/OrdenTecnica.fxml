@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="760.0" prefWidth="1280.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.eventos.OrdenTecnicaControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2c-clipboard-text-outline" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Orden técnica" />
+                  <Label styleClass="text-muted" text="Instrucción a campo para hacer una aplicación del programa en ciertas melgas del lote." />
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblLote" styleClass="title-4" minWidth="0.0" />
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <SplitPane dividerPositions="0.4" styleClass="division-lista">
+         <items>
+            <VBox spacing="6.0" minWidth="320.0">
+               <padding><Insets right="8.0" /></padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Órdenes del lote" minWidth="-Infinity" />
+                        <Label fx:id="lblConteo" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tablaOrdenes" VBox.vgrow="ALWAYS" />
+                  <HBox alignment="CENTER_LEFT" spacing="6.0">
+                     <children>
+                        <Button fx:id="btnReimprimir" minWidth="-Infinity" onAction="#reimprimir" text="Reimprimir">
+                           <tooltip><Tooltip text="Vuelve a imprimir la orden elegida (también con doble clic)" /></tooltip>
+                        </Button>
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+            <VBox spacing="8.0" minWidth="560.0">
+               <padding><Insets left="14.0" /></padding>
+               <children>
+                  <Label styleClass="title-4" text="Nueva orden" />
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Aplicación del programa *" minWidth="-Infinity" />
+                        <TextField fx:id="txtBuscar" promptText="Buscar aplicación" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnVer" minWidth="-Infinity" onAction="#verAplicacion" text="Ver aplicación" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tablaAplicaciones" prefHeight="240.0" VBox.vgrow="ALWAYS" />
+                  <GridPane hgap="8.0" vgap="8.0">
+                     <columnConstraints>
+                        <ColumnConstraints minWidth="-Infinity" />
+                        <ColumnConstraints minWidth="135.0" prefWidth="140.0" />
+                        <ColumnConstraints minWidth="-Infinity" />
+                        <ColumnConstraints minWidth="80.0" prefWidth="90.0" />
+                        <ColumnConstraints minWidth="-Infinity" />
+                        <ColumnConstraints hgrow="ALWAYS" minWidth="150.0" />
+                     </columnConstraints>
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Fecha *" />
+                        <DatePicker fx:id="dpFecha" maxWidth="Infinity" GridPane.columnIndex="1" />
+                        <Label styleClass="etiqueta-campo" text="Tanques *" GridPane.columnIndex="2" />
+                        <TextField fx:id="txtTanques" GridPane.columnIndex="3" />
+                        <Label styleClass="etiqueta-campo" text="Observaciones" GridPane.columnIndex="4" />
+                        <TextField fx:id="txtObs" GridPane.columnIndex="5" />
+                     </children>
+                  </GridPane>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Melgas *" minWidth="-Infinity" />
+                        <Label fx:id="lblMelgas" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnTodas" minWidth="-Infinity" onAction="#marcarTodas" text="Todas" />
+                        <Button fx:id="btnNinguna" minWidth="-Infinity" onAction="#marcarNinguna" text="Ninguna" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tablaMelgas" prefHeight="220.0" VBox.vgrow="ALWAYS" />
+               </children>
+            </VBox>
+         </items>
+      </SplitPane>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+         <children>
+            <Label fx:id="lblResumen" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" wrapText="true" />
+            <Button fx:id="btnCerrar" minWidth="-Infinity" onAction="#cerrar" styleClass="button-outlined" text="Cerrar" />
+            <Button fx:id="btnGenerar" defaultButton="true" minWidth="-Infinity" onAction="#generar" styleClass="accent" text="Generar orden" />
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>

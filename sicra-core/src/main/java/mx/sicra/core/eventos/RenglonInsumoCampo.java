@@ -6,8 +6,8 @@ package mx.sicra.core.eventos;
  * @param id        idInsumosActividad (0 = nuevo)
  * @param idPrecio  precio con que se costea (precioinsumos)
  * @param cantidad  cantidad (a mano) o dosis (de aplicación)
- * @param fraccion  UnidadesAplicadas: 1 a mano; unidades de la aplicación; fracción de superficie si lo repartió
- *                  Aplicación Múltiple
+ * @param fraccion  UnidadesAplicadas: 1 a mano; unidades de la aplicación; fracción de la melga si lo repartió
+ *                  Aplicación Múltiple (por plantas; antes de dic-2026, por superficie)
  */
 public record RenglonInsumoCampo(int id, int idInsumo, String nombre, String unidad, int idPrecio, double precio,
         double cantidad, double fraccion, int idAplicacion) {
@@ -30,7 +30,7 @@ public record RenglonInsumoCampo(int id, int idInsumo, String nombre, String uni
         return idAplicacion != 0;
     }
 
-    /** Lo repartió Aplicación Múltiple por superficie: su cantidad no se cambia aquí. */
+    /** Lo repartió Aplicación Múltiple entre varias melgas: su cantidad no se cambia aquí. */
     public boolean deAplicacionMultiple() {
         return idAplicacion == 0 && fraccion != 1.0;
     }

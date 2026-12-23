@@ -30,6 +30,20 @@ public interface EventosRepositorio {
     int[] crear(int idMelga, CabeceraActividad cabecera, CapturaActividad captura, boolean boletaSugerida)
             throws SQLException;
 
+    /**
+     * Alta de la MISMA actividad en varias melgas (Aplicación Múltiple), cada una con su captura, todo en UNA
+     * transacción y con la misma boleta (si {@code boletaSugerida} ya la tomó otro, la siguiente).
+     */
+    Altas crearVarias(List<Integer> idMelgas, CabeceraActividad cabecera, List<CapturaActividad> capturas,
+            boolean boletaSugerida) throws SQLException;
+
+    /** Ids creados (en el orden de las melgas) y la boleta usada. */
+    record Altas(List<Integer> ids, int boleta) {
+        public Altas {
+            ids = List.copyOf(ids);
+        }
+    }
+
     /** Cambia cabecera y renglones (altas, cambios y bajas por id) en una transacción. */
     void actualizar(int id, CabeceraActividad cabecera, CapturaActividad captura) throws SQLException;
 

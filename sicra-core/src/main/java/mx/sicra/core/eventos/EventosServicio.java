@@ -114,7 +114,7 @@ public class EventosServicio {
             if (i.deAplicacionMultiple()) {
                 Double antes = cantidadAntes.get(i.id());
                 if (i.id() <= 0 || antes == null || antes != i.cantidad()) {
-                    throw new ErrorNegocio("«" + i.nombre() + "» se repartió desde Aplicación Múltiple por superficie: "
+                    throw new ErrorNegocio("«" + i.nombre() + "» se repartió desde Aplicación Múltiple entre varias melgas: "
                             + "su cantidad se cambia ahí.");
                 }
             } else if (!(i.cantidad() > 0)) {

@@ -21,6 +21,7 @@ class EventosDAOTest {
 
     Connection real;
     EventosDAO dao;
+    mx.sicra.core.datos.ProveedorConexion prov;
 
     @BeforeEach
     void abrir() throws Exception {
@@ -35,7 +36,8 @@ class EventosDAOTest {
                     case "getAutoCommit" -> false;
                     default -> m.invoke(real, args);
                 });
-        dao = new EventosDAO(() -> enTransaccion);
+        prov = () -> enTransaccion;
+        dao = new EventosDAO(prov);
     }
 
     @AfterEach
@@ -154,5 +156,75 @@ class EventosDAOTest {
         assertTrue(dao.actividad(r[0]).isEmpty());
         assertEquals(0, uno("SELECT COUNT(*) FROM manoobraactividad WHERE idActividadMelga = " + r[0]), 0);
         assertEquals(2, dao.eliminarPorBoleta(siguiente + 1) + 1);
+    }
+
+    /** Aplicación Múltiple: una actividad por melga con la misma boleta; lo guardado suma lo capturado. */
+    @Test
+    void aplicacionMultipleSumaLoCapturado() throws Exception {
+        int idLote, idActividad, idEmp, idSal, idPre, idIns, idPreIns, idApl;
+        try (ResultSet rs = real.createStatement().executeQuery("SELECT m.idLote FROM melgas m WHERE m.Status = 1 "
+                + "AND COALESCE(m.Implicita, 0) = 0 AND COALESCE(m.distribuible, 0) = 0 AND m.NoPlantas > 0 "
+                + "GROUP BY m.idLote HAVING COUNT(*) >= 3 ORDER BY m.idLote DESC LIMIT 1")) {
+            assumeTrue(rs.next());
+            idLote = rs.getInt(1);
+        }
+        try (ResultSet rs = real.createStatement().executeQuery("SELECT idActividades FROM actividadmelgas "
+                + "ORDER BY idActividadMelga DESC LIMIT 1")) {
+            assumeTrue(rs.next());
+            idActividad = rs.getInt(1);
+        }
+        try (ResultSet rs = real.createStatement().executeQuery("SELECT idEmpleado, idInsumos, idPrecioInsumos "
+                + "FROM manoobraactividad ORDER BY idManoObraActividad DESC LIMIT 1")) {
+            assumeTrue(rs.next());
+            idEmp = rs.getInt(1);
+            idSal = rs.getInt(2);
+            idPre = rs.getInt(3);
+        }
+        try (ResultSet rs = real.createStatement().executeQuery("SELECT idInsumos, idPrecio FROM insumosactividad "
+                + "WHERE IdAplicacion = 0 AND UnidadesAplicadas = 1 ORDER BY idInsumosActividad DESC LIMIT 1")) {
+            assumeTrue(rs.next());
+            idIns = rs.getInt(1);
+            idPreIns = rs.getInt(2);
+        }
+        try (ResultSet rs = real.createStatement().executeQuery("SELECT idAplicaciones FROM aplicacionesactividades "
+                + "ORDER BY idAplicacionesActividades DESC LIMIT 1")) {
+            assumeTrue(rs.next());
+            idApl = rs.getInt(1);
+        }
+        var servicio = new AplicacionMultipleServicio(dao, new mx.sicra.core.melgas.MelgasSeleccionDAO(prov));
+        var reales = servicio.melgas(idLote).stream().filter(m -> !m.distribuible() && m.plantas() > 0).limit(3)
+                .toList();
+        assumeTrue(reales.size() == 3);
+        RenglonAplicacion apl;
+        try {
+            apl = servicio.aplicacion(idApl, "", 100, 6);
+        } catch (mx.sicra.core.servicio.ErrorNegocio e) {
+            org.junit.jupiter.api.Assumptions.abort("la aplicación tiene insumos sin precio");
+            return;
+        }
+        double tarifa = uno("SELECT precio FROM precioinsumos WHERE idPrecioInsumos = " + idPre);
+        double precioIns = uno("SELECT precio FROM precioinsumos WHERE idPrecioInsumos = " + idPreIns);
+        CapturaActividad total = new CapturaActividad(
+                List.of(new RenglonPersona(0, idEmp, "P", idSal, "S", idPre, tarifa, 3, false)),
+                List.of(new RenglonInsumoCampo(0, idIns, "I", "", idPreIns, precioIns, 40, 1, 0)), List.of(apl));
+        int boleta = dao.siguienteBoleta();
+        var p = servicio.procesar(idLote, new CabeceraActividad(LocalDate.now(), idActividad, boleta, "AM.:> prueba",
+                1), List.of(DestinoMultiple.completa(reales.get(0).id()), new DestinoMultiple(reales.get(1).id(), 50),
+                DestinoMultiple.completa(reales.get(2).id())), total, LocalDate.now(), true);
+        assertEquals(3, p.ids().size());
+        String ids = p.ids().stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+        assertEquals(3, uno("SELECT COUNT(*) FROM actividadmelgas WHERE Boleta = " + p.boleta()), 0);
+        assertEquals(total.totalManoObra(), uno("SELECT SUM(Importe) FROM v_mano_obra_actividad "
+                + "WHERE idActividadMelga IN (" + ids + ")"), 0.01);
+        assertEquals(3.0, uno("SELECT SUM(UnidadesRealizadas) FROM manoobraactividad WHERE idActividadMelga IN ("
+                + ids + ")"), 1e-6);
+        assertEquals(40.0, uno("SELECT SUM(Cantidad * UnidadesAplicadas) FROM insumosactividad WHERE IdAplicacion = 0 "
+                + "AND idActividadMelga IN (" + ids + ")"), 1e-6);
+        assertEquals(6.0, uno("SELECT SUM(UnidadesAplicadas) FROM aplicacionesactividades WHERE idActividadMelga IN ("
+                + ids + ")"), 1e-6);
+        double insumosApl = apl.insumos().stream().mapToDouble(RenglonInsumoCampo::importe).sum();
+        assertEquals(total.totalInsumos() + insumosApl, uno("SELECT SUM(p.precio * ia.Cantidad * ia.UnidadesAplicadas) "
+                + "FROM insumosactividad ia JOIN precioinsumos p ON p.idPrecioInsumos = ia.idPrecio "
+                + "WHERE ia.idActividadMelga IN (" + ids + ")"), 0.01);
     }
 }

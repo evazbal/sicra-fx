@@ -142,6 +142,8 @@ public class CapturaCampoFX extends VBox {
     private int idEmpresa;
     private int idUsuario;
     private IntConsumer verAplicacion;
+    /** Aplicación Múltiple: se captura lo TOTAL de la boleta, que el núcleo reparte entre las melgas. */
+    private boolean multiple;
 
     public CapturaCampoFX() {
         setSpacing(6);
@@ -180,6 +182,22 @@ public class CapturaCampoFX extends VBox {
         this.idEmpresa = idEmpresa;
         this.idUsuario = idUsuario;
         this.verAplicacion = verAplicacion;
+    }
+
+    /**
+     * Modo Aplicación Múltiple: las unidades y cantidades son las TOTALES de todas las melgas (el núcleo las reparte
+     * por plantas); cambian los textos de ayuda.
+     */
+    public void setMultiple(boolean multiple) {
+        this.multiple = multiple;
+        tablaInsumos.setMensajeVacio(multiple ? "Sin insumos a repartir: use «Agregar…»" : "Sin insumos capturados a mano");
+        tablaMO.setMensajeVacio(multiple ? "Sin mano de obra: use «Agregar…» (unidades TOTALES de la boleta)"
+                : "Sin mano de obra: use «Agregar…»");
+        tablaInsumos.getColumns().stream().filter(c -> "Origen".equals(c.getText()))
+                .forEach(c -> c.setVisible(!multiple));
+        // en la AM «por tarea» siempre es 1 (lo pone el núcleo al repartir): no se captura
+        tablaMO.getColumns().stream().filter(c -> "Por tarea".equals(c.getText()))
+                .forEach(c -> c.setVisible(!multiple));
     }
 
     public ObjectProperty<Programa> programaProperty() {
@@ -376,7 +394,7 @@ public class CapturaCampoFX extends VBox {
                     + "segundo turno use otro salario; si fue más trabajo, aumente sus unidades.");
         } else if (nuevos > 0) {
             DialogosFX.notificar(this, (nuevos == 1 ? "1 persona agregada" : nuevos + " personas agregadas")
-                    + " con 1 unidad: revise sus unidades");
+                    + " con 1 unidad: revise sus unidades" + (multiple ? " TOTALES" : ""));
         }
     }
 
@@ -406,7 +424,7 @@ public class CapturaCampoFX extends VBox {
         Set<Integer> ya = new HashSet<>();
         tablaInsumos.getDatos().forEach(f -> ya.add(f.base.idInsumo()));
         var op = new OpcionesSelectorInsumos(List.of(), idEmpresa, 0, true, false, false, true, true, ya,
-                "EventosUI", idUsuario);
+                multiple ? "AplicacionMultiple" : "EventosUI", idUsuario);
         enSwing(w -> {
             var r = SelectorInsumosFX.seleccionar(w, TemaFX.tema(), "Agregar insumos", op);
             Platform.runLater(() -> r.ifPresent(this::anadirInsumos));
@@ -423,7 +441,8 @@ public class CapturaCampoFX extends VBox {
         }
         revisar();
         if (!elegidos.isEmpty()) {
-            DialogosFX.notificar(this, "Escriba la cantidad de cada insumo");
+            DialogosFX.notificar(this, multiple ? "Escriba la cantidad TOTAL de cada insumo (se reparte por plantas)"
+                    : "Escriba la cantidad de cada insumo");
         }
     }
 
@@ -447,8 +466,9 @@ public class CapturaCampoFX extends VBox {
         TextField txt = new TextField();
         FormatosFX.aplicar(txt, FormatosFX.decimal(4, false));
         txt.setPromptText("p. ej. 1.5");
-        Label ayuda = new Label("Unidades de la aplicación hechas en esta melga (cada unidad lleva la dosis del "
-                + "programa; costo por unidad $" + DOS.format(a.costo()) + ").");
+        Label ayuda = new Label((multiple ? "Unidades TOTALES de la aplicación en todas las melgas marcadas (se "
+                + "reparten por plantas" : "Unidades de la aplicación hechas en esta melga (cada unidad lleva la dosis "
+                + "del programa") + "; costo por unidad $" + DOS.format(a.costo()) + ").");
         ayuda.setWrapText(true);
         ayuda.getStyleClass().add("text-muted");
         VBox campos = new VBox(8, new Label("(" + a.id() + ") " + a.descripcion()), new Label("Unidades aplicadas"),

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import mx.sicra.fx.componentes.TablaFX?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<BorderPane prefHeight="820.0" prefWidth="1366.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="mx.sicra.fx.programas.RequisicionesControlador">
+   <padding>
+      <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+   </padding>
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <FontIcon iconLiteral="mdi2c-cart-outline" iconSize="26" styleClass="icono-titulo" />
+            <VBox>
+               <children>
+                  <Label styleClass="title-3" text="Requisiciones de compra" />
+                  <Label styleClass="text-muted" text="Insumos a comprar para las aplicaciones elegidas, descontando la existencia del almacén." />
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblEmpresa" styleClass="text-muted" />
+         </children>
+         <BorderPane.margin>
+            <Insets bottom="10.0" />
+         </BorderPane.margin>
+      </HBox>
+   </top>
+   <center>
+      <SplitPane dividerPositions="0.28" styleClass="division-lista">
+         <items>
+            <VBox spacing="6.0" minWidth="300.0">
+               <padding><Insets right="8.0" /></padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="6.0">
+                     <children>
+                        <TextField fx:id="txtBuscarReq" promptText="Buscar requisición" HBox.hgrow="ALWAYS" />
+                        <Label fx:id="lblConteo" styleClass="text-muted" minWidth="-Infinity" />
+                     </children>
+                  </HBox>
+                  <TablaFX fx:id="tablaReq" VBox.vgrow="ALWAYS" />
+                  <HBox alignment="CENTER_LEFT" spacing="6.0">
+                     <children>
+                        <Button fx:id="btnNueva" minWidth="-Infinity" onAction="#nueva" text="Nueva" />
+                        <Button fx:id="btnBaja" minWidth="-Infinity" onAction="#darDeBaja" text="Dar de baja…">
+                           <tooltip><Tooltip text="La requisición deja de aparecer; su detalle se conserva" /></tooltip>
+                        </Button>
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+            <VBox spacing="8.0" minWidth="700.0">
+               <padding><Insets left="14.0" /></padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <Label fx:id="lblTitulo" styleClass="title-4" minWidth="0.0" />
+                        <Label fx:id="lblMensaje" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Label styleClass="etiqueta-campo" text="Descripción *" minWidth="-Infinity" />
+                        <TextField fx:id="txtDescripcion" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+                  <SplitPane fx:id="divisionDetalle" dividerPositions="0.52" orientation="VERTICAL" VBox.vgrow="ALWAYS">
+                     <items>
+                        <VBox spacing="6.0">
+                           <children>
+                              <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                 <children>
+                                    <Label styleClass="etiqueta-campo" text="Aplicaciones" minWidth="-Infinity" />
+                                    <Label fx:id="lblAplicaciones" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                                    <TextField fx:id="txtBuscar" prefWidth="220.0" promptText="Buscar aplicación o programa"><tooltip><Tooltip text="Doble clic en una aplicación: verla" /></tooltip></TextField>
+                                    <CheckBox fx:id="chkSoloMarcadas" minWidth="-Infinity" text="Solo marcadas" />
+                                    <Button fx:id="btnDesmarcar" minWidth="-Infinity" onAction="#desmarcar" text="Desmarcar todas" />
+                                 </children>
+                              </HBox>
+                              <TablaFX fx:id="tablaAplicaciones" VBox.vgrow="ALWAYS" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="6.0">
+                           <padding><Insets top="6.0" /></padding>
+                           <children>
+                              <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                 <children>
+                                    <Label styleClass="etiqueta-campo" text="Compra" minWidth="-Infinity" />
+                                    <Label fx:id="lblCompra" styleClass="text-muted" minWidth="0.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                                    <Label styleClass="etiqueta-campo" text="Almacén" minWidth="-Infinity" />
+                                    <ComboBox fx:id="cmbAlmacen" prefWidth="220.0" minWidth="140.0" />
+                                    <CheckBox fx:id="chkSinInventario" minWidth="-Infinity" text="Sin inventario">
+                                       <tooltip><Tooltip text="No descuenta la existencia: compra = lo requerido" /></tooltip>
+                                    </CheckBox>
+                                 </children>
+                              </HBox>
+                              <TablaFX fx:id="tablaCompra" VBox.vgrow="ALWAYS" />
+                              <HBox alignment="CENTER_RIGHT">
+                                 <children>
+                                    <Label fx:id="lblTotal" styleClass="title-4" />
+                                 </children>
+                              </HBox>
+                           </children>
+                        </VBox>
+                     </items>
+                  </SplitPane>
+               </children>
+            </VBox>
+         </items>
+      </SplitPane>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="8.0">
+         <BorderPane.margin>
+            <Insets top="10.0" />
+         </BorderPane.margin>
+         <children>
+            <MenuButton fx:id="btnImprimir" minWidth="-Infinity" text="Imprimir">
+               <items>
+                  <MenuItem onAction="#imprimirDetalle" text="Requisición detallada" />
+                  <MenuItem onAction="#imprimirResumen" text="Requisición resumida" />
+               </items>
+            </MenuButton>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnDescartar" minWidth="-Infinity" onAction="#descartar" styleClass="button-outlined" text="Descartar" />
+            <Button fx:id="btnGuardar" defaultButton="true" minWidth="-Infinity" onAction="#guardar" styleClass="accent" text="Guardar" />
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>
