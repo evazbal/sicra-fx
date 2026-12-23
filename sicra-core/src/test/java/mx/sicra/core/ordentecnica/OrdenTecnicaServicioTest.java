@@ -48,6 +48,12 @@ class OrdenTecnicaServicioTest {
                     o.observaciones(), o.melgas(), o.plantas()));
             return folio;
         }
+        @Override public List<OrdenDeEmpresa> ordenesDeLaEmpresa(int idEmpresa) {
+            return guardadas.stream().map(o -> new OrdenDeEmpresa(o, "LOTE")).toList();
+        }
+        @Override public boolean eliminar(int folio, int idEmpresa) {
+            return idEmpresa == 8 && guardadas.removeIf(o -> o.folio() == folio);
+        }
     }
 
     static MelgasSeleccionRepositorio melgas() {
@@ -79,6 +85,12 @@ class OrdenTecnicaServicioTest {
         assertEquals("A-2, A-10", o.melgas());
         assertEquals(800, o.plantas());
         assertEquals("LAVAR TANQUE", o.observaciones());
+        // baja: solo de la empresa y una sola vez
+        assertThrows(ErrorNegocio.class, () -> s.eliminar(100, 9));
+        s.eliminar(100, 8);
+        assertEquals(0, s.ordenesDeLaEmpresa(8).size());
+        assertThrows(ErrorNegocio.class, () -> s.eliminar(100, 8));
+        assertThrows(ErrorNegocio.class, () -> s.eliminar(0, 8));
     }
 
     /** Alta contra la base local en una transacción que se revierte; se lee igual que se guardó. */
@@ -116,6 +128,18 @@ class OrdenTecnicaServicioTest {
             assertEquals(ms.get(0).plantas(), o.plantas());
             assertEquals(3, o.tanques(), 1e-9);
             assertEquals(false, o.aplicacion().isEmpty());
+            int idEmp;
+            try (ResultSet r = real.createStatement().executeQuery("SELECT idEmpresa FROM aplicaciones WHERE "
+                    + "idAplicaciones = " + idApl)) {
+                r.next();
+                idEmp = r.getInt(1);
+            }
+            var deEmpresa = s.ordenesDeLaEmpresa(idEmp);
+            assertEquals(o.folio(), deEmpresa.get(0).orden().folio());
+            assertEquals(false, deEmpresa.get(0).lote().isEmpty());
+            assertThrows(ErrorNegocio.class, () -> s.eliminar(o.folio(), idEmp + 100000));   // de otra empresa no
+            s.eliminar(o.folio(), idEmp);
+            assertEquals(antes, s.ordenes(idLote).size());
         } finally {
             real.rollback();
             real.setAutoCommit(true);

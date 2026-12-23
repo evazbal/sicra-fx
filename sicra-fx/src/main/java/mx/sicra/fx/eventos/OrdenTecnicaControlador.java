@@ -57,6 +57,7 @@ public class OrdenTecnicaControlador {
     @FXML private Label lblConteo;
     @FXML private TablaFX<OrdenTecnica> tablaOrdenes;
     @FXML private Button btnReimprimir;
+    @FXML private Button btnEliminar;
     @FXML private TextField txtBuscar;
     @FXML private Button btnVer;
     @FXML private TablaFX<AplicacionElegible> tablaAplicaciones;
@@ -121,6 +122,7 @@ public class OrdenTecnicaControlador {
             n.disableProperty().bind(ocupado);
         }
         btnReimprimir.disableProperty().bind(tablaOrdenes.seleccionado().isNull().or(ocupado));
+        btnEliminar.disableProperty().bind(tablaOrdenes.seleccionado().isNull().or(ocupado));
         btnVer.disableProperty().bind(tablaAplicaciones.seleccionado().isNull());
         btnGenerar.disableProperty().bind(ocupado.or(tablaAplicaciones.seleccionado().isNull()));
         btnCerrar.disableProperty().bind(ocupado);
@@ -260,6 +262,37 @@ public class OrdenTecnicaControlador {
                 DialogosFX.fallo(tablaMelgas, "generar la orden técnica", error);
             }
         });
+    }
+
+    @FXML
+    private void eliminar() {
+        OrdenTecnica o = tablaOrdenes.seleccionado().get();
+        if (o == null) {
+            return;
+        }
+        DialogosFX.confirmar(tablaOrdenes, "Eliminar orden técnica",
+                "¿Eliminar la orden técnica " + o.folio() + " (" + o.aplicacion() + ", " + o.melgas()
+                + ")?\n\nNo se puede deshacer.", "Eliminar", true, () -> {
+                    ocupado.set(true);
+                    TareaFX.ejecutar(() -> {
+                        servicio.eliminar(o.folio(), opciones.idEmpresa());
+                        if (opciones.auditar() != null) {
+                            opciones.auditar().registrar("ordentecnica", "DELETE", o.folio());
+                        }
+                        return servicio.ordenes(lote.id());
+                    }, l -> {
+                        ocupado.set(false);
+                        mostrarOrdenes(l);
+                        DialogosFX.notificar(tablaOrdenes, "Orden técnica " + o.folio() + " eliminada");
+                    }, error -> {
+                        ocupado.set(false);
+                        if (error instanceof ErrorNegocio n) {
+                            DialogosFX.avisar(tablaOrdenes, "Orden técnica", n.getMessage());
+                        } else {
+                            DialogosFX.fallo(tablaOrdenes, "eliminar la orden técnica", error);
+                        }
+                    });
+                });
     }
 
     @FXML

@@ -17,4 +17,10 @@ public interface OrdenTecnicaRepositorio {
 
     /** Alta; devuelve el folio. */
     int crear(OrdenTecnica o) throws SQLException;
+
+    /** Todas las de la empresa (por la aplicación), la más reciente primero, con el nombre del lote. */
+    List<OrdenDeEmpresa> ordenesDeLaEmpresa(int idEmpresa) throws SQLException;
+
+    /** Borra la orden si es de la empresa; {@code false} si no existe o es de otra. */
+    boolean eliminar(int folio, int idEmpresa) throws SQLException;
 }

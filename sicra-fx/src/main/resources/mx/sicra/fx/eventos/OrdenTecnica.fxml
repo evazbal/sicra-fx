@@ -56,6 +56,9 @@
                         <Button fx:id="btnReimprimir" minWidth="-Infinity" onAction="#reimprimir" text="Reimprimir">
                            <tooltip><Tooltip text="Vuelve a imprimir la orden elegida (también con doble clic)" /></tooltip>
                         </Button>
+                        <Button fx:id="btnEliminar" minWidth="-Infinity" onAction="#eliminar" styleClass="button-outlined" text="Eliminar…">
+                           <tooltip><Tooltip text="Borra la orden técnica elegida (pide confirmación)" /></tooltip>
+                        </Button>
                      </children>
                   </HBox>
                </children>

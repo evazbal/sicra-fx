@@ -38,16 +38,47 @@ public class OrdenTecnicaDAO implements OrdenTecnicaRepositorio {
         return leer("o.idordentecnica = ?", folio).stream().findFirst();
     }
 
+    @Override
+    public List<OrdenDeEmpresa> ordenesDeLaEmpresa(int idEmpresa) throws SQLException {
+        List<OrdenDeEmpresa> l = new ArrayList<>();
+        String sql = SELECT.replace("FROM ordentecnica o ", ", COALESCE(l.NombreLote, '') FROM ordentecnica o "
+                + "LEFT JOIN lotes l ON l.idLote = o.IdLote ")
+                + "a.idEmpresa = ? ORDER BY o.idordentecnica DESC";
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, idEmpresa);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    l.add(new OrdenDeEmpresa(fila(r), r.getString(10)));
+                }
+            }
+        }
+        return l;
+    }
+
+    @Override
+    public boolean eliminar(int folio, int idEmpresa) throws SQLException {
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement("DELETE o FROM ordentecnica o "
+                + "JOIN aplicaciones a ON a.idAplicaciones = o.IdAplicacion "
+                + "WHERE o.idordentecnica = ? AND a.idEmpresa = ?")) {
+            ps.setInt(1, folio);
+            ps.setInt(2, idEmpresa);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    private static OrdenTecnica fila(ResultSet r) throws SQLException {
+        Date f = r.getDate(5);
+        return new OrdenTecnica(r.getInt(1), r.getInt(2), r.getInt(3), r.getString(4),
+                f == null ? null : f.toLocalDate(), r.getDouble(6), r.getString(7), r.getString(8), r.getInt(9));
+    }
+
     private List<OrdenTecnica> leer(String donde, int valor) throws SQLException {
         List<OrdenTecnica> l = new ArrayList<>();
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(SELECT + donde)) {
             ps.setInt(1, valor);
             try (ResultSet r = ps.executeQuery()) {
                 while (r.next()) {
-                    Date f = r.getDate(5);
-                    l.add(new OrdenTecnica(r.getInt(1), r.getInt(2), r.getInt(3), r.getString(4),
-                            f == null ? null : f.toLocalDate(), r.getDouble(6), r.getString(7), r.getString(8),
-                            r.getInt(9)));
+                    l.add(fila(r));
                 }
             }
         }

@@ -34,6 +34,24 @@ public class OrdenTecnicaServicio {
         return repo.ordenes(idLote);
     }
 
+    /** Todas las órdenes de la empresa, la más reciente primero (Informes → Orden técnica). */
+    public List<OrdenDeEmpresa> ordenesDeLaEmpresa(int idEmpresa) throws SQLException {
+        return repo.ordenesDeLaEmpresa(idEmpresa);
+    }
+
+    /**
+     * Borra una orden técnica de la empresa. Nada la referencia (la salida de almacén guarda el folio como texto), así
+     * que solo se exige que sea de la empresa activa.
+     */
+    public void eliminar(int folio, int idEmpresa) throws SQLException {
+        if (folio <= 0) {
+            throw new ErrorNegocio("Elija la orden técnica a eliminar.");
+        }
+        if (!repo.eliminar(folio, idEmpresa)) {
+            throw new ErrorNegocio("La orden técnica " + folio + " ya no existe o no es de esta empresa.");
+        }
+    }
+
     /**
      * Melgas a las que se puede dirigir la orden: las reales del lote en orden natural (la DISTRIBUIBLE no es un lugar
      * en campo; la implícita solo si el lote no se subdivide).
