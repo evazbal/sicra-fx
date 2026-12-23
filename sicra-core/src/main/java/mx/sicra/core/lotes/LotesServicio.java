@@ -57,6 +57,42 @@ public class LotesServicio {
         return p.id();
     }
 
+    /**
+     * Alta (id 0) o corrección de un vencimiento de renta del predio. La fecha es obligatoria y no se repite en el
+     * mismo predio; solo a un predio RENTADO se le agregan vencimientos (los de uno que dejó de serlo se pueden
+     * corregir o borrar).
+     *
+     * @return el id del vencimiento
+     */
+    public int guardarVencimientoRenta(Predio p, int id, java.time.LocalDate fecha) throws SQLException {
+        if (p == null || p.id() <= 0) {
+            throw new ErrorNegocio("Guarde primero el Predio");
+        }
+        if (fecha == null) {
+            throw new ErrorNegocio("Indique la fecha de vencimiento de la Renta");
+        }
+        if (id == 0 && !p.rentado()) {
+            throw new ErrorNegocio("Solo los predios con tenencia RENTADO llevan vencimiento de Renta");
+        }
+        for (VencimientoRenta v : repo.vencimientosRenta(p.id())) {
+            if (v.id() != id && fecha.equals(v.fecha())) {
+                throw new ErrorNegocio("El vencimiento del " + fecha.format(
+                        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " ya está registrado");
+            }
+        }
+        if (id == 0) {
+            return repo.insertarVencimientoRenta(p.id(), fecha);
+        }
+        repo.actualizarVencimientoRenta(id, fecha);
+        return id;
+    }
+
+    public void borrarVencimientoRenta(int id) throws SQLException {
+        if (!repo.borrarVencimientoRenta(id)) {
+            throw new ErrorNegocio("El vencimiento ya no existe");
+        }
+    }
+
     /** Aviso tras guardar o elegir un predio rentado sin vencimiento capturado; null si no hace falta. */
     public String avisoVencimiento(Predio p) throws SQLException {
         return p.id() > 0 && p.rentado() && !repo.tieneVencimientoRenta(p.id())

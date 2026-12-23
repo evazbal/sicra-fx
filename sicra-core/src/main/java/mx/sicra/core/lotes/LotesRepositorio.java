@@ -44,6 +44,16 @@ public interface LotesRepositorio {
 
     LocalDate ultimoVencimientoRenta(int idPredio) throws SQLException;
 
+    /** Vencimientos de renta del predio, del más antiguo al más reciente. */
+    List<VencimientoRenta> vencimientosRenta(int idPredio) throws SQLException;
+
+    int insertarVencimientoRenta(int idPredio, LocalDate fecha) throws SQLException;
+
+    void actualizarVencimientoRenta(int id, LocalDate fecha) throws SQLException;
+
+    /** @return true si se borró */
+    boolean borrarVencimientoRenta(int id) throws SQLException;
+
     List<SuperficieCiclo> superficiePorCiclo(int idPredio) throws SQLException;
 
     int plantasPredio(int idPredio, int idCiclo) throws SQLException;

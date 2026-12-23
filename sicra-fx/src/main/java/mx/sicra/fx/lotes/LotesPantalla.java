@@ -283,6 +283,7 @@ final class LotesPantalla {
     private final BarraAccionesFX barraPredio = new BarraAccionesFX();
     private final ObjectProperty<Predio> predioActual = new SimpleObjectProperty<>();
     private final BooleanProperty editandoPredio = new SimpleBooleanProperty();
+    private final BooleanProperty conVencimientos = new SimpleBooleanProperty();
     private int idMunicipio;
     private String huellaPredio = "";
 
@@ -311,17 +312,26 @@ final class LotesPantalla {
         cmbTenencia.setPromptText("Seleccione tipo de tenencia");
         cmbTenencia.setMaxWidth(Double.MAX_VALUE);
         btnMunicipio.setOnAction(e -> elegirMunicipio());
+        // Con la tenencia GUARDADA: un predio que se acaba de cambiar a RENTADO se guarda primero (y entonces se
+        // recuerda el vencimiento). Uno que ya no es rentado pero tiene vencimientos los puede corregir o borrar.
         btnVencimiento.setOnAction(e -> {
             Predio p = predioActual.get();
-            anfitrion(w -> {
-                opciones.anfitrion().registrarVencimiento(w, p.id(), p.nombre());
-                Platform.runLater(() -> leerVencimiento(p));
+            enSwing(w -> {
+                VencimientosRentaFX.abrir(w, TemaFX.tema(), p, opciones.auditar());
+                Platform.runLater(() -> {
+                    if (p.equals(predioActual.get())) {
+                        leerVencimiento(p);
+                    }
+                });
             });
         });
         btnContratos.setOnAction(e -> anfitrion(w -> opciones.anfitrion().contratos(w)));
         btnVencimiento.disableProperty().bind(Bindings.createBooleanBinding(() -> predioActual.get() == null
-                || !"RENTADO".equals(cmbTenencia.getValue()) || ocupado.get(), predioActual,
-                cmbTenencia.valueProperty(), ocupado));
+                || !(predioActual.get().rentado() || conVencimientos.get()) || ocupado.get(), predioActual,
+                conVencimientos, ocupado));
+        btnVencimiento.setText("Vencimientos de renta…");
+        btnVencimiento.setTooltip(new Tooltip("Registrar, corregir o eliminar las fechas de vencimiento de la renta "
+                + "del predio (con la tenencia guardada)"));
         btnContratos.disableProperty().bind(ocupado);
         lblResumenPredio.getStyleClass().add("text-muted");
         lblResumenPredio.setWrapText(true);
@@ -398,15 +408,21 @@ final class LotesPantalla {
     }
 
     private void leerVencimiento(Predio p) {
-        lblVencimiento.getStyleClass().remove("revision-error");
-        if (!p.rentado()) {
-            lblVencimiento.setText("—");
-            return;
-        }
+        lblVencimiento.getStyleClass().removeAll("revision-error", "revision-aviso");
+        lblVencimiento.setText("—");
+        conVencimientos.set(false);
         ejecutar(() -> repo.ultimoVencimientoRenta(p.id()), f -> {
+            if (!p.equals(predioActual.get())) {
+                return;
+            }
+            conVencimientos.set(f != null);
             if (f != null) {
-                lblVencimiento.setText(FECHA.format(f));
-            } else {
+                ReglasLotes.PlazoRenta plazo = ReglasLotes.plazoRenta(f, LocalDate.now());
+                lblVencimiento.setText(FECHA.format(f) + (p.rentado() ? "  ·  " + plazo.texto() : ""));
+                if (p.rentado() && plazo.dias() <= ReglasLotes.AVISO_RENTA_DIAS) {
+                    lblVencimiento.getStyleClass().add(plazo.vencido() ? "revision-error" : "revision-aviso");
+                }
+            } else if (p.rentado()) {
                 lblVencimiento.setText("SIN FECHA");
                 lblVencimiento.getStyleClass().add("revision-error");
                 DialogosFX.notificar(raiz, "Recuerde ingresar la fecha del vencimiento de la Renta");

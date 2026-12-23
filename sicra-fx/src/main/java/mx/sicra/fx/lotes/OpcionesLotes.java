@@ -27,9 +27,6 @@ public record OpcionesLotes(int idEmpresa, String razonSocial, RegistroCambios a
         /** Selector de programa de aplicaciones (modal). */
         Optional<ProgramaElegido> elegirPrograma(Window w);
 
-        /** Registro de vencimientos de renta del predio (modal; al volver se relee el último). */
-        void registrarVencimiento(Window w, int idPredio, String predio);
-
         void contratos(Window w);
 
         /** Ver el croquis guardado o, si no hay, elegir un PDF para cargarlo; {@code alCambiar} tras guardar o borrar. */

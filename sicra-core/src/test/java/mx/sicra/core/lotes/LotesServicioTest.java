@@ -80,6 +80,31 @@ class LotesServicioTest {
         Predio p = dao.predios(idEmpresa).stream().filter(x -> x.id() == idPredio).findFirst().orElseThrow();
         assertNotNull(srv.avisoVencimiento(p));
 
+        // Vencimientos de renta: obligatoria, sin repetir fecha; el último quita el aviso; se corrigen y se borran.
+        assertThrows(ErrorNegocio.class, () -> srv.guardarVencimientoRenta(p, 0, null));
+        int v1 = srv.guardarVencimientoRenta(p, 0, LocalDate.of(2031, 12, 31));
+        int v2 = srv.guardarVencimientoRenta(p, 0, LocalDate.of(2030, 12, 31));
+        assertNull(srv.avisoVencimiento(p));
+        assertEquals(LocalDate.of(2031, 12, 31), dao.ultimoVencimientoRenta(idPredio));
+        ErrorNegocio rep = assertThrows(ErrorNegocio.class,
+                () -> srv.guardarVencimientoRenta(p, v2, LocalDate.of(2031, 12, 31)));
+        assertTrue(rep.getMessage().contains("ya está registrado"));
+        srv.guardarVencimientoRenta(p, v2, LocalDate.of(2032, 6, 30));
+        assertEquals(List.of(LocalDate.of(2031, 12, 31), LocalDate.of(2032, 6, 30)),
+                dao.vencimientosRenta(idPredio).stream().map(VencimientoRenta::fecha).toList());
+        assertEquals(Borrado.Predio.EN_USO_RENTA, srv.borrarPredio(idPredio));
+        Predio propio = new Predio(idPredio, idEmpresa, "ZZ PRUEBA", idMpio, "M", 10, "YO", "PROPIO");
+        assertThrows(ErrorNegocio.class, () -> srv.guardarVencimientoRenta(propio, 0, LocalDate.of(2033, 1, 1)),
+                "a un predio que no es rentado no se le agregan");
+        srv.guardarVencimientoRenta(propio, v1, LocalDate.of(2031, 11, 30));   // pero sí se corrigen
+        srv.borrarVencimientoRenta(v1);
+        srv.borrarVencimientoRenta(v2);
+        assertThrows(ErrorNegocio.class, () -> srv.borrarVencimientoRenta(v2));
+        assertTrue(dao.vencimientosRenta(idPredio).isEmpty());
+        assertEquals(List.of("rentapredios INSERT", "rentapredios INSERT", "rentapredios UPDATE",
+                "rentapredios UPDATE", "rentapredios DELETE", "rentapredios DELETE"), bitacora);
+        bitacora.clear();
+
         // Lote de 6 ha; otro de 5 ha en el mismo ciclo rebasa las 10 ha del predio.
         int idLote = srv.guardarLote(lote(0, idPredio, idProg, ciclo, "ZZ L1", 6, pina, 0));
         assertEquals(List.of("lotes INSERT"), bitacora);

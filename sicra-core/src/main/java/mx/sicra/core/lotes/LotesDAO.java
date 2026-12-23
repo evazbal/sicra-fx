@@ -829,6 +829,70 @@ public class LotesDAO implements LotesRepositorio {
         }
     }
 
+    // =========================================================================== vencimientos de renta
+
+    @Override
+    public List<VencimientoRenta> vencimientosRenta(int idPredio) throws SQLException {
+        List<VencimientoRenta> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                "SELECT idRentaPredios, idPredio, Vencimiento FROM rentapredios WHERE idPredio = ? "
+                + "ORDER BY Vencimiento, idRentaPredios")) {
+            ps.setInt(1, idPredio);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    l.add(new VencimientoRenta(rs.getInt(1), rs.getInt(2), fecha(rs.getDate(3))));
+                }
+            }
+        }
+        return l;
+    }
+
+    @Override
+    public int insertarVencimientoRenta(int idPredio, LocalDate fecha) throws SQLException {
+        int id;
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO rentapredios (idPredio, Vencimiento) VALUES (?, ?)", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, idPredio);
+            ps.setDate(2, Date.valueOf(fecha));
+            ps.executeUpdate();
+            try (ResultSet k = ps.getGeneratedKeys()) {
+                if (!k.next()) {
+                    throw new SQLException("No se obtuvo el id del vencimiento");
+                }
+                id = k.getInt(1);
+            }
+        }
+        cambios.registrar("rentapredios", "INSERT", id);
+        return id;
+    }
+
+    @Override
+    public void actualizarVencimientoRenta(int id, LocalDate fecha) throws SQLException {
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                "UPDATE rentapredios SET Vencimiento = ? WHERE idRentaPredios = ?")) {
+            ps.setDate(1, Date.valueOf(fecha));
+            ps.setInt(2, id);
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("No se encontró el vencimiento " + id);
+            }
+        }
+        cambios.registrar("rentapredios", "UPDATE", id);
+    }
+
+    @Override
+    public boolean borrarVencimientoRenta(int id) throws SQLException {
+        boolean ok;
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                "DELETE FROM rentapredios WHERE idRentaPredios = ?")) {
+            ps.setInt(1, id);
+            ok = ps.executeUpdate() == 1;
+        }
+        if (ok) {
+            cambios.registrar("rentapredios", "DELETE", id);
+        }
+        return ok;
+    }
+
     // =========================================================================== auxiliares
 
     private void anotar(List<Object[]> bitacora) {

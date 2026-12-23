@@ -269,6 +269,30 @@ public final class ReglasLotes {
         }
     }
 
+    /** Plazo de un vencimiento de renta respecto a {@code hoy}: días que faltan (negativo = ya venció). */
+    public record PlazoRenta(long dias) {
+        public boolean vencido() {
+            return dias < 0;
+        }
+
+        /** «Vence hoy», «Vence en 1 día», «Vence en 30 días», «Venció hace 5 días». */
+        public String texto() {
+            if (dias == 0) {
+                return "Vence hoy";
+            }
+            long n = Math.abs(dias);
+            String d = n == 1 ? "1 día" : String.format(java.util.Locale.US, "%,d días", n);
+            return dias > 0 ? "Vence en " + d : "Venció hace " + d;
+        }
+    }
+
+    /** Días de aviso antes del vencimiento de la renta (para resaltarlo). */
+    public static final int AVISO_RENTA_DIAS = 60;
+
+    public static PlazoRenta plazoRenta(LocalDate vencimiento, LocalDate hoy) {
+        return new PlazoRenta(java.time.temporal.ChronoUnit.DAYS.between(hoy, vencimiento));
+    }
+
     static boolean vacio(String s) {
         return s == null || s.isBlank();
     }

@@ -71,6 +71,17 @@ class ReglasLotesTest {
     }
 
     @Test
+    void plazoDeLaRenta() {
+        LocalDate hoy = LocalDate.of(2026, 12, 23);
+        assertEquals("Vence hoy", ReglasLotes.plazoRenta(hoy, hoy).texto());
+        assertEquals("Vence en 1 día", ReglasLotes.plazoRenta(hoy.plusDays(1), hoy).texto());
+        assertEquals("Vence en 1,104 días", ReglasLotes.plazoRenta(LocalDate.of(2029, 12, 31), hoy).texto());
+        ReglasLotes.PlazoRenta v = ReglasLotes.plazoRenta(LocalDate.of(2026, 12, 18), hoy);
+        assertTrue(v.vencido());
+        assertEquals("Venció hace 5 días", v.texto());
+    }
+
+    @Test
     void georreferencia() {
         assertEquals("14°15'26.25\"", Georreferencia.aDMS(14.2572917));
         assertEquals(-89.5, Georreferencia.parse("89°30'W"), 1e-9);
