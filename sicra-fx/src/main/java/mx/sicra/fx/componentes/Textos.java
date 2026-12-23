@@ -6,13 +6,13 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 /** Utilidades de texto y números de los componentes (sin JavaFX: se prueban sin pantalla). */
-final class Textos {
+public final class Textos {
 
     private Textos() {
     }
 
     /** Para buscar: sin acentos, en minúsculas y sin espacios al inicio o al final. */
-    static String normalizar(String s) {
+    public static String normalizar(String s) {
         if (s == null) {
             return "";
         }
@@ -23,7 +23,7 @@ final class Textos {
      * ¿{@code texto} contiene TODAS las palabras de {@code buscado}, en cualquier orden? Sin acentos ni
      * mayúsculas: «jornada 5 hue» encuentra «JORNADA 5 HORAS (HUEYAPAN)». Búsqueda vacía = sí.
      */
-    static boolean coincide(String texto, String buscado) {
+    public static boolean coincide(String texto, String buscado) {
         String b = normalizar(buscado);
         if (b.isEmpty()) {
             return true;
