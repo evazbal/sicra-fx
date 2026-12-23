@@ -2,9 +2,11 @@ package mx.sicra.core.config;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -13,7 +15,7 @@ import java.util.Properties;
  *
  * <p>Se lee en UTF-8 y se vuelve a leer solo si el archivo cambió (fecha de modificación), igual que hacía
  * {@code DatabaseManager}. Sustituye a crear una ventana {@code interfaces.Configuracion} solo para leerlo.
- * La escritura sigue en Pineapple por ahora.</p>
+ * También lo escribe ({@link #guardar}): las claves que no se tocan se conservan.</p>
  */
 public final class ConfigSiCRA {
 
@@ -57,6 +59,44 @@ public final class ConfigSiCRA {
     /** Host del servidor de base de datos (clave {@code url}). */
     public String hostBD() {
         return get(CLAVE_HOST_BD);
+    }
+
+    /**
+     * Copia de todas las claves (vacía si el archivo no existe), para el código que espera un {@link Properties}.
+     * Cambiar la copia no cambia el archivo.
+     */
+    public synchronized Properties propiedades() {
+        Properties copia = new Properties();
+        Properties p = actuales();
+        if (p != null) {
+            copia.putAll(p);
+        }
+        return copia;
+    }
+
+    /**
+     * Escribe los valores en el archivo (lo crea si no existe). Parte de lo que tiene el archivo AHORA, así que las
+     * claves que no vienen en {@code cambios} se conservan; un valor {@code null} quita la clave.
+     */
+    public synchronized void guardar(Map<String, String> cambios) throws IOException {
+        Properties p = new Properties();
+        if (Files.exists(archivo)) {
+            try (Reader r = Files.newBufferedReader(archivo, StandardCharsets.UTF_8)) {
+                p.load(r);
+            }
+        }
+        cambios.forEach((clave, valor) -> {
+            if (valor == null) {
+                p.remove(clave);
+            } else {
+                p.setProperty(clave, valor);
+            }
+        });
+        try (Writer w = Files.newBufferedWriter(archivo, StandardCharsets.UTF_8)) {
+            p.store(w, "Ultima Actualización");
+        }
+        propiedades = p;
+        ultimaModificacion = Files.getLastModifiedTime(archivo).toMillis();
     }
 
     private Properties actuales() {
