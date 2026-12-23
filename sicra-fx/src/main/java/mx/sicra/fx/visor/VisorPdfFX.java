@@ -95,8 +95,8 @@ public final class VisorPdfFX {
     private static final double ZOOM_MAX = 5.0;
     /** Lado máximo de la imagen de una página (memoria). */
     private static final double LADO_MAX_PX = 7000;
-    /** Fondo del área del documento: «chrome» oscuro deliberado (excepción de la Paleta, como el visor anterior). */
-    private static final String FONDO = "-fx-background-color: #2b2b2b;";
+    /** Fondo del área del documento: un tono más profundo que el panel del tema (lo define TemaFX). */
+    private static final String FONDO = "-fx-background-color: -sicra-fondo-documento;";
 
     // Referencias FUERTES a los loggers de PDFBox: java.util.logging solo guarda débiles y el nivel OFF se perdería.
     private static final Logger LOG_PDFBOX = Logger.getLogger("org.apache.pdfbox");
@@ -359,7 +359,7 @@ public final class VisorPdfFX {
         contenido.setStyle(FONDO);
         scroll.setContent(contenido);
         scroll.setPannable(true);
-        scroll.setStyle(FONDO + " -fx-background: #2b2b2b;");
+        scroll.setStyle(FONDO + " -fx-background: -sicra-fondo-documento;");
         scroll.vvalueProperty().addListener((o, a, b) -> alDesplazar());
         scroll.hvalueProperty().addListener((o, a, b) -> alDesplazar());
         scroll.viewportBoundsProperty().addListener((o, a, b) -> {
@@ -370,7 +370,7 @@ public final class VisorPdfFX {
         reajuste.setOnFinished(e -> alRedimensionar());
         scroll.addEventFilter(ScrollEvent.SCROLL, this::alRueda);
         lblVacio.getStyleClass().add("titulo");
-        lblVacio.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 18px;");
+        lblVacio.setStyle("-fx-text-fill: -sicra-texto-documento; -fx-font-size: 18px;");
         StackPane area = new StackPane(scroll, lblVacio);
         lblVacio.visibleProperty().bind(hayDocumento.not());
         lblVacio.setText(opciones.mensajeSinDocumento());
@@ -904,7 +904,7 @@ public final class VisorPdfFX {
             caja.setPadding(new Insets(6));
             vista.setPreserveRatio(true);
             vista.setFitWidth(100);
-            numero.setStyle("-fx-text-fill: #d0d0d0;");
+            numero.setStyle("-fx-text-fill: -sicra-texto-documento;");
             setStyle("-fx-background-color: transparent;");
         }
 

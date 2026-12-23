@@ -157,6 +157,11 @@ public final class TemaFX {
         var(css, "-sicra-cabecera-fg", n.cabeceraFg());
         var(css, "-sicra-linea", n.lineaTabla());
         var(css, "-sicra-hover-boton", n.hoverBtn());
+        // Fondo del área de documento (visor PDF): un tono más profundo que el panel, para que la página blanca
+        // resalte sin salirse del tema; con su texto (número de página) legible encima.
+        var(css, "-sicra-fondo-documento", o ? mezclar(t.fondoPanel(), "#000000", 0.35)
+                : mezclar(t.fondoPanel(), "#000000", 0.22));
+        var(css, "-sicra-texto-documento", o ? "#C8CCD0" : "#2F3532");
         // Semáforo de la Paleta; en oscuro, aclarado para que el texto se lea sobre fondo oscuro.
         var(css, "-color-success-fg", o ? mezclar(PaletaSiCRA.OK, "#FFFFFF", 0.35) : PaletaSiCRA.OK);
         var(css, "-color-warning-fg", PaletaSiCRA.ALERTA);
