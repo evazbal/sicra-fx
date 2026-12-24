@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import mx.sicra.core.cobranza.CalculoCobranza;
 import mx.sicra.core.servicio.ErrorNegocio;
 
 /**
@@ -95,6 +96,7 @@ public class CosechaServicio {
                     return new Guardado.EnConflicto(actual);
                 }
                 if (!nueva.cabeceraIgual(actual)) {
+                    noQuedaBajoLoCobrado(r, nueva.embarque());
                     r.actualizarCabecera(nueva.embarque());
                 }
                 if (!nueva.bloquesIguales(actual)) {
@@ -128,6 +130,20 @@ public class CosechaServicio {
             return null;
         });
         repo.auditar("DELETE", idEmbarque);
+    }
+
+    /**
+     * Con abonos registrados, el nuevo importe (peso × precio) no puede quedar por debajo de lo ya cobrado: el saldo
+     * sería negativo (decisión del usuario, 24-dic-2026).
+     */
+    private static void noQuedaBajoLoCobrado(CosechaRepositorio r, Embarque e) throws SQLException {
+        Cobros c = r.cobros(e.id());
+        double facturado = CalculoCobranza.facturado(e.pesoNeto(), e.precio());
+        if (c.hay() && c.importe() > facturado + 0.005) {
+            throw new ErrorNegocio("El embarque ya tiene cobrados " + moneda(c.importe()) + " en " + c.abonos()
+                    + " abono(s); con este peso y precio su importe sería " + moneda(facturado) + ", menos de lo "
+                    + "cobrado. Revise el peso o el precio, o corrija primero los abonos en Cobranza.");
+        }
     }
 
     private static String moneda(double v) {
