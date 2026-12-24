@@ -127,6 +127,29 @@ public class TablaFX<T> extends TableView<T> {
         return c;
     }
 
+    /**
+     * Id / folio del registro: entero sin separador de miles (se lee y se dicta tal cual), angosto, a la derecha y en
+     * la primera posición. Sirve de guía para ligar el registro con otros módulos y reportes. Un id 0 o negativo (aún
+     * sin guardar) se muestra vacío.
+     */
+    public TableColumn<T, Number> columnaId(String titulo, Function<T, ? extends Number> valor) {
+        TableColumn<T, Number> c = new TableColumn<>(titulo);
+        c.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(valor.apply(f.getValue())));
+        c.setComparator((a, b) -> Long.compare(a == null ? 0 : a.longValue(), b == null ? 0 : b.longValue()));
+        c.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Number n, boolean vacia) {
+                super.updateItem(n, vacia);
+                setText(vacia || n == null || n.longValue() <= 0 ? null : String.valueOf(n.longValue()));
+            }
+        });
+        c.getStyleClass().add("alinear-derecha");
+        c.setPrefWidth(70);
+        c.setMaxWidth(90);
+        getColumns().add(0, c);
+        return c;
+    }
+
     private TableColumn<T, Number> columnaNumero(String titulo, Function<T, ? extends Number> valor, int decimales) {
         TableColumn<T, Number> c = new TableColumn<>(titulo);
         c.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(valor.apply(f.getValue())));

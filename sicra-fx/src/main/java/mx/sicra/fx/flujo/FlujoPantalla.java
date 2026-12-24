@@ -1555,30 +1555,9 @@ final class FlujoPantalla {
         VentanaFX.de(raiz).ifPresent(v -> javax.swing.SwingUtilities.invokeLater(() -> accion.accept(v)));
     }
 
-    /** «guardar el escenario» → «Guardando el escenario» (para el aviso de trabajando). */
-    static String gerundio(String accion) {
-        if (accion == null || accion.isBlank()) {
-            return "Trabajando";
-        }
-        int esp = accion.indexOf(' ');
-        String verbo = esp < 0 ? accion : accion.substring(0, esp);
-        String resto = esp < 0 ? "" : accion.substring(esp);
-        String g;
-        if (verbo.endsWith("eer")) {
-            g = verbo.substring(0, verbo.length() - 2) + "yendo";
-        } else if (verbo.endsWith("ar")) {
-            g = verbo.substring(0, verbo.length() - 2) + "ando";
-        } else if (verbo.endsWith("er") || verbo.endsWith("ir")) {
-            g = verbo.substring(0, verbo.length() - 2) + "iendo";
-        } else {
-            return "Trabajando: " + accion;
-        }
-        return Character.toUpperCase(g.charAt(0)) + g.substring(1) + resto;
-    }
-
     /** Trabajo de base de datos fuera del hilo de la pantalla; las reglas no cumplidas se avisan tal cual. */
     <T> void ejecutar(Callable<T> trabajo, Consumer<T> alTerminar, String accion) {
-        trabajando.setMensaje(gerundio(accion) + "…");
+        trabajando.setMensaje(IndicadorTrabajoFX.gerundio(accion) + "…");
         pendientes++;
         ocupado.set(true);
         TareaFX.ejecutar(trabajo, r -> {

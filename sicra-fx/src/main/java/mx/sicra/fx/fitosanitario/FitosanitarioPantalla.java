@@ -237,7 +237,7 @@ final class FitosanitarioPantalla {
         });
         cmbTipo.getSelectionModel().select(0);
         cmbTipo.valueProperty().addListener(x -> filtrar());
-        txtBuscar.setPromptText("Buscar por nombre común o científico");
+        txtBuscar.setPromptText("Buscar por nombre común, científico o ID");
         txtBuscar.setPrefColumnCount(26);
         txtBuscar.textProperty().addListener(x -> filtrar());
         HBox filtros = new HBox(8, etiqueta("Cultivo"), cmbCultivo, etiqueta("Tipo"), cmbTipo, etiqueta("Buscar"),
@@ -293,6 +293,9 @@ final class FitosanitarioPantalla {
                 Label cientifico = new Label(a.nombreCientifico());
                 cientifico.getStyleClass().add("text-muted");
                 cientifico.setStyle("-fx-font-style: italic;");
+                Label idAg = new Label("ID " + a.id());
+                idAg.getStyleClass().add("text-muted");
+                idAg.setMinWidth(Region.USE_PREF_SIZE);
                 Label pildora = new Label(a.tipo().etiqueta());
                 pildora.getStyleClass().addAll("pildora-fito", a.tipo().name().toLowerCase(Locale.ROOT));
                 Region hueco = new Region();
@@ -303,7 +306,9 @@ final class FitosanitarioPantalla {
                 }
                 textos.setMinWidth(0);
                 pildora.setMinWidth(Region.USE_PREF_SIZE);
-                HBox h = new HBox(6, textos, hueco, pildora);
+                VBox derecha = new VBox(2, pildora, idAg);
+                derecha.setAlignment(Pos.CENTER_RIGHT);
+                HBox h = new HBox(6, textos, hueco, derecha);
                 h.setAlignment(Pos.CENTER_LEFT);
                 h.setMaxWidth(Double.MAX_VALUE);
                 setPrefWidth(0);
@@ -806,7 +811,7 @@ final class FitosanitarioPantalla {
         String q = txtBuscar.getText() == null ? "" : txtBuscar.getText().strip().toLowerCase(Locale.ROOT);
         boolean antes = regresando;
         regresando = true;
-        filtrados.setPredicate(a -> (t == null || a.tipo() == t) && (q.isEmpty()
+        filtrados.setPredicate(a -> (t == null || a.tipo() == t) && (q.isEmpty() || String.valueOf(a.id()).equals(q)
                 || a.nombreComun().toLowerCase(Locale.ROOT).contains(q)
                 || a.nombreCientifico().toLowerCase(Locale.ROOT).contains(q)));
         seleccionarEnLista(original == null ? 0 : original.agente().id());
@@ -1419,27 +1424,9 @@ final class FitosanitarioPantalla {
         return s;
     }
 
-    /** «leer las fotos» → «Leyendo las fotos», para el aviso de trabajo. */
-    static String gerundio(String accion) {
-        int esp = accion.indexOf(' ');
-        String verbo = esp < 0 ? accion : accion.substring(0, esp);
-        String resto = esp < 0 ? "" : accion.substring(esp);
-        String g;
-        if (verbo.endsWith("eer")) {
-            g = verbo.substring(0, verbo.length() - 2) + "yendo";
-        } else if (verbo.endsWith("ar")) {
-            g = verbo.substring(0, verbo.length() - 2) + "ando";
-        } else if (verbo.endsWith("er") || verbo.endsWith("ir")) {
-            g = verbo.substring(0, verbo.length() - 2) + "iendo";
-        } else {
-            return "Trabajando: " + accion;
-        }
-        return Character.toUpperCase(g.charAt(0)) + g.substring(1) + resto;
-    }
-
     /** Trabajo de base de datos fuera del hilo de la pantalla; las reglas no cumplidas se avisan tal cual. */
     private <T> void ejecutar(Callable<T> trabajo, Consumer<T> alTerminar, String accion) {
-        trabajando.setMensaje(gerundio(accion) + "…");
+        trabajando.setMensaje(IndicadorTrabajoFX.gerundio(accion) + "…");
         pendientes++;
         ocupado.set(true);
         TareaFX.ejecutar(trabajo, r -> {
