@@ -285,9 +285,10 @@ final class AplicacionesPanel {
             }
         });
         fecha.setPrefWidth(90);
+        lista.columnaId("ID", AplicacionListado::id);
         lista.columnaTexto("Descripción", AplicacionListado::descripcion).setPrefWidth(200);
         lista.columnaEntero("Agua (L)", AplicacionListado::volAgua).setPrefWidth(75);
-        lista.filtrarCon(txtBuscar.textProperty(), a -> a.descripcion() + " "
+        lista.filtrarCon(txtBuscar.textProperty(), a -> a.id() + " " + a.descripcion() + " "
                 + (a.fecha() == null ? "" : DMA.format(a.fecha())));
         lista.setMensajeVacio("El programa aún no tiene aplicaciones: capture una y pulse Guardar");
         lista.seleccionado().addListener((o, a, b) -> alCambiarSeleccion(b));

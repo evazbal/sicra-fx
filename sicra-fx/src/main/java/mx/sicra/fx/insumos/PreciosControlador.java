@@ -140,7 +140,7 @@ public class PreciosControlador {
         // ---- Lista de insumos
         var id = tabla.columnaTexto("ID", f -> String.valueOf(f.id()));
         id.setComparator(Comparator.comparingInt(Integer::parseInt));
-        id.getStyleClass().add("alinear-derecha");
+        id.getStyleClass().add("alinear-centro");
         id.setPrefWidth(60);
         tabla.columnaTexto("Nombre", InsumoConPrecio::nombre).setPrefWidth(200);
         tabla.columnaTexto("Marca", InsumoConPrecio::marca).setPrefWidth(95);

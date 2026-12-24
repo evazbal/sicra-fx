@@ -151,12 +151,13 @@ public class EventosControlador {
                 () -> cargarActividades(0)));
 
         fija(tabla.columnaTexto("Fecha", a -> a.fecha() == null ? "" : FECHA.format(a.fecha())), 82);
+        tabla.columnaId("Folio", ActividadMelga::id);
         tabla.columnaTexto("Actividad", ActividadMelga::concepto).setPrefWidth(200);
         fija(tabla.columnaTexto("Boleta", a -> a.boleta() > 0 ? String.valueOf(a.boleta()) : "—"), 60);
         fija(tabla.columnaTexto("Evento", a -> a.especial() == EventoEspecial.NINGUNO ? "" : a.especial().texto()),
                 66);
         tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tabla.filtrarCon(txtBuscar.textProperty(), a -> a.concepto() + " " + a.boleta() + " "
+        tabla.filtrarCon(txtBuscar.textProperty(), a -> a.id() + " " + a.concepto() + " " + a.boleta() + " "
                 + a.especial().texto() + " " + (a.fecha() == null ? "" : FECHA.format(a.fecha())));
         tabla.setMensajeVacio("Elija predio, lote y melga");
         tabla.seleccionado().addListener((o, a, s) -> {

@@ -58,6 +58,7 @@
 }
 .table-view .table-column.alinear-derecha .label,
 .table-view .table-cell.alinear-derecha { -fx-alignment: CENTER-RIGHT; }
+.table-view .table-column.alinear-centro .label,
 .table-view .table-cell.alinear-centro  { -fx-alignment: CENTER; }
 .table-view .table-cell.texto-tenue      { -fx-text-fill: -color-fg-muted; }
 .tabla-sicra .placeholder .label { -fx-text-fill: -color-fg-muted; }

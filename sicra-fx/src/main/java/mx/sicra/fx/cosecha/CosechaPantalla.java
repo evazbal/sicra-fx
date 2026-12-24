@@ -603,6 +603,13 @@ final class CosechaPantalla {
             return;
         }
         Embarque e = original.embarque();
+        ResumenEmbarque r = lista.getDatos().stream().filter(x -> x.id() == e.id()).findFirst().orElse(null);
+        if (r != null && r.abonos() > 0) {
+            // Aviso inmediato; el servicio lo vuelve a revisar al eliminar (los abonos pudieron capturarse después).
+            DialogosFX.avisar(raiz, "No se puede eliminar el embarque", "El embarque folio " + e.id() + " tiene "
+                    + r.abonos() + " abono(s) de cobranza. Quítelos primero en Cobranza y después elimine el embarque.");
+            return;
+        }
         DialogosFX.confirmar(raiz, "Eliminar embarque", "¿Eliminar el embarque folio " + e.id() + " del "
                 + (e.fecha() == null ? "?"
                 : DIA.format(e.fecha())) + " a " + e.comprador() + " con sus " + original.bloques().size()

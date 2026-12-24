@@ -110,7 +110,9 @@ public class GastosDistribuiblesControlador {
         }, cmbConcepto.valueProperty()));
 
         // Folio, Fecha, Total y Estado con tope: el ancho que sobra (lista más ancha o divisor movido) va a Concepto.
-        fija(tabla.columnaTexto("Folio", ActividadDistribuible::folio), 70, 90);
+        var folio = tabla.columnaTexto("Folio", ActividadDistribuible::folio);
+        folio.getStyleClass().add("alinear-centro");
+        fija(folio, 70, 90);
         fija(tabla.columnaTexto("Fecha", a -> a.fecha() == null ? "" : FECHA.format(a.fecha())), 95, 105);
         tabla.columnaTexto("Concepto", ActividadDistribuible::concepto).setPrefWidth(320);
         fija(tabla.columnaDecimal("Total", ActividadDistribuible::total, 2), 100, 130);

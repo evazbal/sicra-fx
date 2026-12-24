@@ -98,7 +98,7 @@ public class InsumosControlador {
     private void initialize() {
         var id = tabla.columnaTexto("ID", f -> String.valueOf(f.id()));
         id.setComparator(Comparator.comparingInt(Integer::parseInt));
-        id.getStyleClass().add("alinear-derecha");
+        id.getStyleClass().add("alinear-centro");
         id.setPrefWidth(60);
         tabla.columnaTexto("Nombre", InsumoListado::nombre).setPrefWidth(240);
         columnaFicha();

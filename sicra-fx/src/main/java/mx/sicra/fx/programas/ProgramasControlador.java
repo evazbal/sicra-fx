@@ -156,7 +156,7 @@ public class ProgramasControlador {
     private void initialize() {
         var id = tabla.columnaTexto("No.", p -> String.valueOf(p.id()));
         id.setComparator(Comparator.comparingInt(Integer::parseInt));
-        id.getStyleClass().add("alinear-derecha");
+        id.getStyleClass().add("alinear-centro");
         id.setPrefWidth(55);
         tabla.columnaTexto("Nombre del programa", ProgramaListado::nombre).setPrefWidth(300);
         tabla.columnaTexto("Cultivo", ProgramaListado::cultivo).setPrefWidth(110);

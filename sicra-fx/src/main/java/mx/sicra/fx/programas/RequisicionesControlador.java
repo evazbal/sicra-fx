@@ -109,7 +109,7 @@ public class RequisicionesControlador {
     private void initialize() {
         FormatosFX.aplicar(txtDescripcion, FormatosFX.texto(RequisicionServicio.MAX_DESCRIPCION, true));
 
-        fija(tablaReq.columnaEntero("Folio", Requisicion::id), 56);
+        fija(tablaReq.columnaId("Folio", Requisicion::id), 56);
         fija(tablaReq.columnaTexto("Fecha", r -> r.fecha() == null ? "" : FECHA.format(r.fecha())), 82);
         tablaReq.columnaTexto("Descripción", Requisicion::descripcion).setPrefWidth(180);
         fija(tablaReq.columnaDecimal("Importe", Requisicion::importe, 2), 96);

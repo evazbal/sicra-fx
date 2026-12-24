@@ -83,7 +83,7 @@ public class OrdenTecnicaControlador {
         FormatosFX.aplicar(txtObs, FormatosFX.texto(OrdenTecnicaServicio.MAX_TEXTO, true));
         dpFecha.setValue(LocalDate.now());
 
-        fija(tablaOrdenes.columnaEntero("Folio", OrdenTecnica::folio), 60);
+        fija(tablaOrdenes.columnaId("Folio", OrdenTecnica::folio), 60);
         fija(tablaOrdenes.columnaTexto("Fecha", o -> o.fecha() == null ? "" : FECHA.format(o.fecha())), 82);
         tablaOrdenes.columnaTexto("Aplicación", o -> "(" + o.idAplicacion() + ") " + o.aplicacion()).setPrefWidth(200);
         fija(tablaOrdenes.columnaDecimal("Tanques", OrdenTecnica::tanques, 2), 70);

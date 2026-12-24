@@ -118,7 +118,9 @@ public class OrdenesControlador {
         }, cmbEquipo.valueProperty()));
 
         // Anchos mínimos para que no se corten; lo que sobre (divisor movido) se reparte entre todas.
-        ancho(tablaOrdenes.columnaTexto("Folio", OrdenServicio::folio), 65);
+        var folio = tablaOrdenes.columnaTexto("Folio", OrdenServicio::folio);
+        folio.getStyleClass().add("alinear-centro");
+        ancho(folio, 65);
         ancho(tablaOrdenes.columnaTexto("Fecha", o -> InventarioControlador.FECHA.format(o.fecha())), 90);
         ancho(tablaOrdenes.columnaTexto("Tipo", o -> o.tipo().etiqueta()), 100);
         ancho(tablaOrdenes.columnaEntero("Serv.", OrdenServicio::servicios), 55);

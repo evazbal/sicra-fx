@@ -288,12 +288,13 @@ final class LotesPantalla {
     private String huellaPredio = "";
 
     private Node fichaPredios() {
+        tablaPredios.columnaId("ID", Predio::id);
         tablaPredios.columnaTexto("Predio", Predio::nombre).setPrefWidth(200);
         tablaPredios.columnaTexto("Municipio", p -> p.municipio() == null ? "" : p.municipio()).setPrefWidth(140);
         tablaPredios.columnaDecimal("Sup. (ha)", Predio::superficie, 2).setPrefWidth(80);
         tablaPredios.columnaTexto("Tenencia", Predio::tenencia).setPrefWidth(90);
         tablaPredios.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tablaPredios.filtrarCon(buscarPredio.textProperty(), p -> p.nombre() + " " + p.municipio() + " "
+        tablaPredios.filtrarCon(buscarPredio.textProperty(), p -> p.id() + " " + p.nombre() + " " + p.municipio() + " "
                 + p.propietario() + " " + p.tenencia());
         tablaPredios.setMensajeVacio("La empresa no tiene predios");
         conteoPredios.textProperty().bind(Bindings.createStringBinding(() -> conteo(tablaPredios.filasVisibles().get(),
@@ -573,13 +574,14 @@ final class LotesPantalla {
     }
 
     private Node fichaLotes() {
+        tablaLotes.columnaId("ID", Lote::id);
         tablaLotes.columnaTexto("Lote", Lote::nombre).setPrefWidth(180);
         tablaLotes.columnaTexto("Ciclo", Lote::ciclo).setPrefWidth(110);
         tablaLotes.columnaDecimal("Sup. (ha)", Lote::superficie, 2).setPrefWidth(80);
         tablaLotes.columnaTexto("Estado", Lote::estado).setPrefWidth(80);
         tablaLotes.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tablaLotes.setFilaAtenuada(l -> !l.activo());
-        tablaLotes.filtrarCon(buscarLote.textProperty(), l -> l.nombre() + " " + l.ciclo() + " " + l.estado() + " "
+        tablaLotes.filtrarCon(buscarLote.textProperty(), l -> l.id() + " " + l.nombre() + " " + l.ciclo() + " " + l.estado() + " "
                 + l.programa());
         tablaLotes.setMensajeVacio("El predio no tiene lotes");
         conteoLotes.textProperty().bind(Bindings.createStringBinding(() -> conteo(tablaLotes.filasVisibles().get(),
@@ -1254,6 +1256,7 @@ final class LotesPantalla {
     private String huellaMelga = "";
 
     private Node fichaMelgas() {
+        tablaMelgas.columnaId("ID", Melga::id);
         tablaMelgas.columnaTexto("Melga", Melga::identificacion).setPrefWidth(110);
         tablaMelgas.columnaDecimal("Sup. (ha)", Melga::superficie, 2).setPrefWidth(75);
         tablaMelgas.columnaEntero("Plantas", Melga::noPlantas).setPrefWidth(80);
@@ -1262,7 +1265,7 @@ final class LotesPantalla {
         tablaMelgas.columnaTexto("Variedad", Melga::variedad).setPrefWidth(100);
         tablaMelgas.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tablaMelgas.setFilaAtenuada(Melga::cosechada);
-        tablaMelgas.filtrarCon(buscarMelga.textProperty(), m -> m.identificacion() + " " + m.variedad() + " "
+        tablaMelgas.filtrarCon(buscarMelga.textProperty(), m -> m.id() + " " + m.identificacion() + " " + m.variedad() + " "
                 + m.tipoPlanta());
         tablaMelgas.setMensajeVacio("El lote no tiene melgas");
         conteoMelgas.textProperty().bind(Bindings.createStringBinding(() -> conteo(tablaMelgas.filasVisibles().get(),

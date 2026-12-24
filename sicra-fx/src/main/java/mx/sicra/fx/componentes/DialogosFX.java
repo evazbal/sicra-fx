@@ -133,7 +133,7 @@ public final class DialogosFX {
             throw new IllegalStateException("DialogosFX.formulario requiere una pantalla con RaizFX");
         }
         ModalPane modal = raiz.get().modal();
-        Runnable cerrar = () -> modal.hide(true);
+        Runnable cerrar = () -> cerrar(modal);
         Label lblTitulo = new Label(titulo);
         lblTitulo.getStyleClass().add("titulo");
         Button cancelar = new Button("Cancelar");
@@ -164,8 +164,7 @@ public final class DialogosFX {
                 e.consume();
             }
         });
-        modal.setPersistent(true);
-        modal.show(caja);
+        mostrarEn(modal, caja, null);
     }
 
     /** Aviso breve (esquina superior derecha) que desaparece solo, p. ej. "Ciclo guardado". */
@@ -235,7 +234,7 @@ public final class DialogosFX {
         HBox botones = new HBox(8);
         botones.setAlignment(Pos.CENTER_RIGHT);
         Button principal;
-        Runnable cerrar = () -> modal.hide(true);
+        Runnable cerrar = () -> cerrar(modal);
         Runnable cancelarYCerrar = () -> {
             cerrar.run();
             if (alCancelar != null) {
@@ -281,9 +280,48 @@ public final class DialogosFX {
                 e.consume();
             }
         });
+        mostrarEn(modal, caja, principal);
+    }
+
+    private static final String CERRANDO = "sicra.dialogo.cerrando";
+
+    /**
+     * Cierra con animación. ModalPane pone {@code display=false} al instante, pero su animación de salida sigue y al
+     * terminar oculta la capa, aunque ya muestre otro diálogo; por eso se marca la capa como «cerrando» mientras
+     * dura esa animación (ver {@link #mostrarEn}).
+     */
+    private static void cerrar(ModalPane modal) {
+        if (!modal.isDisplay()) {
+            return;
+        }
+        PauseTransition salida = new PauseTransition(ModalPane.DEFAULT_DURATION_OUT.add(Duration.millis(60)));
+        java.util.List<Runnable> enEspera = new java.util.ArrayList<>();
+        salida.setOnFinished(e -> {
+            modal.getProperties().remove(CERRANDO);
+            enEspera.forEach(Runnable::run);
+        });
+        modal.getProperties().put(CERRANDO, enEspera);
+        modal.hide(true);
+        salida.play();
+    }
+
+    /**
+     * Muestra {@code caja} en la capa. Si el diálogo anterior aún se está desvaneciendo (p. ej. un aviso que llega a
+     * los pocos milisegundos de pulsar «Eliminar»), espera a que termine: mostrado durante la animación de cierre,
+     * ésta lo ocultaría al acabar y el usuario no vería nada.
+     */
+    @SuppressWarnings("unchecked")
+    private static void mostrarEn(ModalPane modal, Region caja, Node foco) {
+        Object cerrando = modal.getProperties().get(CERRANDO);
+        if (cerrando instanceof java.util.List<?> enEspera) {
+            ((java.util.List<Runnable>) enEspera).add(() -> mostrarEn(modal, caja, foco));
+            return;
+        }
         modal.setPersistent(true);   // un clic fuera no lo cierra: hay que elegir
         modal.show(caja);
-        Platform.runLater(principal::requestFocus);
+        if (foco != null) {
+            Platform.runLater(foco::requestFocus);
+        }
     }
 
     /** Sin RaizFX (pantalla no estándar): Alert de JavaFX. */

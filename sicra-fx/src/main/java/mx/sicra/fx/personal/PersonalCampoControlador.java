@@ -87,7 +87,7 @@ public class PersonalCampoControlador {
     private void iniciarPersonal() {
         var id = tabla.columnaTexto("ID", f -> String.valueOf(f.id()));
         id.setComparator(java.util.Comparator.comparingInt(Integer::parseInt));
-        id.getStyleClass().add("alinear-derecha");
+        id.getStyleClass().add("alinear-centro");
         id.setPrefWidth(55);
         tabla.columnaTexto("Nombre", FichaEmpleado::nombre).setPrefWidth(240);
         tabla.columnaTexto("Grupo", f -> f.grupo().isEmpty() ? "— sin grupo —" : f.grupo()).setPrefWidth(150);

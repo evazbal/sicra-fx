@@ -128,7 +128,7 @@ public class TablaFX<T> extends TableView<T> {
     }
 
     /**
-     * Id / folio del registro: entero sin separador de miles (se lee y se dicta tal cual), angosto, a la derecha y en
+     * Id / folio del registro: entero sin separador de miles (se lee y se dicta tal cual), angosto, centrado y en
      * la primera posición. Sirve de guía para ligar el registro con otros módulos y reportes. Un id 0 o negativo (aún
      * sin guardar) se muestra vacío.
      */
@@ -143,7 +143,7 @@ public class TablaFX<T> extends TableView<T> {
                 setText(vacia || n == null || n.longValue() <= 0 ? null : String.valueOf(n.longValue()));
             }
         });
-        c.getStyleClass().add("alinear-derecha");
+        c.getStyleClass().add("alinear-centro");
         c.setPrefWidth(70);
         c.setMaxWidth(90);
         getColumns().add(0, c);

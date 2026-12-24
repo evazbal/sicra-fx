@@ -194,6 +194,7 @@ final class DestinoPanel {
             }
         });
         fecha.setPrefWidth(90);
+        lista.columnaId("ID", AreaAplicacion::idAplicacion);
         lista.columnaTexto("Descripción", AreaAplicacion::descripcion).setPrefWidth(200);
         var area = lista.columnaTexto("Área", AreaAplicacion::texto);
         area.setPrefWidth(110);
