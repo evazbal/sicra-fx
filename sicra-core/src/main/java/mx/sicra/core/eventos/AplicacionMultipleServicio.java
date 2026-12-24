@@ -97,8 +97,8 @@ public class AplicacionMultipleServicio {
     }
 
     /**
-     * Revisa la captura TOTAL (la de {@link EventosServicio}) y que un insumo a mano no esté dos veces; como mucho
-     * una aplicación del programa.
+     * Revisa la captura TOTAL (la de {@link EventosServicio}) y que un insumo a mano no esté dos veces. Puede llevar
+     * varias aplicaciones del programa (sin repetir), p. ej. las de un reporte del móvil (decisión 24-dic-2026).
      */
     public static CapturaActividad validarCaptura(CapturaActividad total) {
         EventosServicio.validar(total, null);
@@ -110,9 +110,6 @@ public class AplicacionMultipleServicio {
             if (i.fraccion() != 1.0) {
                 throw new IllegalArgumentException("Los insumos a mano llevan su cantidad total (fracción 1)");
             }
-        }
-        if (total.aplicaciones().size() > 1) {
-            throw new ErrorNegocio("Aplicación Múltiple registra una sola aplicación del programa a la vez.");
         }
         return total;
     }

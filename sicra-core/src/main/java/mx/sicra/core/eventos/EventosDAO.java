@@ -428,6 +428,10 @@ public class EventosDAO implements EventosRepositorio {
 
     private void enTransaccion(Trabajo t) throws SQLException {
         try (Connection c = conexiones.abrir()) {
+            if (!c.getAutoCommit()) {
+                t.en(c);   // ya en la transacción de quien llama (p. ej. validar un reporte del móvil): él la cierra
+                return;
+            }
             boolean auto = c.getAutoCommit();
             c.setAutoCommit(false);
             try {

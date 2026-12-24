@@ -193,7 +193,9 @@ public class CapturaCampoFX extends VBox {
         tablaInsumos.setMensajeVacio(multiple ? "Sin insumos a repartir: use «Agregar…»" : "Sin insumos capturados a mano");
         tablaMO.setMensajeVacio(multiple ? "Sin mano de obra: use «Agregar…» (unidades TOTALES de la boleta)"
                 : "Sin mano de obra: use «Agregar…»");
-        tablaInsumos.getColumns().stream().filter(c -> "Origen".equals(c.getText()))
+        // al capturar una AM la cantidad es la TOTAL: lo de cada melga se ve después, en cada actividad
+        tablaInsumos.getColumns().stream()
+                .filter(c -> "Origen".equals(c.getText()) || "Aplicado a la melga".equals(c.getText()))
                 .forEach(c -> c.setVisible(!multiple));
         // en la AM «por tarea» siempre es 1 (lo pone el núcleo al repartir): no se captura
         tablaMO.getColumns().stream().filter(c -> "Por tarea".equals(c.getText()))
@@ -264,6 +266,8 @@ public class CapturaCampoFX extends VBox {
                 .alCambiar(f -> revisar()).columna().setPrefWidth(85);
         tablaInsumos.columnaTexto("Origen", f -> f.base.deAplicacionMultiple()
                 ? "Aplicación Múltiple (" + DOS.format(f.base.fraccion() * 100) + " %)" : "").setPrefWidth(150);
+        // lo que realmente recibió ESTA melga (cantidad × su parte); el importe sale de aquí
+        tablaInsumos.columnaDecimal("Aplicado a la melga", f -> f.renglon().consumo(), 4).setPrefWidth(120);
         tablaInsumos.columnaDecimal("Importe", f -> f.renglon().importe(), 2).setPrefWidth(95);
         tablaInsumos.setFilaAtenuada(f -> f.base.deAplicacionMultiple());
         tablaInsumos.setMensajeVacio("Sin insumos capturados a mano");

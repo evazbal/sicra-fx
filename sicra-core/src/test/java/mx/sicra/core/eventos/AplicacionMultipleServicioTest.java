@@ -86,7 +86,7 @@ class AplicacionMultipleServicioTest {
     }
 
     @Test
-    void capturaTotalSinRepetirInsumosNiDosAplicaciones() {
+    void capturaTotalSinRepetirInsumosNiAplicaciones() {
         assertThrows(ErrorNegocio.class, () -> AplicacionMultipleServicio.validarCaptura(CapturaActividad.VACIA));
         assertThrows(ErrorNegocio.class, () -> AplicacionMultipleServicio.validarCaptura(new CapturaActividad(
                 List.of(), List.of(EventosServicioTest.insumo(0, 5, 1), EventosServicioTest.insumo(0, 3, 1)),
@@ -96,8 +96,11 @@ class AplicacionMultipleServicioTest {
                 List.of())));
         var dos = new RenglonAplicacion(0, 851, "OTRA", 1, 10,
                 List.of(new RenglonInsumoCampo(0, 42, "X", "kg", 12, 1, 1, 1, 851)));
+        // varias aplicaciones del programa sí (p. ej. un reporte del móvil, 24-dic-2026); la misma dos veces no
+        AplicacionMultipleServicio.validarCaptura(new CapturaActividad(List.of(), List.of(),
+                List.of(aplicacion(1), dos)));
         assertThrows(ErrorNegocio.class, () -> AplicacionMultipleServicio.validarCaptura(new CapturaActividad(
-                List.of(), List.of(), List.of(aplicacion(1), dos))));
+                List.of(), List.of(), List.of(dos, dos))));
     }
 
     @Test
