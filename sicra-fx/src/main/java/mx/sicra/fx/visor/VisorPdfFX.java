@@ -211,7 +211,8 @@ public final class VisorPdfFX {
     /** Rotación de VISTA por página (90/180/270, sentido horario). */
     private final Map<Integer, Integer> rot = new HashMap<>();
     private double zoom = 1;
-    private Ajuste ajuste = Ajuste.ANCHO;
+    /** Al abrir, la primera página completa a la vista (ajustada a la ventana). */
+    private Ajuste ajuste = Ajuste.PAGINA;
     private final BooleanProperty hayDocumento = new SimpleBooleanProperty(false);
     private final BooleanProperty enBD;
 
@@ -463,7 +464,8 @@ public final class VisorPdfFX {
             marco.titular(opciones.titulo().equals("SiCRA - Visor de PDF") && !nombre.isBlank()
                     ? nombre + " · SiCRA" : opciones.titulo());
         }
-        ajuste = Ajuste.ANCHO;
+        paginaActual = 0;               // un documento nuevo se ajusta a su primera página
+        ajuste = Ajuste.PAGINA;
         // el ajuste necesita el tamaño real del área: se hace cuando la escena ya se dibujó
         Platform.runLater(() -> {
             aplicarAjuste();
