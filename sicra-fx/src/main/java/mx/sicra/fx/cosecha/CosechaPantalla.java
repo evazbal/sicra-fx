@@ -337,7 +337,10 @@ final class CosechaPantalla {
     private Node pie() {
         Button cobranza = new Button("Cobranza…", new FontIcon("mdi2c-cash-multiple"));
         cobranza.setTooltip(new Tooltip("Abonos y saldos de los embarques"));
-        cobranza.setOnAction(e -> anfitrion(w -> opciones.anfitrion().cobranza(w)));
+        cobranza.setOnAction(e -> {
+            int id = original == null || original.embarque().esNuevo() ? 0 : original.embarque().id();
+            anfitrion(w -> opciones.anfitrion().cobranza(w, id));
+        });
         cobranza.setVisible(opciones.anfitrion() != null);
         cobranza.setManaged(opciones.anfitrion() != null);
         BarraAccionesFX barra = new BarraAccionesFX();

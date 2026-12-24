@@ -22,6 +22,9 @@ public interface CobranzaRepositorio {
     /** Situación de cobro de un embarque; vacío si ya no existe. */
     Optional<ResumenCobranza> resumen(int idEmbarque) throws SQLException;
 
+    /** Lotes de la empresa («NOMBRE / CICLO»), para el filtro de reportes. */
+    List<LoteCobranza> lotes(int idEmpresa) throws SQLException;
+
     /** Abonos del embarque por fecha. */
     List<Pago> pagos(int idEmbarque) throws SQLException;
 

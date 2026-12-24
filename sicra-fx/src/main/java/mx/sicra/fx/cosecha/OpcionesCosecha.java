@@ -13,7 +13,7 @@ public record OpcionesCosecha(int idEmpresa, String empresa, Anfitrion anfitrion
     /** Pantallas de SiCRA que aún son Swing. Se llaman en el hilo de Swing. */
     public interface Anfitrion {
 
-        /** Cobranza de embarques. */
-        void cobranza(java.awt.Window w);
+        /** Cobranza de embarques, con {@code idEmbarque} elegido (0 = ninguno). */
+        void cobranza(java.awt.Window w, int idEmbarque);
     }
 }

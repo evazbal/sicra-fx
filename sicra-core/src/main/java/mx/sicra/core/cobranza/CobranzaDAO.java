@@ -101,6 +101,22 @@ public class CobranzaDAO implements CobranzaRepositorio {
     }
 
     @Override
+    public List<LoteCobranza> lotes(int idEmpresa) throws SQLException {
+        List<LoteCobranza> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                "SELECT l.idLote, l.NombreLote, l.Ciclo FROM lotes l INNER JOIN predios p ON p.idPredio = l.idPredio "
+                + "WHERE p.idEmpresa = ? ORDER BY l.NombreLote, l.Ciclo")) {
+            ps.setInt(1, idEmpresa);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    l.add(new LoteCobranza(rs.getInt(1), texto(rs.getString(2)) + " / " + texto(rs.getString(3))));
+                }
+            }
+        }
+        return l;
+    }
+
+    @Override
     public List<Pago> pagos(int idEmbarque) throws SQLException {
         List<Pago> l = new ArrayList<>();
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(

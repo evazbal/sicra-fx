@@ -54,6 +54,11 @@ public class CobranzaServicio {
         return repo.embarques(idEmpresa);
     }
 
+    /** Lotes de la empresa, para el filtro de reportes. */
+    public List<LoteCobranza> lotes(int idEmpresa) throws SQLException {
+        return repo.lotes(idEmpresa);
+    }
+
     /** El embarque con sus abonos; vacío si ya no existe. */
     public Optional<CuentaEmbarque> cuenta(int idEmbarque) throws SQLException {
         return cuenta(repo, idEmbarque);
