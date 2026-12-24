@@ -122,6 +122,18 @@ public class FitoDAO implements FitoRepositorio {
         }
     }
 
+    @Override
+    public java.util.Map<Integer, Integer> fichasPorCultivo() throws SQLException {
+        java.util.Map<Integer, Integer> m = new java.util.HashMap<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                "SELECT idCultivo, COUNT(*) FROM fito_ficha GROUP BY idCultivo"); ResultSet r = ps.executeQuery()) {
+            while (r.next()) {
+                m.put(r.getInt(1), r.getInt(2));
+            }
+        }
+        return m;
+    }
+
     // -------------------------------------------------------------------- agentes
 
     @Override

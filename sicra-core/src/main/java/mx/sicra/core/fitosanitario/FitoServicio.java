@@ -47,6 +47,24 @@ public class FitoServicio {
         return repo.cultivos();
     }
 
+    /**
+     * El cultivo con el que conviene abrir: el que tiene más fichas (empate o ninguna: el primero de la lista). No
+     * supone ningún cultivo en particular.
+     */
+    public int cultivoInicial(java.util.Collection<Integer> cultivos) throws SQLException {
+        java.util.Map<Integer, Integer> n = repo.fichasPorCultivo();
+        int mejor = 0;
+        int max = -1;
+        for (int id : cultivos) {
+            int k = n.getOrDefault(id, 0);
+            if (k > max) {
+                max = k;
+                mejor = id;
+            }
+        }
+        return mejor;
+    }
+
     public LinkedHashMap<Integer, String> etapas(int idCultivo) throws SQLException {
         return repo.etapas(idCultivo);
     }

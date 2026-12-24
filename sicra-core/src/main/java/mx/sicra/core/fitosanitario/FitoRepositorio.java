@@ -25,6 +25,9 @@ public interface FitoRepositorio {
 
     Optional<Integer> cultivoPorNombre(String nombre) throws SQLException;
 
+    /** Cuántas fichas hay por cultivo (id → número). */
+    java.util.Map<Integer, Integer> fichasPorCultivo() throws SQLException;
+
     /** Agentes activos; {@code tipo} null = todos; {@code texto} en nombre común o científico. */
     List<Agente> agentes(TipoAgente tipo, String texto) throws SQLException;
 

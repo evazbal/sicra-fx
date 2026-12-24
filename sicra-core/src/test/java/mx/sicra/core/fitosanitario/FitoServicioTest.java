@@ -123,6 +123,10 @@ class FitoServicioTest {
         assertEquals("suelo pesado", c.ficha().predisposiciones().get(0).notas());
         CapturaFito otra = servicio.captura(c.agente().id(), idCultivo, cultivo);
         assertTrue(otra.mismoContenido(c));
+        assertEquals(cuenta("SELECT COUNT(*) FROM fito_ficha"),
+                dao.fichasPorCultivo().values().stream().mapToInt(Integer::intValue).sum());
+        int inicial = servicio.cultivoInicial(dao.cultivos().keySet());
+        assertTrue(dao.fichasPorCultivo().getOrDefault(inicial, 0) >= dao.fichasPorCultivo().getOrDefault(idCultivo, 0));
         // guardar lo mismo: sin cambios, nada se escribe
         assertInstanceOf(Guardado.SinCambios.class, servicio.guardar(otra, otra));
     }

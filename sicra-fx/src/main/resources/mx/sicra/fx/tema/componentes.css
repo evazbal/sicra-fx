@@ -224,3 +224,14 @@
 .indicador-trabajo .progress-bar > .bar { -fx-background-color: -color-accent-emphasis; }
 .indicador-trabajo .progress-bar > .track { -fx-background-color: -color-accent-muted; }
 .indicador-trabajo-texto { -fx-text-fill: -color-accent-fg; -fx-font-weight: bold; }
+
+/* Fitosanitario integral: tipo de agente en la lista (tokens del tema, sin morados) */
+.pildora-fito {
+    -fx-padding: 1 8;
+    -fx-background-radius: 10;
+    -fx-font-size: 0.85em;
+    -fx-font-weight: bold;
+}
+.pildora-fito.plaga { -fx-background-color: -color-warning-muted; -fx-text-fill: -color-warning-fg; }
+.pildora-fito.enfermedad { -fx-background-color: -color-accent-muted; -fx-text-fill: -color-accent-fg; }
+.pildora-fito.maleza { -fx-background-color: -color-success-muted; -fx-text-fill: -color-success-fg; }
