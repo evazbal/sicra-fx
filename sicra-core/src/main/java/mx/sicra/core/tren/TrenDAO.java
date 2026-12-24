@@ -22,10 +22,11 @@ import mx.sicra.core.datos.ProveedorConexion;
  */
 public class TrenDAO {
 
-    private static final String SQL = "SELECT idMelga, idEmpresa, idLote, idCiclo, idCultivo, idVariedad, "
-            + "FertilidadSuelo, NombrePredio, NombreLote, identificacionMelga, Superficie, NoPlantas, fechaSiembra, "
-            + "fechaInduccion, cosechada, idGrupoCultivo, claveGrupo, UsaInduccionFloral, cosechaObjetivo, "
-            + "origenCosechaObjetivo FROM v_tren_melga ";
+    private static final String SQL = "SELECT v.idMelga, v.idEmpresa, l.idPredio, v.idLote, v.idCiclo, v.idCultivo, "
+            + "v.idVariedad, v.FertilidadSuelo, v.NombrePredio, v.NombreLote, v.identificacionMelga, v.Superficie, "
+            + "v.NoPlantas, v.fechaSiembra, v.fechaInduccion, v.cosechada, v.idGrupoCultivo, v.claveGrupo, "
+            + "v.UsaInduccionFloral, v.cosechaObjetivo, v.origenCosechaObjetivo "
+            + "FROM v_tren_melga v JOIN lotes l ON l.idLote = v.idLote ";
 
     private final ProveedorConexion conexiones;
 
@@ -37,11 +38,11 @@ public class TrenDAO {
     record Filtro(String where, int valor, Collection<Integer> ids) {
 
         static Filtro empresa(int idEmpresa) {
-            return new Filtro("WHERE idEmpresa = ? ", idEmpresa, null);
+            return new Filtro("WHERE v.idEmpresa = ? ", idEmpresa, null);
         }
 
         static Filtro lote(int idLote) {
-            return new Filtro("WHERE idLote = ? ", idLote, null);
+            return new Filtro("WHERE v.idLote = ? ", idLote, null);
         }
 
         static Filtro melgas(Collection<Integer> ids) {
@@ -63,14 +64,14 @@ public class TrenDAO {
             if (in.length() == 0) {
                 return l;
             }
-            where = "WHERE idMelga IN (" + in + ") ";
+            where = "WHERE v.idMelga IN (" + in + ") ";
         } else {
             where = f.where();
         }
         try (Connection c = conexiones.abrir()) {
             ParametrosTren p = parametros(c);
             Map<String, List<EtapaCultivo>> cache = new HashMap<>();
-            try (PreparedStatement ps = c.prepareStatement(SQL + where + "ORDER BY NombreLote, fechaSiembra")) {
+            try (PreparedStatement ps = c.prepareStatement(SQL + where + "ORDER BY v.NombreLote, v.fechaSiembra")) {
                 if (f.ids() == null) {
                     ps.setInt(1, f.valor());
                 }
@@ -128,7 +129,7 @@ public class TrenDAO {
         }
         LocalDate io = objetivo == null ? null : objetivo.minusDays(p.cosechaPostInduccion());
         Integer desfase = induccion != null && io != null ? (int) ChronoUnit.DAYS.between(io, induccion) : null;
-        return new MelgaTren(rs.getInt("idMelga"), rs.getInt("idEmpresa"), rs.getInt("idLote"), rs.getInt("idCiclo"),
+        return new MelgaTren(rs.getInt("idMelga"), rs.getInt("idEmpresa"), rs.getInt("idPredio"), rs.getInt("idLote"), rs.getInt("idCiclo"),
                 rs.getInt("idCultivo"), idVariedad, rs.getString("FertilidadSuelo"), rs.getString("NombrePredio"),
                 rs.getString("NombreLote"), rs.getString("identificacionMelga"), rs.getDouble("Superficie"),
                 rs.getInt("NoPlantas"), siembra, induccion, cosechada, idGrupo, claveGrupo,

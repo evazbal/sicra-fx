@@ -13,7 +13,7 @@ import java.time.LocalDate;
  * @param cicloObjetivoDias     días de la siembra a la cosecha objetivo (si es positivo)
  * @param desfaseInduccionDias  inducción real − inducción objetivo (+ tarde, − antes); null si falta alguna
  */
-public record MelgaTren(int idMelga, int idEmpresa, int idLote, int idCiclo, int idCultivo, Integer idVariedad,
+public record MelgaTren(int idMelga, int idEmpresa, int idPredio, int idLote, int idCiclo, int idCultivo, Integer idVariedad,
         String fertilidadSuelo, String predio, String lote, String melga, double superficie, int plantas,
         LocalDate siembra, LocalDate induccion, boolean cosechada, int idGrupoCultivo, String claveGrupo,
         boolean usaInduccionFloral, LocalDate cosechaObjetivo, String origenCosechaObjetivo, Integer cicloObjetivoDias,
