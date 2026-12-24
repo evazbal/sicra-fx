@@ -2,8 +2,9 @@ package mx.sicra.core.cosecha;
 
 /**
  * FUENTE ÚNICA de los cálculos de cosecha: piezas por bloque, importe, peso promedio y reparto del peso (e importe) de
- * un embarque entre sus bloques. La pantalla de Cosecha, los reportes y la IA deben usar estos métodos (o los
- * fragmentos SQL de aquí) para que todos den el mismo número.
+ * un embarque entre sus bloques. En Java, para lo que la pantalla calcula antes de guardar; en SQL la misma regla vive
+ * en las vistas {@code v_embarque_piezas} y {@code v_cosecha_bloque} (migración V249), que leen los reportes y el
+ * núcleo. La prueba {@code VistasCosechaCobranzaTest} comprueba que ambas den lo mismo con los datos reales.
  *
  * <p>Modelo de estibas: piezas = estibas × tendidos de alto × piezas por tendido (así se apila la fruta de piña al
  * cosecharla). Reparto: los kg del embarque se reparten entre bloques en proporción a sus piezas; un embarque sin piezas
@@ -38,26 +39,5 @@ public final class CalculoCosecha {
     public static double importeDeBloque(double pesoNetoEmbarque, double precio, double piezasBloque,
             double piezasEmbarque) {
         return kgDeBloque(pesoNetoEmbarque, piezasBloque, piezasEmbarque) * precio;
-    }
-
-    /** Piezas de un renglón de {@code cosechadetalle} en SQL, p. ej. {@code piezasSql("cd")}. */
-    public static String piezasSql(String aliasDetalle) {
-        String a = aliasDetalle == null || aliasDetalle.isBlank() ? "" : aliasDetalle + ".";
-        return "(" + a + "NoEstibas * " + a + "AltoEstiba * " + a + "FrutaXTendido)";
-    }
-
-    /** Piezas totales de un embarque en SQL (subconsulta sobre {@code cosechadetalle}). */
-    public static String piezasEmbarqueSql(String aliasEmbarque) {
-        return "(SELECT SUM(" + piezasSql("cdx") + ") FROM cosechadetalle cdx WHERE cdx.idEmbarques = "
-                + aliasEmbarque + ".idEmbarques)";
-    }
-
-    /**
-     * Kg del embarque que corresponden al renglón de detalle, en SQL (null si el embarque no tiene piezas), p. ej.
-     * {@code kgDeBloqueSql("e", "cd")}.
-     */
-    public static String kgDeBloqueSql(String aliasEmbarque, String aliasDetalle) {
-        return "(" + aliasEmbarque + ".PesoNeto * " + piezasSql(aliasDetalle) + " / NULLIF("
-                + piezasEmbarqueSql(aliasEmbarque) + ", 0))";
     }
 }

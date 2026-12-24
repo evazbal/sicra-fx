@@ -126,10 +126,9 @@ class CosechaServicioTest {
                 .findFirst().orElseThrow();
         assertEquals(c.piezas(), r.piezas(), 1e-9);
         assertEquals(0, r.abonos());
-        // el reparto en SQL (fuente única) suma el peso del embarque
-        try (ResultSet rs = real.createStatement().executeQuery("SELECT SUM(" + CalculoCosecha.kgDeBloqueSql("e", "cd")
-                + ") FROM embarques e JOIN cosechadetalle cd ON cd.idEmbarques = e.idEmbarques WHERE e.idEmbarques = "
-                + c.embarque().id())) {
+        // el reparto en SQL (vista de V249, fuente única) suma el peso del embarque
+        try (ResultSet rs = real.createStatement().executeQuery("SELECT SUM(Kg) FROM v_cosecha_bloque "
+                + "WHERE idEmbarques = " + c.embarque().id())) {
             rs.next();
             assertEquals(12_345.5, rs.getDouble(1), 1e-6);
         }

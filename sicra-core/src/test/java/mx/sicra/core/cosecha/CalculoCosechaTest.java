@@ -42,12 +42,6 @@ class CalculoCosechaTest {
     }
 
     @Test
-    void fragmentosSql() {
-        assertEquals("(cd.NoEstibas * cd.AltoEstiba * cd.FrutaXTendido)", CalculoCosecha.piezasSql("cd"));
-        assertEquals("(NoEstibas * AltoEstiba * FrutaXTendido)", CalculoCosecha.piezasSql(null));
-    }
-
-    @Test
     void reglas() {
         CapturaEmbarque ok = new CapturaEmbarque(embarque(9000, 4), List.of(bloque(1, 10, 6, 25)));
         ReglasCosecha.validar(ok);

@@ -19,11 +19,6 @@ import mx.sicra.core.lotes.RegistroCambios;
 /** {@link CosechaRepositorio} sobre MySQL. */
 public class CosechaDAO implements CosechaRepositorio {
 
-    private static final String LOTES_EMBARQUE = "COALESCE((SELECT GROUP_CONCAT(DISTINCT CONCAT(l.NombreLote, ' / ', "
-            + "l.Ciclo) ORDER BY l.NombreLote SEPARATOR ' | ') FROM cosechadetalle cd "
-            + "INNER JOIN melgas m ON m.idMelga = cd.idMelga INNER JOIN lotes l ON l.idLote = m.idLote "
-            + "WHERE cd.idEmbarques = e.idEmbarques), '')";
-
     private final ProveedorConexion conexiones;
     private final RegistroCambios cambios;
 
@@ -77,10 +72,12 @@ public class CosechaDAO implements CosechaRepositorio {
     public List<ResumenEmbarque> embarques(int idEmpresa) throws SQLException {
         List<ResumenEmbarque> l = new ArrayList<>();
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
+                // Lote/ciclo, piezas y abonos: vistas de V249 (fuente única, las mismas de los reportes)
                 "SELECT e.idEmbarques, e.Fecha, e.Comprador, e.DestinoFruta, e.TipoTransporte, e.PesoNeto, "
-                + "e.PrecioVenta, " + LOTES_EMBARQUE + ", COALESCE(" + CalculoCosecha.piezasEmbarqueSql("e") + ", 0), "
-                + "(SELECT COUNT(*) FROM cobranza_embarques ce WHERE ce.idEmbarques = e.idEmbarques) "
-                + "FROM embarques e WHERE e.idEmpresa = ? ORDER BY e.Fecha DESC, e.idEmbarques DESC")) {
+                + "e.PrecioVenta, v.LoteCiclo, COALESCE(p.Piezas, 0), v.NumPagos "
+                + "FROM embarques e INNER JOIN v_embarque_cobranza v ON v.idEmbarques = e.idEmbarques "
+                + "LEFT JOIN v_embarque_piezas p ON p.idEmbarques = e.idEmbarques "
+                + "WHERE e.idEmpresa = ? ORDER BY e.Fecha DESC, e.idEmbarques DESC")) {
             ps.setInt(1, idEmpresa);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -161,7 +158,7 @@ public class CosechaDAO implements CosechaRepositorio {
     @Override
     public Cobros cobros(int idEmbarque) throws SQLException {
         try (Connection c = conexiones.abrir(); PreparedStatement ps = c.prepareStatement(
-                "SELECT COUNT(*), COALESCE(SUM(Importe), 0) FROM cobranza_embarques WHERE idEmbarques = ?")) {
+                "SELECT NumPagos, Cobrado FROM v_embarque_cobranza WHERE idEmbarques = ?")) {
             ps.setInt(1, idEmbarque);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? new Cobros(rs.getInt(1), rs.getDouble(2)) : Cobros.NINGUNO;
