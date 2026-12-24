@@ -830,7 +830,12 @@ public final class VisorPdfFX {
         final ImageView img = new ImageView();
         final Pane capa = new Pane();
         double zoomDibujado = -1;
-        boolean pedida;
+        /**
+         * Generación del dibujo en cola (-1 = ninguno). Va por generación y no como «sí/no»: si el zoom se reajusta
+         * mientras el dibujo espera, ese dibujo se descarta por viejo y la página debe poder pedirse otra vez (antes
+         * quedaba marcada como pedida y en blanco hasta redimensionar la ventana).
+         */
+        int genPedida = -1;
 
         PaginaVista(int i) {
             this.i = i;
@@ -847,21 +852,21 @@ public final class VisorPdfFX {
         }
 
         void invalidar() {
-            pedida = false;
+            genPedida = -1;
         }
 
         void soltar() {
             img.setImage(null);
             zoomDibujado = -1;
-            pedida = false;
+            genPedida = -1;
         }
 
         void pedir() {
-            if (pedida || (img.getImage() != null && Math.abs(zoomDibujado - zoom) < 1e-6)) {
+            int gen = generacion.get();
+            if (genPedida == gen || (img.getImage() != null && Math.abs(zoomDibujado - zoom) < 1e-6)) {
                 return;
             }
-            pedida = true;
-            int gen = generacion.get();
+            genPedida = gen;
             double z = zoom;
             int r = rotacion(i);
             double lado = Math.max(tam.get(i)[0], tam.get(i)[1]);
@@ -869,6 +874,7 @@ public final class VisorPdfFX {
             byte[] bytes = pdf;
             hiloPaginas.submit(() -> {
                 if (liberado || gen != generacion.get()) {
+                    Platform.runLater(() -> listo(gen));
                     return;
                 }
                 try {
@@ -882,12 +888,22 @@ public final class VisorPdfFX {
                             img.setImage(fx);
                             zoomDibujado = z;
                         }
-                        pedida = false;
+                        listo(gen);
                     });
                 } catch (Throwable t) {
-                    Platform.runLater(() -> pedida = false);
+                    Platform.runLater(() -> listo(gen));
                 }
             });
+        }
+
+        /** Terminó (o se descartó) el dibujo de la generación {@code gen}; si quedó viejo, pide el de la actual. */
+        private void listo(int gen) {
+            if (genPedida == gen) {
+                genPedida = -1;
+            }
+            if (gen != generacion.get() && !liberado && hayDocumento.get()) {
+                pedirVisibles();
+            }
         }
     }
 
