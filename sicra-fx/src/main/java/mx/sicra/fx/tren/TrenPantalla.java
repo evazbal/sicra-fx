@@ -201,17 +201,17 @@ final class TrenPantalla {
                 + "consume IA)"));
         aporte.setOnAction(e -> enSwing(w -> anfitrion.aportePdf(w, Map.copyOf(referenciaPorCultivo))));
 
-        cmbHistorial.setPrefWidth(300);
+        cmbHistorial.setPrefWidth(400);
         cmbHistorial.setPromptText("Sin interpretaciones guardadas");
-        cmbHistorial.setConverter(convertidor(i -> (i.fecha() == null ? "-" : DIA_HORA.format(i.fecha())) + "  ·  "
-                + i.melgas() + " melgas, " + i.enAlerta() + " en alerta"));
-        Button ver = new Button("Ver PDF", new FontIcon("mdi2f-file-pdf-box"));
-        ver.setTooltip(new Tooltip("El PDF de la interpretación elegida, sin volver a consultar a la IA"));
+        cmbHistorial.setConverter(convertidor(i -> (i.fecha() == null ? "-" : DIA_HORA.format(i.fecha()))
+                + antiguedad(i) + "  ·  " + i.melgas() + " melgas, " + i.enAlerta() + " en alerta"));
+        cmbHistorial.setTooltip(new Tooltip("Interpretaciones de IA guardadas. Cada una conserva el estado de las "
+                + "melgas del día en que se hizo (su corte), no el de hoy."));
+        Button ver = new Button("Ver PDF del corte", new FontIcon("mdi2f-file-pdf-box"));
+        ver.setTooltip(new Tooltip("El PDF de la interpretación elegida, con las etapas y alertas de la fecha de ese "
+                + "corte (no las de hoy), sin volver a consultar a la IA"));
         ver.disableProperty().bind(cmbHistorial.valueProperty().isNull());
-        ver.setOnAction(e -> {
-            Interpretacion i = cmbHistorial.getValue();
-            enSwing(w -> anfitrion.verInterpretacion(w, i.id()));
-        });
+        ver.setOnAction(e -> verCorte(cmbHistorial.getValue()));
         Button copiar = new Button("Copiar", new FontIcon("mdi2c-content-copy"));
         copiar.setTooltip(new Tooltip("Copia el texto de la interpretación elegida al portapapeles"));
         copiar.disableProperty().bind(cmbHistorial.valueProperty().isNull().or(ocupado));
@@ -597,6 +597,38 @@ final class TrenPantalla {
             DialogosFX.notificar(raiz, "«" + r.nombre() + "» quedó como referencia predeterminada de "
                     + r.cultivo() + ".");
         }, "fijar la referencia predeterminada");
+    }
+
+    /** Días tras los cuales se avisa que un corte guardado ya no refleja el estado actual. */
+    private static final int DIAS_CORTE_VIGENTE = 7;
+
+    private void verCorte(Interpretacion i) {
+        if (i == null) {
+            return;
+        }
+        long dias = diasDesde(i);
+        if (dias > DIAS_CORTE_VIGENTE) {
+            DialogosFX.confirmar(raiz, "Corte guardado", "Este corte es del " + DIA.format(i.fecha().toLocalDate())
+                    + " (hace " + dias + " días); desde entonces las melgas pudieron cambiar de etapa o de alerta.\n\n"
+                    + "Para el estado actual use esta ventana del Tren o «Interpretar con IA».", "Abrir el corte",
+                    false, () -> enSwing(w -> anfitrion.verInterpretacion(w, i.id())));
+        } else {
+            enSwing(w -> anfitrion.verInterpretacion(w, i.id()));
+        }
+    }
+
+    private static long diasDesde(Interpretacion i) {
+        return i.fecha() == null ? 0
+                : java.time.temporal.ChronoUnit.DAYS.between(i.fecha().toLocalDate(), java.time.LocalDate.now());
+    }
+
+    /** «· hoy», «· ayer», «· hace N días». */
+    private static String antiguedad(Interpretacion i) {
+        if (i.fecha() == null) {
+            return "";
+        }
+        long d = diasDesde(i);
+        return d <= 0 ? " · hoy" : d == 1 ? " · ayer" : " · hace " + d + " días";
     }
 
     private void copiarInterpretacion() {
