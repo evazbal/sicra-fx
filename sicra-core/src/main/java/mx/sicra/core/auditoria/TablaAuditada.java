@@ -30,6 +30,7 @@ public record TablaAuditada(String clave, String nombre, String modulo) {
             new TablaAuditada("devolucionproveedor", "Devoluciones a proveedor", "Almacén"),
             new TablaAuditada("sobrantecampo", "Sobrantes de campo", "Almacén"),
             new TablaAuditada("ajuste_almacen", "Ajustes de inventario", "Almacén"),
+            new TablaAuditada("almacenes", "Almacenes", "Almacén"),
             new TablaAuditada("requisicioninsumos", "Requisiciones de insumos", "Almacén"),
             new TablaAuditada("embarques", "Embarques", "Cosecha"),
             new TablaAuditada("cobranza_embarques", "Cobranza de embarques", "Cobranza"),
