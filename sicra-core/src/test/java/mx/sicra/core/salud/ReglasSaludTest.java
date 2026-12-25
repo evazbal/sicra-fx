@@ -79,6 +79,15 @@ class ReglasSaludTest {
         Hallazgo i = new Hallazgo(Severidad.CRITICO, "Insumos", "I2", "UREA", "…", Destino.INSUMO).insumo(5, "UREA");
         assertEquals("UREA", i.nombre());
         assertEquals(0, i.idLote());
+        assertEquals(11, h.idRegistro());
+        assertEquals("melga", h.tipoRegistro());
+        assertEquals(5, i.idRegistro());
+        Hallazgo a = new Hallazgo(Severidad.AVISO, "Capturas de campo", "C2", "x", "…", Destino.ACTIVIDAD)
+                .actividad(1, 2, 3, 8113);
+        assertEquals(8113, a.idRegistro());
+        Hallazgo n = new Hallazgo(Severidad.AVISO, "Clima y georreferencia", "G5", "Pronóstico", "…", Destino.NINGUNO);
+        assertEquals(0, n.idRegistro());
+        assertEquals("", n.tipoRegistro());
     }
 
     @Test
