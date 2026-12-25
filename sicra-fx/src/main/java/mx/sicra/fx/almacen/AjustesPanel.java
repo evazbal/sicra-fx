@@ -63,6 +63,10 @@ final class AjustesPanel implements AlmacenPantalla.PanelAlmacen {
     static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final DecimalFormat NUM = new DecimalFormat("#,##0.00");
 
+    static String formato(double d) {
+        return NUM.format(d);
+    }
+
     /** Un renglón de la hoja: lo que dice el sistema y lo que se contó (vacío = no se contó). */
     static final class FilaConteo {
         final LineaConteo linea;
@@ -272,7 +276,7 @@ final class AjustesPanel implements AlmacenPantalla.PanelAlmacen {
         p.ocupado.addListener((o, a, b) -> actualizarBotones());
         txtObs.textProperty().addListener((o, a, b) -> actualizarBotones());
         hoja.getSelectionModel().getSelectedItems().addListener((ListChangeListener<FilaConteo>) c -> actualizarBotones());
-        p.almacenFijo.bind(Bindings.isNotEmpty(filas));
+        p.fijarAlmacenMientras(Bindings.isNotEmpty(filas));
         resumir.run();
 
         btnCargar.setOnAction(e -> cargarAlmacen());

@@ -8,28 +8,32 @@ import mx.sicra.core.lotes.RegistroCambios;
  *
  * @param idEmpresa empresa activa
  * @param empresa   razón social, para el título
- * @param idUsuario quien hace los ajustes
+ * @param idUsuario quien hace los movimientos
  * @param pestanas  las que permite el perfil del usuario (cada una es un módulo de permisos)
  * @param inicial   la pestaña con la que abre
  * @param cambios   bitácora de auditoría
+ * @param anfitrion reportes Jasper de SiCRA; puede ser null (sin botones de imprimir)
  * @param alCerrar  al cerrar la ventana; puede ser null
  */
 public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<Pestana> pestanas, Pestana inicial,
-        RegistroCambios cambios, Runnable alCerrar) {
+        RegistroCambios cambios, Anfitrion anfitrion, Runnable alCerrar) {
 
-    /** Las pestañas de la ventana, con el módulo de permisos de SiCRA que corresponde a cada una. */
+    /** Las pestañas de la ventana, con el módulo de permisos de SiCRA y el tema del manual de cada una. */
     public enum Pestana {
-        AJUSTES("Ajustes de inventario", 36, true),
-        ALMACENES("Almacenes", 26, false);
+        ENTRADAS("Entradas", 18, true, "EntradaAlmacen"),
+        AJUSTES("Ajustes de inventario", 36, true, "AjusteInventario"),
+        ALMACENES("Almacenes", 26, false, "GestionAlmacenes");
 
         private final String titulo;
         private final int idModulo;
         private final boolean usaAlmacen;
+        private final String temaAyuda;
 
-        Pestana(String titulo, int idModulo, boolean usaAlmacen) {
+        Pestana(String titulo, int idModulo, boolean usaAlmacen, String temaAyuda) {
             this.titulo = titulo;
             this.idModulo = idModulo;
             this.usaAlmacen = usaAlmacen;
+            this.temaAyuda = temaAyuda;
         }
 
         public String titulo() {
@@ -45,6 +49,21 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
         public boolean usaAlmacen() {
             return usaAlmacen;
         }
+
+        /** Tema del manual (F1). */
+        public String temaAyuda() {
+            return temaAyuda;
+        }
+    }
+
+    /** Reportes que vive en SiCRA (Jasper); se llaman en el hilo de Swing con la ventana como dueña. */
+    public interface Anfitrion {
+
+        /** Formato de una entrada de almacén. */
+        void imprimirEntrada(java.awt.Window w, int idEntrada);
+
+        /** Existencias del almacén (0 = todos los de la empresa). */
+        void reporteInventario(java.awt.Window w, int idAlmacen, String nombreAlmacen);
     }
 
     public OpcionesAlmacen {

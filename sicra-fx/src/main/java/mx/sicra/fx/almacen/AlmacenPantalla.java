@@ -45,8 +45,10 @@ final class AlmacenPantalla {
     final AjustesServicio ajustes;
     private final BorderPane raiz = new BorderPane();
     final BooleanProperty ocupado = new SimpleBooleanProperty();
-    /** La hoja de conteo tiene renglones: el almacén no se cambia hasta procesar o limpiar. */
-    final BooleanProperty almacenFijo = new SimpleBooleanProperty();
+    /** Algún panel tiene trabajo sin guardar ligado al almacén (hoja de conteo, entrada en captura). */
+    private final BooleanProperty almacenFijo = new SimpleBooleanProperty();
+    private javafx.beans.binding.BooleanExpression condicionesFijo = javafx.beans.binding.Bindings.createBooleanBinding(() -> false);
+    final mx.sicra.core.almacen.EntradasServicio entradas;
     private int pendientes;
     private final IndicadorTrabajoFX trabajando = new IndicadorTrabajoFX();
     private final ComboBox<FichaAlmacen> cmbAlmacen = new ComboBox<>();
@@ -72,6 +74,7 @@ final class AlmacenPantalla {
         this.opciones = opciones;
         this.almacenes = new AlmacenesServicio(opciones.cambios());
         this.ajustes = new AjustesServicio(opciones.cambios());
+        this.entradas = new mx.sicra.core.almacen.EntradasServicio(opciones.cambios());
         Label et = new Label("Almacén");
         et.getStyleClass().add("etiqueta-campo");
         cmbAlmacen.setPrefWidth(260);
@@ -88,6 +91,12 @@ final class AlmacenPantalla {
 
     OpcionesAlmacen opciones() {
         return opciones;
+    }
+
+    /** El almacén de arriba no se cambia mientras {@code condicion} sea verdadera (se suma a las de otros paneles). */
+    void fijarAlmacenMientras(javafx.beans.value.ObservableBooleanValue condicion) {
+        condicionesFijo = condicionesFijo.or(javafx.beans.binding.BooleanExpression.booleanExpression(condicion));
+        almacenFijo.bind(condicionesFijo);
     }
 
     ReadOnlyObjectProperty<FichaAlmacen> almacen() {
@@ -181,6 +190,7 @@ final class AlmacenPantalla {
         PanelAlmacen panel = paneles.get(p);
         if (panel == null) {
             panel = switch (p) {
+                case ENTRADAS -> new EntradasPanel(this);
                 case ALMACENES -> new AlmacenesPanel(this);
                 case AJUSTES -> new AjustesPanel(this);
             };
@@ -189,7 +199,7 @@ final class AlmacenPantalla {
             panel.alCambiarAlmacen(cmbAlmacen.getValue());
         }
         barraAlmacen.setVisible(p.usaAlmacen());
-        VentanaFX.de(raiz).ifPresent(v -> v.temaAyuda(p == Pestana.ALMACENES ? "GestionAlmacenes" : "AjusteInventario"));
+        VentanaFX.de(raiz).ifPresent(v -> v.temaAyuda(p.temaAyuda()));
         panel.alMostrar();
     }
 
