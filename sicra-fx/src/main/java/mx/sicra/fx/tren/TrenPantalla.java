@@ -470,7 +470,9 @@ final class TrenPantalla {
         f.setMaxWidth(ANCHO_FICHA);
         f.setCursor(Cursor.HAND);
         Tooltip tip = new Tooltip();
-        tip.setGraphic(detalle(m, a));
+        // En un Group el detalle toma su ancho propio (ANCHO_DETALLE): si el tooltip le pasa el suyo, los textos de
+        // varias líneas se calculan con un ancho casi nulo y la ventanita sale de miles de píxeles de alto.
+        tip.setGraphic(new javafx.scene.Group(detalle(m, a)));
         tip.setShowDelay(Duration.millis(350));
         tip.setShowDuration(Duration.INDEFINITE);
         Tooltip.install(f, tip);
@@ -482,30 +484,33 @@ final class TrenPantalla {
         return f;
     }
 
-    /** Detalle al pasar el mouse: fechas, alerta y el aporte por nutriente. */
+    /** Ancho fijo del detalle: con ancho fijo los textos de varias líneas calculan bien su alto. */
+    private static final double ANCHO_DETALLE = 600;
+
+    /** Detalle al pasar el mouse, compacto: fechas, alerta y el aporte por nutriente en dos columnas. */
     private Node detalle(MelgaTren m, Aporte a) {
-        VBox v = new VBox(4);
-        v.setMaxWidth(460);
-        Label t = new Label(texto(m.predio()) + " · " + texto(m.lote()) + " — " + texto(m.melga()));
-        t.getStyleClass().add("text-bold");
-        v.getChildren().add(t);
+        VBox v = new VBox(3);
+        v.getStyleClass().add("detalle-tren");
+        v.setPrefWidth(ANCHO_DETALLE);
+        v.setMaxWidth(ANCHO_DETALLE);
+        v.setMaxHeight(Region.USE_PREF_SIZE);
+        v.getChildren().add(envuelto(texto(m.predio()) + " · " + texto(m.lote()) + " — " + texto(m.melga()) + "   "
+                + m.diasConUnidad(), "text-bold"));
         StringBuilder f = new StringBuilder("Siembra " + fecha(m.siembra()));
         if (m.usaInduccionFloral()) {
             f.append(" · Inducción ").append(m.induccion() == null ? "sin registrar" : fecha(m.induccion()));
+            if (m.desfaseInduccionDias() != null) {
+                int d = m.desfaseInduccionDias();
+                f.append(d == 0 ? " (el día objetivo)" : " (" + Math.abs(d) + " d " + (d > 0 ? "después" : "antes")
+                        + " de la objetivo)");
+            }
         }
         if (m.cosechaObjetivo() != null) {
-            f.append("\nCosecha objetivo ").append(fecha(m.cosechaObjetivo()));
+            f.append(" · Cosecha obj. ").append(fecha(m.cosechaObjetivo()));
             if (m.origenCosechaObjetivo() != null) {
                 f.append(" (").append(m.origenCosechaObjetivo()).append(")");
             }
         }
-        if (m.desfaseInduccionDias() != null) {
-            int d = m.desfaseInduccionDias();
-            f.append("\nInducción ").append(d == 0 ? "el día objetivo" : Math.abs(d) + " días "
-                    + (d > 0 ? "después" : "antes") + " de la objetivo");
-        }
-        f.append("\n").append(m.diasConUnidad()).append(m.unidad() == UnidadTiempo.DDI
-                ? " (días después de inducción)" : " (días después de siembra)");
         v.getChildren().add(envuelto(f.toString(), null));
         String exp = AlertaTren.explicacion(m.tipoAlerta(), m.etapa());
         if (exp != null) {
@@ -520,23 +525,31 @@ final class TrenPantalla {
                 }
             } else {
                 v.getChildren().add(envuelto("Aporte vs etapa (" + a.edadDias() + " DDS · "
-                        + Math.round(a.pctCiclo()) + " % del ciclo objetivo)", "text-bold"));
-                if (a.suelo() != null) {
-                    v.getChildren().add(envuelto(a.suelo(), "text-muted"));
-                }
-                v.getChildren().add(envuelto("A aplicado · B esperado · C aporte del suelo · %A = A/B · "
-                        + "%C = (A+C)/B, base del estado", "text-muted"));
+                        + Math.round(a.pctCiclo()) + " % del ciclo objetivo)"
+                        + (a.suelo() == null ? "" : " · " + a.suelo()), "text-bold"));
+                v.getChildren().add(envuelto("A aplicado · B esperado · C suelo · %C = (A+C)/B, base del estado",
+                        "text-muted"));
                 v.getChildren().add(tablaNutrientes(a.nutrientes()));
             }
         }
         return v;
     }
 
+    /** Los nutrientes en dos tablas lado a lado (macros | micros), para que el detalle no crezca hacia abajo. */
     private static Node tablaNutrientes(List<Nutriente> l) {
+        int mitad = (l.size() + 1) / 2;
+        HBox h = new HBox(18, tabla(l.subList(0, mitad)));
+        if (mitad < l.size()) {
+            h.getChildren().add(tabla(l.subList(mitad, l.size())));
+        }
+        return h;
+    }
+
+    private static Node tabla(List<Nutriente> l) {
         GridPane g = new GridPane();
-        g.setHgap(12);
-        g.setVgap(2);
-        String[] cab = {"Nutr.", "A", "B", "C", "%A", "%C", "Estado"};
+        g.setHgap(8);
+        g.setVgap(1);
+        String[] cab = {"", "A", "B", "C", "%C", "Estado"};
         for (int i = 0; i < cab.length; i++) {
             Label c = new Label(cab[i]);
             c.getStyleClass().add("text-muted");
@@ -556,13 +569,12 @@ final class TrenPantalla {
             g.add(new Label(dos(n.aplicado())), 1, fila);
             g.add(new Label(dos(n.esperado())), 2, fila);
             g.add(new Label(dos(n.suelo())), 3, fila);
-            g.add(new Label(Math.round(n.pctAplicado()) + " %"), 4, fila);
             Label pc = new Label(Math.round(n.pctCorregido()) + " %");
             pc.getStyleClass().addAll(clase.split(" "));
-            g.add(pc, 5, fila);
+            g.add(pc, 4, fila);
             Label es = new Label(n.estado());
             es.getStyleClass().addAll(clase.split(" "));
-            g.add(es, 6, fila);
+            g.add(es, 5, fila);
             fila++;
         }
         return g;
@@ -743,7 +755,9 @@ final class TrenPantalla {
     private static Label envuelto(String s, String clase) {
         Label l = new Label(s);
         l.setWrapText(true);
-        l.setMaxWidth(460);
+        l.setPrefWidth(ANCHO_DETALLE);
+        l.setMaxWidth(ANCHO_DETALLE);
+        l.setMinHeight(Region.USE_PREF_SIZE);
         if (clase != null) {
             l.getStyleClass().add(clase);
         }
