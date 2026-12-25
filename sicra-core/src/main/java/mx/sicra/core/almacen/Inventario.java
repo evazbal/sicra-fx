@@ -184,7 +184,7 @@ public final class Inventario {
         }
     }
 
-    private static String fmt(double d) {
+    static String fmt(double d) {
         return String.format("%.2f", d);
     }
 }
