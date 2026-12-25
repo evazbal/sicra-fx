@@ -22,6 +22,7 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
     public enum Pestana {
         ENTRADAS("Entradas", 18, true, "EntradaAlmacen"),
         SALIDAS("Salidas", 19, true, "SalidaAlmacen"),
+        TRASPASOS("Traspasos", 27, true, "TraspasosAlmacen"),
         AJUSTES("Ajustes de inventario", 36, true, "AjusteInventario"),
         ALMACENES("Almacenes", 26, false, "GestionAlmacenes");
 
@@ -65,6 +66,9 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
 
         /** Formato de una salida a campo. */
         void imprimirSalida(java.awt.Window w, int idSalida);
+
+        /** Formato de un traspaso entre almacenes. */
+        void imprimirTraspaso(java.awt.Window w, int idTraspaso);
 
         /** Existencias del almacén (0 = todos los de la empresa). */
         void reporteInventario(java.awt.Window w, int idAlmacen, String nombreAlmacen);

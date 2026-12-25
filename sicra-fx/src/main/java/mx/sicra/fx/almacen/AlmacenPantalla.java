@@ -50,6 +50,7 @@ final class AlmacenPantalla {
     private javafx.beans.binding.BooleanExpression condicionesFijo = javafx.beans.binding.Bindings.createBooleanBinding(() -> false);
     final mx.sicra.core.almacen.EntradasServicio entradas;
     final mx.sicra.core.almacen.SalidasServicio salidas;
+    final mx.sicra.core.almacen.TraspasosServicio traspasos;
     private int pendientes;
     private final IndicadorTrabajoFX trabajando = new IndicadorTrabajoFX();
     private final ComboBox<FichaAlmacen> cmbAlmacen = new ComboBox<>();
@@ -77,6 +78,7 @@ final class AlmacenPantalla {
         this.ajustes = new AjustesServicio(opciones.cambios());
         this.entradas = new mx.sicra.core.almacen.EntradasServicio(opciones.cambios());
         this.salidas = new mx.sicra.core.almacen.SalidasServicio(opciones.cambios());
+        this.traspasos = new mx.sicra.core.almacen.TraspasosServicio(opciones.cambios());
         Label et = new Label("Almacén");
         et.getStyleClass().add("etiqueta-campo");
         cmbAlmacen.setPrefWidth(260);
@@ -99,6 +101,22 @@ final class AlmacenPantalla {
     void fijarAlmacenMientras(javafx.beans.value.ObservableBooleanValue condicion) {
         condicionesFijo = condicionesFijo.or(javafx.beans.binding.BooleanExpression.booleanExpression(condicion));
         almacenFijo.bind(condicionesFijo);
+    }
+
+    /** Los almacenes activos de la empresa (los del combo de arriba). */
+    List<FichaAlmacen> almacenesActivos() {
+        return List.copyOf(cmbAlmacen.getItems());
+    }
+
+    /** Cambia el almacén de arriba (p. ej. para un traspaso de regreso); false si no está entre los activos. */
+    boolean elegirAlmacen(int idAlmacen) {
+        for (FichaAlmacen a : cmbAlmacen.getItems()) {
+            if (a.id() == idAlmacen) {
+                cmbAlmacen.setValue(a);
+                return true;
+            }
+        }
+        return false;
     }
 
     ReadOnlyObjectProperty<FichaAlmacen> almacen() {
@@ -194,6 +212,7 @@ final class AlmacenPantalla {
             panel = switch (p) {
                 case ENTRADAS -> new EntradasPanel(this);
                 case SALIDAS -> new SalidasPanel(this);
+                case TRASPASOS -> new TraspasosPanel(this);
                 case ALMACENES -> new AlmacenesPanel(this);
                 case AJUSTES -> new AjustesPanel(this);
             };
