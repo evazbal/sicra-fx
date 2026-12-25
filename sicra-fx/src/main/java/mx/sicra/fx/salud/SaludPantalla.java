@@ -21,6 +21,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
@@ -29,6 +30,7 @@ import javafx.scene.control.SplitPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -45,6 +47,9 @@ import mx.sicra.core.salud.Hallazgo;
 import mx.sicra.core.salud.Hallazgo.Destino;
 import mx.sicra.core.salud.Hallazgo.Severidad;
 import mx.sicra.core.salud.SaludDatosServicio;
+import mx.sicra.core.salud.SaludDatosServicio.Ignorado;
+import mx.sicra.core.salud.SaludDatosServicio.Revision;
+import mx.sicra.core.servicio.ErrorNegocio;
 import mx.sicra.fx.base.TareaFX;
 import mx.sicra.fx.base.VentanaFX;
 import mx.sicra.fx.componentes.DialogosFX;
@@ -55,7 +60,8 @@ import org.kordamp.ikonli.javafx.FontIcon;
 /**
  * Salud de datos: los datos incompletos o contradictorios de la empresa (núcleo {@link SaludDatosServicio}), con
  * resumen por gravedad, filtro por gravedad / área (fichas con su conteo) / palabras, detalle, «Ir a corregir» (doble
- * clic o Enter) y «Copiar» de la lista a la vista para mandarla a quien captura. Solo lee.
+ * clic o Enter), «Ignorar…» con motivo (vuelve si el dato cambia) y «Copiar» de la lista a la vista para mandarla a
+ * quien captura. Lo único que escribe es lo ignorado.
  */
 final class SaludPantalla {
 
@@ -79,6 +85,7 @@ final class SaludPantalla {
     }
 
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String TODAS = "";
 
     private final OpcionesSalud opciones;
@@ -89,6 +96,7 @@ final class SaludPantalla {
     private final IndicadorTrabajoFX trabajando = new IndicadorTrabajoFX();
 
     private List<Hallazgo> todos = List.of();
+    private Revision revision = new Revision(List.of(), Map.of());
     private LocalDateTime revisado;
 
     private final TablaFX<Hallazgo> tabla = new TablaFX<>();
@@ -103,12 +111,17 @@ final class SaludPantalla {
     private final Label lblAvisos = new Label();
     private final Label lblInfo = new Label();
     private final Label lblRevisado = new Label();
+    private final Label lblIgnorados = new Label();
+    private final CheckBox chkIgnorados = new CheckBox("Mostrar ignorados");
 
     private final Label lblRegistro = new Label();
     private final Label lblUbicacion = new Label();
     private final Label lblDescripcion = new Label();
     private final Label lblDestino = new Label();
     private final Button btIr = new Button("Ir a corregir", new FontIcon("mdi2p-pencil-outline"));
+    private final Label lblIgnorado = new Label();
+    private final Button btIgnorar = new Button("Ignorar…", new FontIcon("mdi2e-eye-off-outline"));
+    private final Button btDejar = new Button("Dejar de ignorar", new FontIcon("mdi2e-eye-outline"));
 
     SaludPantalla(OpcionesSalud opciones) {
         this.opciones = opciones;
@@ -135,7 +148,8 @@ final class SaludPantalla {
         Label titulo = new Label("Salud de datos");
         titulo.getStyleClass().add("title-3");
         Label sub = new Label("Datos incompletos o contradictorios que pueden alterar el pronóstico, los cálculos de "
-                + "nutrición, los reportes o la IA. Solo se revisa: nada se cambia aquí.");
+                + "nutrición, los reportes o la IA. Aquí no se corrigen los datos: se va a corregir a su pantalla, o se ignora lo "
+                + "que no es error.");
         sub.getStyleClass().add("text-muted");
         sub.setWrapText(true);
         VBox textos = new VBox(titulo, sub);
@@ -153,8 +167,13 @@ final class SaludPantalla {
         lblCriticos.getStyleClass().add("rojo");
         lblAvisos.getStyleClass().add("amarillo");
         lblInfo.getStyleClass().add("sin-datos");
+        lblIgnorados.getStyleClass().addAll("pildora-mtto", "sin-datos");
+        lblIgnorados.setMinWidth(Region.USE_PREF_SIZE);
+        lblIgnorados.managedProperty().bind(lblIgnorados.visibleProperty());
+        chkIgnorados.managedProperty().bind(chkIgnorados.visibleProperty());
+        chkIgnorados.selectedProperty().addListener((o, a, b) -> armarFichasArea());
         lblRevisado.getStyleClass().add("text-muted");
-        HBox resumen = new HBox(8, lblCriticos, lblAvisos, lblInfo, lblRevisado);
+        HBox resumen = new HBox(8, lblCriticos, lblAvisos, lblInfo, lblIgnorados, chkIgnorados, lblRevisado);
         resumen.setAlignment(Pos.CENTER_LEFT);
 
         VBox arriba = new VBox(10, cabeza, resumen, fichasArea, barraFiltros());
@@ -224,8 +243,10 @@ final class SaludPantalla {
         tabla.filtrarTambien(Bindings.createObjectBinding(() -> {
             FiltroGravedad g = cmbGravedad.getValue() == null ? FiltroGravedad.TODOS : cmbGravedad.getValue();
             String a = area.get();
-            return (Predicate<Hallazgo>) h -> g.deja(h) && (TODAS.equals(a) || Objects.equals(a, h.area()));
-        }, cmbGravedad.valueProperty(), area));
+            boolean conIgnorados = chkIgnorados.isSelected();
+            return (Predicate<Hallazgo>) h -> visible(h, g, conIgnorados) && (TODAS.equals(a) || Objects.equals(a, h.area()));
+        }, cmbGravedad.valueProperty(), area, chkIgnorados.selectedProperty()));
+        tabla.setFilaAtenuada(h -> revision.ignorado(h));
         tabla.seleccionado().addListener((o, a, h) -> mostrarDetalle(h));
         tabla.setAlActivar(this::irA);
         return tabla;
@@ -239,9 +260,20 @@ final class SaludPantalla {
         lblDestino.getStyleClass().add("text-muted");
         btIr.getStyleClass().add("accent");
         btIr.setOnAction(e -> irA(tabla.seleccionado().get()));
-        HBox acciones = new HBox(10, btIr, lblDestino);
+        lblIgnorado.setWrapText(true);
+        lblIgnorado.getStyleClass().add("text-muted");
+        lblIgnorado.managedProperty().bind(lblIgnorado.visibleProperty());
+        for (Button b : List.of(btIgnorar, btDejar)) {
+            b.managedProperty().bind(b.visibleProperty());
+            b.disableProperty().bind(ocupado);
+        }
+        btIgnorar.setOnAction(e -> ignorar(tabla.seleccionado().get()));
+        btDejar.setOnAction(e -> dejarDeIgnorar(tabla.seleccionado().get()));
+        Region hueco = new Region();
+        HBox.setHgrow(hueco, Priority.ALWAYS);
+        HBox acciones = new HBox(10, btIr, lblDestino, hueco, btIgnorar, btDejar);
         acciones.setAlignment(Pos.CENTER_LEFT);
-        VBox caja = new VBox(6, lblRegistro, lblUbicacion, lblDescripcion, acciones);
+        VBox caja = new VBox(6, lblRegistro, lblUbicacion, lblDescripcion, lblIgnorado, acciones);
         caja.setPadding(new Insets(10, 12, 10, 12));
         ScrollPane sp = new ScrollPane(caja);
         sp.setFitToWidth(true);
@@ -252,14 +284,23 @@ final class SaludPantalla {
     // =================================================================================== datos
 
     private void revisar() {
-        ejecutar(() -> servicio.revisar(opciones.idEmpresa()), this::cargar, "revisar los datos");
+        ejecutar(() -> servicio.revisarConIgnorados(opciones.idEmpresa()), this::cargar, "revisar los datos");
     }
 
-    private void cargar(List<Hallazgo> lista) {
+    private void cargar(Revision rev) {
         Hallazgo antes = tabla.seleccionado().get();
-        todos = List.copyOf(lista);
+        revision = rev;
+        todos = List.copyOf(rev.hallazgos());
         revisado = LocalDateTime.now();
-        SaludDatosServicio.Resumen r = SaludDatosServicio.resumen(todos);
+        // el resumen cuenta lo que queda por atender (sin lo ignorado)
+        SaludDatosServicio.Resumen r = SaludDatosServicio.resumen(rev.activos());
+        int ign = rev.cuantosIgnorados();
+        lblIgnorados.setText(ign + (ign == 1 ? " ignorado" : " ignorados"));
+        lblIgnorados.setVisible(ign > 0);
+        chkIgnorados.setVisible(ign > 0);
+        if (ign == 0) {
+            chkIgnorados.setSelected(false);
+        }
         lblCriticos.setText(r.criticos() + (r.criticos() == 1 ? " crítico" : " críticos"));
         lblAvisos.setText(r.avisos() + (r.avisos() == 1 ? " aviso" : " avisos"));
         lblInfo.setText(r.info() + (r.info() == 1 ? " informativo" : " informativos"));
@@ -267,6 +308,7 @@ final class SaludPantalla {
         tabla.setMensajeVacio(todos.isEmpty() ? "Sin hallazgos: los datos de la empresa están en orden."
                 : "Sin hallazgos con este filtro.");
         tabla.setDatos(todos);
+        tabla.refresh();
         armarFichasArea();
         if (antes == null || !tabla.seleccionar(h -> mismo(h, antes))) {
             mostrarDetalle(tabla.seleccionado().get());
@@ -278,7 +320,7 @@ final class SaludPantalla {
         FiltroGravedad g = cmbGravedad.getValue() == null ? FiltroGravedad.TODOS : cmbGravedad.getValue();
         List<Hallazgo> visibles = new ArrayList<>();
         for (Hallazgo h : todos) {
-            if (g.deja(h)) {
+            if (visible(h, g, chkIgnorados.isSelected())) {
                 visibles.add(h);
             }
         }
@@ -313,6 +355,9 @@ final class SaludPantalla {
             lblDescripcion.setText("");
             lblDestino.setText("");
             btIr.setDisable(true);
+            lblIgnorado.setVisible(false);
+            btIgnorar.setVisible(false);
+            btDejar.setVisible(false);
             return;
         }
         lblRegistro.setText(h.registro());
@@ -322,6 +367,74 @@ final class SaludPantalla {
         boolean puede = h.corregible() && opciones.anfitrion() != null;
         btIr.setDisable(!puede);
         lblDestino.setText(h.corregible() ? destino(h.destino()) : "Se corrige fuera de esta pantalla (ver la descripción).");
+        boolean ignorado = revision.ignorado(h);
+        Ignorado i = revision.ignoradoDe(h);
+        if (ignorado) {
+            lblIgnorado.setText("Ignorado" + quienCuando(i) + ": «" + i.motivo() + "»");
+        } else if (i != null) {
+            lblIgnorado.setText("Se había ignorado" + quienCuando(i) + " («" + i.motivo() + "»), pero el dato cambió "
+                    + "desde entonces: revíselo de nuevo.");
+        }
+        lblIgnorado.setVisible(i != null);
+        btIgnorar.setVisible(h.ignorable() && !ignorado);
+        btDejar.setVisible(ignorado);
+    }
+
+    private static String quienCuando(Ignorado i) {
+        return (i.fecha() == null ? "" : " el " + DIA.format(i.fecha()))
+                + (i.usuario() == null || i.usuario().isBlank() ? "" : " por " + i.usuario());
+    }
+
+    private boolean visible(Hallazgo h, FiltroGravedad g, boolean conIgnorados) {
+        return g.deja(h) && (conIgnorados || !revision.ignorado(h));
+    }
+
+    private void ignorar(Hallazgo h) {
+        if (h == null || !h.ignorable()) {
+            return;
+        }
+        Label que = new Label(h.registro() + "\n" + h.descripcion());
+        que.setWrapText(true);
+        que.getStyleClass().add("text-muted");
+        TextArea motivo = new TextArea();
+        motivo.setPromptText("¿Por qué no es un error? Ej.: «Lote rentado lejos del rancho, las coordenadas son "
+                + "correctas» o «Densidad alta a propósito: semillero».");
+        motivo.setWrapText(true);
+        motivo.setPrefRowCount(3);
+        motivo.textProperty().addListener((o, a, b) -> {
+            if (b != null && b.length() > SaludDatosServicio.MAX_MOTIVO) {
+                motivo.setText(b.substring(0, SaludDatosServicio.MAX_MOTIVO));
+            }
+        });
+        Label nota = new Label("Deja de mostrarse y de contarse. Si el dato cambia (otra densidad, otra superficie, "
+                + "otro importe…), vuelve a aparecer.");
+        nota.setWrapText(true);
+        nota.getStyleClass().add("text-muted");
+        VBox campos = new VBox(8, que, etiqueta("Motivo"), motivo, nota);
+        DialogosFX.formulario(raiz, "Ignorar hallazgo", campos, "Ignorar",
+                Bindings.createBooleanBinding(() -> !motivo.getText().isBlank(), motivo.textProperty()),
+                () -> ejecutar(() -> {
+                    servicio.ignorar(opciones.idEmpresa(), h, motivo.getText(), opciones.idUsuario());
+                    return servicio.revisarConIgnorados(opciones.idEmpresa());
+                }, r -> {
+                    cargar(r);
+                    DialogosFX.notificar(raiz, "Hallazgo ignorado. «Mostrar ignorados» para verlo.");
+                }, "ignorar el hallazgo"), null, 520);
+        javafx.application.Platform.runLater(motivo::requestFocus);
+    }
+
+    private void dejarDeIgnorar(Hallazgo h) {
+        if (h == null || !revision.ignorado(h)) {
+            return;
+        }
+        ejecutar(() -> {
+            servicio.dejarDeIgnorar(opciones.idEmpresa(), h.clave());
+            return servicio.revisarConIgnorados(opciones.idEmpresa());
+        }, r -> {
+            cargar(r);
+            tabla.seleccionar(x -> x.clave().equals(h.clave()));
+            DialogosFX.notificar(raiz, "El hallazgo vuelve a mostrarse.");
+        }, "dejar de ignorar");
     }
 
     private void irA(Hallazgo h) {
@@ -345,6 +458,9 @@ final class SaludPantalla {
         if (!TODAS.equals(area.get())) {
             sb.append(" · ").append(area.get());
         }
+        if (chkIgnorados.isSelected()) {
+            sb.append(" · con ignorados");
+        }
         if (txtBuscar.getText() != null && !txtBuscar.getText().isBlank()) {
             sb.append(" · búsqueda «").append(txtBuscar.getText().trim()).append('»');
         }
@@ -353,7 +469,11 @@ final class SaludPantalla {
             sb.append('[').append(h.severidad().etiqueta()).append("] ").append(h.area()).append(" (")
                     .append(h.regla()).append(") — ").append(h.registro())
                     .append(h.idRegistro() > 0 ? " · " + h.tipoRegistro() + " ID " + h.idRegistro() : "").append('\n')
-                    .append("    ").append(h.descripcion()).append("\n\n");
+                    .append("    ").append(h.descripcion()).append('\n');
+            if (revision.ignorado(h)) {
+                sb.append("    IGNORADO: ").append(revision.ignoradoDe(h).motivo()).append('\n');
+            }
+            sb.append('\n');
         }
         ClipboardContent c = new ClipboardContent();
         c.putString(sb.toString().stripTrailing() + "\n");
@@ -434,7 +554,11 @@ final class SaludPantalla {
             alTerminar.accept(r);
         }, error -> {
             ocupado.set(--pendientes > 0);
-            DialogosFX.fallo(raiz, accion, error);
+            if (error instanceof ErrorNegocio e) {
+                DialogosFX.avisar(raiz, "No se puede " + accion, e.getMessage());
+            } else {
+                DialogosFX.fallo(raiz, accion, error);
+            }
         });
     }
 }

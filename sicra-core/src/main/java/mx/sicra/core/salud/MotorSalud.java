@@ -358,12 +358,12 @@ final class MotorSalud {
             if (m.siembra == null) {
                 hallazgos.add(new Hallazgo(Severidad.AVISO, LOTES, "L2", melgaTxt(l, m),
                         "No tiene fecha de siembra: no se puede calcular su edad ni su etapa.",
-                        Destino.MELGA).melga(l.idPredio, l.id, m.id));
+                        Destino.MELGA).melga(l.idPredio, l.id, m.id).variante("siembra"));
             }
             if (l.subdivide && m.noPlantas <= 0) {
                 hallazgos.add(new Hallazgo(Severidad.AVISO, LOTES, "L2", melgaTxt(l, m),
                         "No tiene número de plantas: la densidad y el rendimiento quedan en cero.",
-                        Destino.MELGA).melga(l.idPredio, l.id, m.id));
+                        Destino.MELGA).melga(l.idPredio, l.id, m.id).variante("plantas"));
             }
         }
     }
@@ -421,17 +421,17 @@ final class MotorSalud {
             if (l.induccion && m.siembra != null && m.induccionObj != null && m.induccionObj.before(m.siembra)) {
                 hallazgos.add(new Hallazgo(Severidad.CRITICO, LOTES, "L4", melgaTxt(l, m),
                         "La inducción objetivo (" + fmt(m.induccionObj) + ") es anterior a la siembra ("
-                        + fmt(m.siembra) + ").", Destino.MELGA).melga(l.idPredio, l.id, m.id));
+                        + fmt(m.siembra) + ").", Destino.MELGA).melga(l.idPredio, l.id, m.id).variante("induccion-siembra"));
             }
             if (l.induccion && m.induccionObj != null && m.cosechaObj != null && m.cosechaObj.before(m.induccionObj)) {
                 hallazgos.add(new Hallazgo(Severidad.CRITICO, LOTES, "L4", melgaTxt(l, m),
                         "La cosecha objetivo (" + fmt(m.cosechaObj) + ") es anterior a la inducción objetivo ("
-                        + fmt(m.induccionObj) + ").", Destino.MELGA).melga(l.idPredio, l.id, m.id));
+                        + fmt(m.induccionObj) + ").", Destino.MELGA).melga(l.idPredio, l.id, m.id).variante("cosecha-induccion"));
             }
             if (m.siembra != null && m.cosechaObj != null && m.cosechaObj.before(m.siembra)) {
                 hallazgos.add(new Hallazgo(Severidad.CRITICO, LOTES, "L4", melgaTxt(l, m),
                         "La cosecha objetivo (" + fmt(m.cosechaObj) + ") es anterior a la siembra ("
-                        + fmt(m.siembra) + ").", Destino.MELGA).melga(l.idPredio, l.id, m.id));
+                        + fmt(m.siembra) + ").", Destino.MELGA).melga(l.idPredio, l.id, m.id).variante("cosecha-siembra"));
             }
         }
         for (Lote l : lotes.values()) {
@@ -451,16 +451,16 @@ final class MotorSalud {
             if (l.idCultivo <= 0) {
                 hallazgos.add(new Hallazgo(Severidad.CRITICO, LOTES, "L5", "Lote " + l.nombre,
                         "No tiene cultivo: los cálculos por cultivo (demanda, referencias, etapas) no lo consideran.",
-                        Destino.LOTE).lote(l.idPredio, l.id));
+                        Destino.LOTE).lote(l.idPredio, l.id).variante("cultivo"));
             }
             if (l.idProgNut <= 0) {
                 hallazgos.add(new Hallazgo(Severidad.AVISO, LOTES, "L5", "Lote " + l.nombre,
-                        "No tiene programa nutricional asignado.", Destino.LOTE).lote(l.idPredio, l.id));
+                        "No tiene programa nutricional asignado.", Destino.LOTE).lote(l.idPredio, l.id).variante("programa"));
             }
             if (l.idProtocolo <= 0) {
                 hallazgos.add(new Hallazgo(Severidad.INFO, LOTES, "L5", "Lote " + l.nombre,
                         "No tiene plantilla de protocolo: el Flujo de Efectivo y el seguimiento usan el del escenario.",
-                        Destino.LOTE).lote(l.idPredio, l.id));
+                        Destino.LOTE).lote(l.idPredio, l.id).variante("protocolo"));
             }
         }
     }
@@ -792,7 +792,8 @@ final class MotorSalud {
                 }
                 // Distintos en la fecha más reciente = el costo de hoy puede estar mal: crítico.
                 hallazgos.add(new Hallazgo(ReglasSalud.preciosRepetidos(iguales, ultima), INSUMOS, "I5",
-                        rs.getString(2), texto, Destino.PRECIO).insumo(rs.getInt(1), rs.getString(2)));
+                        rs.getString(2), texto, Destino.PRECIO).insumo(rs.getInt(1), rs.getString(2))
+                        .variante(String.valueOf(rs.getDate(3))));
             }
         }
     }

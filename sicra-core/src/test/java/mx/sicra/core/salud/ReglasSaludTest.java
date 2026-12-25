@@ -2,6 +2,7 @@ package mx.sicra.core.salud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -88,6 +89,49 @@ class ReglasSaludTest {
         Hallazgo n = new Hallazgo(Severidad.AVISO, "Clima y georreferencia", "G5", "Pronóstico", "…", Destino.NINGUNO);
         assertEquals(0, n.idRegistro());
         assertEquals("", n.tipoRegistro());
+    }
+
+    @Test
+    void claveFijaIgnorableYHuella() {
+        Hallazgo a = new Hallazgo(Severidad.AVISO, "Lotes y melgas", "L2", "Lote X · melga 1", "Sin siembra",
+                Destino.MELGA).melga(3, 7, 422).variante("siembra");
+        Hallazgo b = new Hallazgo(Severidad.AVISO, "Lotes y melgas", "L2", "Lote X · melga 1", "Sin plantas",
+                Destino.MELGA).melga(3, 7, 422).variante("plantas");
+        assertEquals("L2|MELGA|422|siembra", a.clave());
+        assertNotEquals(a.clave(), b.clave());
+        assertTrue(a.ignorable());
+        assertEquals(64, a.huella().length());
+        // la huella sigue a la descripción: el mismo dato da la misma huella; si cambia, otra
+        Hallazgo a2 = new Hallazgo(Severidad.AVISO, "Lotes y melgas", "L2", "otro texto", "Sin siembra",
+                Destino.MELGA).melga(3, 7, 422).variante("siembra");
+        assertEquals(a.huella(), a2.huella());
+        assertNotEquals(a.huella(), b.huella());
+        // sin registro (pronóstico viejo, revisión que falló): no se ignora
+        assertFalse(new Hallazgo(Severidad.AVISO, "Clima y georreferencia", "G5", "Pronóstico", "Viejo",
+                Destino.NINGUNO).ignorable());
+    }
+
+    @Test
+    void revisionSeparaLoIgnoradoYLoQueReaparecio() {
+        Hallazgo h1 = new Hallazgo(Severidad.CRITICO, "Insumos", "I2", "UREA", "Sin composición", Destino.INSUMO)
+                .insumo(5, "UREA");
+        Hallazgo h2 = new Hallazgo(Severidad.INFO, "Lotes y melgas", "L3", "Lote X · melga 1",
+                "Densidad de 70,000", Destino.MELGA).melga(1, 2, 3);
+        Hallazgo h3 = new Hallazgo(Severidad.AVISO, "Lotes y melgas", "L2", "Lote X · melga 2", "Sin siembra",
+                Destino.MELGA).melga(1, 2, 4).variante("siembra");
+        var ign = new java.util.HashMap<String, SaludDatosServicio.Ignorado>();
+        ign.put(h1.clave(), new SaludDatosServicio.Ignorado(h1.clave(), h1.huella(), "I2", "UREA", "Es urea pura", 1,
+                "admin", null));
+        // h2 se ignoró cuando la densidad era otra: reaparece
+        ign.put(h2.clave(), new SaludDatosServicio.Ignorado(h2.clave(), "x".repeat(64), "L3", "", "Semillero", 1,
+                "admin", null));
+        var r = new SaludDatosServicio.Revision(List.of(h1, h2, h3), ign);
+        assertTrue(r.ignorado(h1));
+        assertFalse(r.ignorado(h2));
+        assertTrue(r.reaparecio(h2));
+        assertFalse(r.ignorado(h3));
+        assertEquals(List.of(h2, h3), r.activos());
+        assertEquals(1, r.cuantosIgnorados());
     }
 
     @Test
