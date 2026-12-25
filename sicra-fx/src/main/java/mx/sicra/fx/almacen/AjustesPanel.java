@@ -111,6 +111,10 @@ final class AjustesPanel implements AlmacenPantalla.PanelAlmacen {
     private final DatePicker dpHasta = new DatePicker(LocalDate.now());
     private final Label lblHistorial = new Label();
     private final Label lblDetalle = new Label();
+    private final ToggleGroup grupo = new ToggleGroup();
+    private final ToggleButton tbHistorial = new ToggleButton("Ajustes anteriores");
+    /** Ajuste a mostrar en cuanto llegue el historial (doble clic en el kardex de Existencias). */
+    private int folioPendiente;
 
     AjustesPanel(AlmacenPantalla p) {
         this.p = p;
@@ -144,10 +148,8 @@ final class AjustesPanel implements AlmacenPantalla.PanelAlmacen {
 
     private void construir() {
         vista.setPadding(new Insets(10, 2, 2, 2));
-        ToggleGroup grupo = new ToggleGroup();
         ToggleButton tbConteo = new ToggleButton("Nuevo conteo");
         tbConteo.setGraphic(new FontIcon("mdi2c-clipboard-check-outline"));
-        ToggleButton tbHistorial = new ToggleButton("Ajustes anteriores");
         tbHistorial.setGraphic(new FontIcon("mdi2h-history"));
         tbConteo.getStyleClass().add("left-pill");
         tbHistorial.getStyleClass().add("right-pill");
@@ -560,6 +562,24 @@ final class AjustesPanel implements AlmacenPantalla.PanelAlmacen {
 
     // =================================================================================== historial
 
+    /** Muestra ese ajuste en «Ajustes anteriores» (doble clic en el kardex de Existencias); amplía el periodo. */
+    void irA(int folio, LocalDate fecha) {
+        grupo.selectToggle(tbHistorial);
+        folioPendiente = folio;
+        boolean cambia = false;
+        if (dpDesde.getValue() != null && fecha.isBefore(dpDesde.getValue())) {
+            dpDesde.setValue(fecha);
+            cambia = true;
+        }
+        if (dpHasta.getValue() != null && fecha.isAfter(dpHasta.getValue())) {
+            dpHasta.setValue(fecha);
+            cambia = true;
+        }
+        if (!cambia) {
+            cargarHistorial();
+        }
+    }
+
     private void cargarHistorial() {
         FichaAlmacen a = almacen;
         if (a == null) {
@@ -574,6 +594,10 @@ final class AjustesPanel implements AlmacenPantalla.PanelAlmacen {
             historial.setDatos(l);
             lblHistorial.setText(l.size() + (l.size() == 1 ? " ajuste" : " ajustes"));
             detalle.setDatos(List.of());
+            int f = folioPendiente;
+            if (f > 0 && historial.seleccionar(h -> h.id() == f)) {
+                folioPendiente = 0;
+            }
         }, "leer los ajustes");
     }
 

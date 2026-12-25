@@ -26,6 +26,8 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
         DEVOLUCIONES("Devoluciones", 30, true, "DevolucionProveedor"),
         SOBRANTES("Sobrantes", 31, true, "SobranteCampo"),
         AJUSTES("Ajustes de inventario", 36, true, "AjusteInventario"),
+        /** Solo consulta: sin módulo propio, aparece con cualquier otro módulo de almacén ({@link #idModulo} = 0). */
+        EXISTENCIAS("Existencias", 0, true, "Existencias"),
         ALMACENES("Almacenes", 26, false, "GestionAlmacenes");
 
         private final String titulo;
@@ -44,7 +46,7 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
             return titulo;
         }
 
-        /** Módulo de permisos (tabla {@code perfilusuario}). */
+        /** Módulo de permisos (tabla {@code perfilusuario}); 0 = basta cualquier otro módulo de almacén. */
         public int idModulo() {
             return idModulo;
         }
@@ -58,6 +60,11 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
         public String temaAyuda() {
             return temaAyuda;
         }
+    }
+
+    /** Reportes de inventario del almacén: completo (RP-039), solo con existencia (RP-082) y su valor (RP-142). */
+    public enum ReporteInventario {
+        COMPLETO, CON_EXISTENCIA, VALOR
     }
 
     /** Reportes que vive en SiCRA (Jasper); se llaman en el hilo de Swing con la ventana como dueña. */
@@ -80,6 +87,21 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
 
         /** Existencias del almacén (0 = todos los de la empresa). */
         void reporteInventario(java.awt.Window w, int idAlmacen, String nombreAlmacen);
+
+        /**
+         * Uno de los reportes de inventario del almacén (botón «Imprimir inventario» de Existencias); por omisión solo
+         * sabe el completo.
+         */
+        default void reporteInventario(java.awt.Window w, int idAlmacen, String nombreAlmacen, ReporteInventario cual) {
+            if (cual == ReporteInventario.COMPLETO) {
+                reporteInventario(w, idAlmacen, nombreAlmacen);
+            }
+        }
+
+        /** Movimientos de un insumo en el almacén por periodo (reporte RP-049); fechas null = sin límite. */
+        default void reporteKardex(java.awt.Window w, int idAlmacen, String nombreAlmacen, int idInsumo,
+                java.time.LocalDate desde, java.time.LocalDate hasta) {
+        }
     }
 
     public OpcionesAlmacen {

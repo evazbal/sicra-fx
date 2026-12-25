@@ -88,6 +88,8 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
     private final DatePicker dpDesde = new DatePicker(LocalDate.now().minusMonths(6));
     private final DatePicker dpHasta = new DatePicker(LocalDate.now());
     private final CheckBox chkCanceladas = new CheckBox("Ver canceladas");
+    /** Documento a mostrar en cuanto llegue la lista (doble clic en el kardex de Existencias). */
+    private int folioPendiente;
     private final Label lblConteo = new Label();
     private final Button btnInventario = new Button("Inventario del almacén");
 
@@ -463,6 +465,26 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
         }, "leer la entrada");
     }
 
+    /**
+     * Muestra ese documento del almacén de arriba (doble clic en el kardex de Existencias): amplía el periodo y enciende
+     * «Ver cancelad…» si hace falta.
+     */
+    void irA(int folio, LocalDate fecha, boolean activo) {
+        pedirDescartar(() -> {
+            folioPendiente = folio;
+            if (dpDesde.getValue() != null && fecha.isBefore(dpDesde.getValue())) {
+                dpDesde.setValue(fecha);
+            }
+            if (dpHasta.getValue() != null && fecha.isAfter(dpHasta.getValue())) {
+                dpHasta.setValue(fecha);
+            }
+            if (!activo && !chkCanceladas.isSelected()) {
+                chkCanceladas.setSelected(true);
+            }
+            recargar(folio);
+        }, null);
+    }
+
     private void recargar(int seleccionar) {
         FichaAlmacen a = almacen;
         if (a == null) {
@@ -474,7 +496,8 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
             if (almacen == null || almacen.id() != a.id()) {
                 return;
             }
-            int mantener = seleccionar > 0 ? seleccionar : enFicha != null ? enFicha.id() : 0;
+            int mantener = seleccionar > 0 ? seleccionar : folioPendiente > 0 ? folioPendiente
+                    : enFicha != null ? enFicha.id() : 0;
             regresando = true;
             lista.setDatos(l);
             lista.setMensajeVacio("Sin entradas en el periodo.");
@@ -482,6 +505,9 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
             if (mantener > 0) {
                 Entrada e = l.stream().filter(x -> x.id() == mantener).findFirst().orElse(null);
                 if (e != null) {
+                    if (mantener == folioPendiente) {
+                        folioPendiente = 0;
+                    }
                     regresando = true;
                     lista.seleccionar(x -> x.id() == mantener);
                     regresando = false;

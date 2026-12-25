@@ -181,6 +181,38 @@ final class AlmacenPantalla {
         }
     }
 
+    /**
+     * Abre el documento de un renglón del kardex (doble clic en Existencias) en su pestaña; el almacén de arriba es el
+     * del documento. Avisa si el perfil no tiene esa pestaña.
+     */
+    void abrirMovimiento(mx.sicra.core.almacen.ExistenciasServicio.Movimiento m) {
+        Pestana destino = switch (m.clase()) {
+            case COMPRA -> Pestana.ENTRADAS;
+            case CAMPO -> Pestana.SALIDAS;
+            case TRASPASO -> Pestana.TRASPASOS;
+            case DEVOLUCION -> Pestana.DEVOLUCIONES;
+            case SOBRANTE -> Pestana.SOBRANTES;
+            case AJUSTE -> Pestana.AJUSTES;
+        };
+        if (!tienePestana(destino)) {
+            DialogosFX.avisar(raiz, "Sin permiso", "Su perfil no tiene la pestaña «" + destino.titulo() + "» para abrir "
+                    + "el documento " + m.folioTexto() + ".");
+            return;
+        }
+        irA(destino);
+        PanelAlmacen panel = paneles.get(destino);
+        switch (panel) {
+            case EntradasPanel e -> e.irA(m.folio(), m.fecha(), m.activo());
+            case SalidasPanel s -> s.irA(m.folio(), m.fecha(), m.activo());
+            case TraspasosPanel t -> t.irA(m.folio(), m.fecha(), m.activo());
+            case DevolucionesPanel d -> d.irA(m.folio());
+            case SobrantesPanel s -> s.irA(m.folio());
+            case AjustesPanel a -> a.irA(m.folio(), m.fecha());
+            default -> {
+            }
+        }
+    }
+
     /** Vuelve a leer los almacenes activos (p. ej. tras dar de alta o desactivar uno); conserva el elegido. */
     void recargarAlmacenes() {
         ejecutar(() -> almacenes.activos(opciones.idEmpresa()), l -> {
@@ -258,6 +290,7 @@ final class AlmacenPantalla {
                 case SOBRANTES -> new SobrantesPanel(this);
                 case ALMACENES -> new AlmacenesPanel(this);
                 case AJUSTES -> new AjustesPanel(this);
+                case EXISTENCIAS -> new ExistenciasPanel(this);
             };
             paneles.put(p, panel);
             t.setContent(panel.vista());
