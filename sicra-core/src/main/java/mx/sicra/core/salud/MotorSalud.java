@@ -39,6 +39,7 @@ final class MotorSalud {
     private static final String APLIC = "Aplicaciones";
     private static final String CAMPO = "Capturas de campo";
     private static final String GASTOS = "Gastos distribuibles";
+    private static final String ALMACEN = "Almacén";
 
     private final Connection con;
     private final int idEmpresa;
@@ -80,6 +81,7 @@ final class MotorSalud {
         m.correr("Líquidos sin densidad", m::liquidosSinDensidad);
         m.correr("Precios repetidos en la misma fecha", m::preciosRepetidosMismaFecha);
         m.correr("Gastos distribuibles sin repartir", m::gastosSinRepartir);
+        m.correr("Devoluciones a proveedor sin entrada", m::devolucionesSinEntrada);
         m.hallazgos.sort(Comparator.comparing(Hallazgo::severidad)
                 .thenComparing(Hallazgo::area).thenComparing(Hallazgo::registro));
         return m.hallazgos;
@@ -510,6 +512,33 @@ final class MotorSalud {
                 desc += " Con «Repartir de nuevo» (o al guardarlo) se reparte a los lotes de esa fecha.";
             }
             hallazgos.add(new Hallazgo(sev, GASTOS, "D1", registro, desc, Destino.GASTO).gasto(a.id()));
+        }
+    }
+
+    // =============================================================================================
+    // Almacén
+    // =============================================================================================
+
+    /**
+     * AL1: devolución a proveedor activa sin entrada ligada (anterior a V251). Una devolución devuelve parte de UNA
+     * compra; sin ella no se sabe qué se devolvió ni se pueden cuidar los topes.
+     */
+    private void devolucionesSinEntrada() throws SQLException {
+        String sql = "SELECT d.idDevolucion, d.FechaMov, p.RazonSocial, a.Nombre FROM devolucionproveedor d "
+                + "JOIN proveedor p ON p.idProveedor = d.idProveedor JOIN almacenes a ON a.idAlmacen = d.idAlmacen "
+                + "WHERE d.idEmpresa = ? AND d.Estado = 1 AND d.idEntradaAlmacen IS NULL ORDER BY d.FechaMov";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idEmpresa);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    hallazgos.add(new Hallazgo(Severidad.AVISO, ALMACEN, "AL1",
+                            "Devolución " + rs.getInt(1) + " (" + fmt(rs.getDate(2)) + ")",
+                            "La devolución a «" + rs.getString(3) + "» desde «" + rs.getString(4) + "» no está "
+                            + "ligada a ninguna entrada (compra). Ábrala en Almacén → Devoluciones y elija la entrada "
+                            + "de la que se devolvió, o cancélela y regístrela de nuevo.",
+                            Destino.NINGUNO));
+                }
+            }
         }
     }
 

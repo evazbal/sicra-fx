@@ -10,6 +10,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +27,9 @@ import mx.sicra.core.servicio.ErrorNegocio;
  * son todo o nada y mueven el inventario por {@link Inventario}. Al modificar, las diferencias se calculan contra lo
  * GUARDADO en la base (dentro de la transacción), no contra lo que tenía la pantalla; si lo que se quiere sacar ya se
  * consumió, se niega diciendo qué insumo. Cancelar no borra: deja la entrada en Estado 0.
+ *
+ * <p>Devoluciones (V251): una devolución a proveedor devuelve parte de UNA entrada. Por eso una entrada con
+ * devoluciones activas no se cancela ni cambia de proveedor, y ningún insumo puede quedar por debajo de lo ya devuelto.
  */
 public class EntradasServicio {
 
@@ -277,6 +281,31 @@ public class EntradasServicio {
                         }
                     }
                 }
+                // ---- devoluciones: proveedor fijo y ningún insumo por debajo de lo ya devuelto de esta entrada
+                Map<Integer, Double> devuelto = DevolucionesServicio.devueltoPorInsumo(c, idEntrada, 0);
+                if (!devuelto.isEmpty()) {
+                    if (k.idProveedor() != idProveedor) {
+                        throw new ErrorNegocio("La entrada " + idEntrada + " tiene devoluciones al proveedor: no se "
+                                + "puede cambiar el proveedor. Cancele primero las devoluciones.");
+                    }
+                    Map<Integer, Double> capt = new HashMap<>();
+                    k.renglones().forEach(r -> capt.put(r.idInsumo(), r.cantidad()));
+                    StringBuilder choque = new StringBuilder();
+                    for (Map.Entry<Integer, Double> d : devuelto.entrySet()) {
+                        double nueva = capt.getOrDefault(d.getKey(), 0.0);
+                        if (nueva < d.getValue() - Inventario.TOLERANCIA) {
+                            Linea g = guardado.get(d.getKey());
+                            choque.append("• ").append(g == null ? "Insumo " + d.getKey() : g.insumo())
+                                    .append(": ya se devolvieron ").append(Inventario.fmt(d.getValue()))
+                                    .append("; quedaría en ").append(Inventario.fmt(nueva)).append('\n');
+                        }
+                    }
+                    if (choque.length() > 0) {
+                        throw new ErrorNegocio("No se puede guardar: la cantidad no puede quedar por debajo de lo "
+                                + "que ya se devolvió al proveedor.\n\n" + choque
+                                + "\nSi la devolución estaba mal, corríjala primero.");
+                    }
+                }
                 // ---- qué sale del almacén: revisar antes de mover nada, para avisar de todo junto
                 Map<Integer, Double> sale = new LinkedHashMap<>();
                 Set<Integer> capturados = new HashSet<>();
@@ -410,6 +439,12 @@ public class EntradasServicio {
                         }
                         idAlmacen = rs.getInt(1);
                     }
+                }
+                int dev = DevolucionesServicio.contarDevoluciones(c, idEntrada);
+                if (dev > 0) {
+                    throw new ErrorNegocio("La entrada " + idEntrada + " tiene " + (dev == 1
+                            ? "una devolución al proveedor" : dev + " devoluciones al proveedor") + ". Cancele primero "
+                            + (dev == 1 ? "la devolución" : "las devoluciones") + ".");
                 }
                 Map<Integer, Double> sale = new LinkedHashMap<>();
                 List<int[]> detalles = new ArrayList<>();
