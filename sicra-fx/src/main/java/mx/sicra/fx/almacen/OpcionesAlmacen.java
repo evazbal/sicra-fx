@@ -23,6 +23,7 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
         ENTRADAS("Entradas", 18, true, "EntradaAlmacen"),
         SALIDAS("Salidas", 19, true, "SalidaAlmacen"),
         TRASPASOS("Traspasos", 27, true, "TraspasosAlmacen"),
+        DEVOLUCIONES("Devoluciones", 30, true, "DevolucionProveedor"),
         AJUSTES("Ajustes de inventario", 36, true, "AjusteInventario"),
         ALMACENES("Almacenes", 26, false, "GestionAlmacenes");
 
@@ -69,6 +70,9 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
 
         /** Formato de un traspaso entre almacenes. */
         void imprimirTraspaso(java.awt.Window w, int idTraspaso);
+
+        /** Formato de una devolución a proveedor. */
+        void imprimirDevolucion(java.awt.Window w, int idDevolucion);
 
         /** Existencias del almacén (0 = todos los de la empresa). */
         void reporteInventario(java.awt.Window w, int idAlmacen, String nombreAlmacen);

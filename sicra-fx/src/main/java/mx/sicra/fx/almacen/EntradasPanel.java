@@ -108,6 +108,7 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
     private final Button btnGuardar = new Button("Guardar");
     private final Button btnCancelar = new Button("Cancelar entrada");
     private final Button btnImprimir = new Button("Imprimir");
+    private final Button btnDevolver = new Button("Devolver al proveedor…");
 
     /** Lo que muestra la ficha: null = entrada nueva. */
     private Entrada enFicha;
@@ -303,7 +304,11 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
         btnImprimir.managedProperty().bind(btnImprimir.visibleProperty());
         Region esp3 = new Region();
         HBox.setHgrow(esp3, Priority.ALWAYS);
-        HBox botones = new HBox(8, btnCancelar, btnImprimir, esp3, btnGuardar);
+        btnDevolver.setGraphic(new FontIcon("mdi2k-keyboard-return"));
+        btnDevolver.setVisible(p.tienePestana(OpcionesAlmacen.Pestana.DEVOLUCIONES));
+        btnDevolver.managedProperty().bind(btnDevolver.visibleProperty());
+        btnDevolver.setTooltip(new javafx.scene.control.Tooltip("Registrar una devolución de esta entrada al proveedor"));
+        HBox botones = new HBox(8, btnCancelar, btnDevolver, btnImprimir, esp3, btnGuardar);
         botones.setAlignment(Pos.CENTER_LEFT);
 
         VBox ficha = new VBox(10, cabeza, lblEstado, g, barraIns, insumos, botones);
@@ -337,6 +342,12 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
         btnNueva.setOnAction(e -> pedirDescartar(this::nueva, null));
         btnGuardar.setOnAction(e -> guardar());
         btnCancelar.setOnAction(e -> cancelar());
+        btnDevolver.setOnAction(e -> {
+            Entrada x = enFicha;
+            if (x != null) {
+                p.devolverEntrada(x.id());
+            }
+        });
         btnImprimir.setOnAction(e -> {
             Entrada x = enFicha;
             if (x != null) {
@@ -367,6 +378,7 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
         btnGuardar.setText(enFicha == null ? "Guardar entrada" : "Guardar cambios");
         btnCancelar.setDisable(ocupado || enFicha == null || !enFicha.activa() || sucio.get());
         btnImprimir.setDisable(ocupado || enFicha == null || sucio.get());
+        btnDevolver.setDisable(ocupado || enFicha == null || !enFicha.activa() || sucio.get());
         btnNueva.setDisable(ocupado || almacen == null);
         double total = 0;
         int n = 0;

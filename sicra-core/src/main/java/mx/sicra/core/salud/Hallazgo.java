@@ -6,7 +6,7 @@ package mx.sicra.core.salud;
  */
 public record Hallazgo(Severidad severidad, String area, String regla, String registro, String descripcion,
         Destino destino, int idPredio, int idLote, int idMelga, int idEstacion, int idInsumo, String nombre,
-        int idPrograma, int idAplicacion, int idActividadMelga, int idGasto, String variante) {
+        int idPrograma, int idAplicacion, int idActividadMelga, int idGasto, String variante, int idDocumento) {
 
     /** Gravedad: CRITICO altera cálculos (clima, superficie, densidad, balances); AVISO = dato incompleto. */
     public enum Severidad {
@@ -25,49 +25,55 @@ public record Hallazgo(Severidad severidad, String area, String regla, String re
 
     /** Pantalla a la que lleva «Ir a corregir». */
     public enum Destino {
-        LOTE, MELGA, ESTACION, INSUMO, PRECIO, APLICACION, ACTIVIDAD, GASTO, NINGUNO
+        LOTE, MELGA, ESTACION, INSUMO, PRECIO, APLICACION, ACTIVIDAD, GASTO, DEVOLUCION, NINGUNO
     }
 
     public Hallazgo(Severidad severidad, String area, String regla, String registro, String descripcion,
             Destino destino) {
-        this(severidad, area, regla, registro, descripcion, destino, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, "");
+        this(severidad, area, regla, registro, descripcion, destino, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, "", 0);
     }
 
     public Hallazgo lote(int predio, int lote) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, predio, lote, idMelga,
-                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, variante);
+                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, variante, idDocumento);
     }
 
     public Hallazgo melga(int predio, int lote, int melga) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, predio, lote, melga,
-                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, variante);
+                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, variante, idDocumento);
     }
 
     /** Actividad de campo (Eventos): predio, lote, melga donde está registrada y la actividad. */
     public Hallazgo actividad(int predio, int lote, int melga, int actividadMelga) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, predio, lote, melga,
-                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, actividadMelga, idGasto, variante);
+                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, actividadMelga, idGasto, variante, idDocumento);
+    }
+
+    /** Documento de almacén (p. ej. la devolución a proveedor). */
+    public Hallazgo documento(int id) {
+        return new Hallazgo(severidad, area, regla, registro, descripcion, destino, idPredio, idLote, idMelga,
+                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, variante, id);
     }
 
     /** Gasto distribuible (actividades_distribuibles). */
     public Hallazgo gasto(int gasto) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, idPredio, idLote, idMelga,
-                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, gasto, variante);
+                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, gasto, variante, idDocumento);
     }
 
     public Hallazgo estacion(int estacion) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, idPredio, idLote, idMelga,
-                estacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, variante);
+                estacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, variante, idDocumento);
     }
 
     public Hallazgo insumo(int insumo, String nombreInsumo) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, idPredio, idLote, idMelga,
-                idEstacion, insumo, nombreInsumo, idPrograma, idAplicacion, idActividadMelga, idGasto, variante);
+                idEstacion, insumo, nombreInsumo, idPrograma, idAplicacion, idActividadMelga, idGasto, variante, idDocumento);
     }
 
     public Hallazgo aplicacion(int programa, int aplicacion) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, idPredio, idLote, idMelga,
-                idEstacion, idInsumo, nombre, programa, aplicacion, idActividadMelga, idGasto, variante);
+                idEstacion, idInsumo, nombre, programa, aplicacion, idActividadMelga, idGasto, variante, idDocumento);
     }
 
     /**
@@ -83,6 +89,7 @@ public record Hallazgo(Severidad severidad, String area, String regla, String re
             case INSUMO, PRECIO -> idInsumo;
             case APLICACION -> idAplicacion;
             case GASTO -> idGasto;
+            case DEVOLUCION -> idDocumento;
             case ESTACION -> idEstacion;
             case NINGUNO -> 0;
         };
@@ -97,6 +104,7 @@ public record Hallazgo(Severidad severidad, String area, String regla, String re
             case INSUMO, PRECIO -> "insumo";
             case APLICACION -> "aplicación";
             case GASTO -> "gasto";
+            case DEVOLUCION -> "devolución";
             case ESTACION -> "estación";
             case NINGUNO -> "";
         };
@@ -108,7 +116,7 @@ public record Hallazgo(Severidad severidad, String area, String regla, String re
      */
     public Hallazgo variante(String v) {
         return new Hallazgo(severidad, area, regla, registro, descripcion, destino, idPredio, idLote, idMelga,
-                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, v == null ? "" : v);
+                idEstacion, idInsumo, nombre, idPrograma, idAplicacion, idActividadMelga, idGasto, v == null ? "" : v, idDocumento);
     }
 
     /**

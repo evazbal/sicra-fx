@@ -55,10 +55,30 @@ public final class AlmacenFX {
         v.mostrar(() -> construir(opciones));
     }
 
+    private static int devolucionPendiente;
+
+    /**
+     * Lleva la ventana (ya pedida con {@link #abrir}) a esa devolución en la pestaña Devoluciones. Desde el hilo de
+     * Swing, justo después de {@code abrir}.
+     */
+    public static void irADevolucion(int idDevolucion) {
+        AlmacenPantalla p = pantalla;
+        if (p != null) {
+            ArranqueFX.enFX(() -> p.abrirDevolucion(idDevolucion));
+        } else {
+            devolucionPendiente = idDevolucion;
+        }
+    }
+
     static Parent construir(OpcionesAlmacen opciones) {
         AlmacenPantalla p = new AlmacenPantalla(opciones);
         pantalla = p;
         p.iniciar();
+        int dev = devolucionPendiente;
+        devolucionPendiente = 0;
+        if (dev > 0) {
+            p.abrirDevolucion(dev);
+        }
         return p.raiz();
     }
 

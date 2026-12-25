@@ -51,6 +51,7 @@ final class AlmacenPantalla {
     final mx.sicra.core.almacen.EntradasServicio entradas;
     final mx.sicra.core.almacen.SalidasServicio salidas;
     final mx.sicra.core.almacen.TraspasosServicio traspasos;
+    final mx.sicra.core.almacen.DevolucionesServicio devoluciones;
     private int pendientes;
     private final IndicadorTrabajoFX trabajando = new IndicadorTrabajoFX();
     private final ComboBox<FichaAlmacen> cmbAlmacen = new ComboBox<>();
@@ -79,6 +80,7 @@ final class AlmacenPantalla {
         this.entradas = new mx.sicra.core.almacen.EntradasServicio(opciones.cambios());
         this.salidas = new mx.sicra.core.almacen.SalidasServicio(opciones.cambios());
         this.traspasos = new mx.sicra.core.almacen.TraspasosServicio(opciones.cambios());
+        this.devoluciones = new mx.sicra.core.almacen.DevolucionesServicio(opciones.cambios());
         Label et = new Label("Almacén");
         et.getStyleClass().add("etiqueta-campo");
         cmbAlmacen.setPrefWidth(260);
@@ -137,6 +139,27 @@ final class AlmacenPantalla {
         Tab t = tabs.get(p);
         if (t != null) {
             pestanas.getSelectionModel().select(t);
+        }
+    }
+
+    /** ¿El perfil tiene esta pestaña? */
+    boolean tienePestana(Pestana p) {
+        return tabs.containsKey(p);
+    }
+
+    /** Pestaña Devoluciones con una devolución nueva de la entrada (botón «Devolver al proveedor…» de Entradas). */
+    void devolverEntrada(int idEntrada) {
+        irA(Pestana.DEVOLUCIONES);
+        if (paneles.get(Pestana.DEVOLUCIONES) instanceof DevolucionesPanel d) {
+            d.devolverDe(idEntrada);
+        }
+    }
+
+    /** Pestaña Devoluciones en esa devolución («Ir a corregir» de Salud de datos). */
+    void abrirDevolucion(int idDevolucion) {
+        irA(Pestana.DEVOLUCIONES);
+        if (paneles.get(Pestana.DEVOLUCIONES) instanceof DevolucionesPanel d) {
+            d.irA(idDevolucion);
         }
     }
 
@@ -213,6 +236,7 @@ final class AlmacenPantalla {
                 case ENTRADAS -> new EntradasPanel(this);
                 case SALIDAS -> new SalidasPanel(this);
                 case TRASPASOS -> new TraspasosPanel(this);
+                case DEVOLUCIONES -> new DevolucionesPanel(this);
                 case ALMACENES -> new AlmacenesPanel(this);
                 case AJUSTES -> new AjustesPanel(this);
             };

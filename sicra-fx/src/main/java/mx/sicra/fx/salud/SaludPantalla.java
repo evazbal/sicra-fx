@@ -494,6 +494,7 @@ final class SaludPantalla {
             case APLICACION -> "Abre Programas Nutricionales en esta aplicación.";
             case ACTIVIDAD -> "Abre Eventos en esta actividad de la melga.";
             case GASTO -> "Abre Gastos Distribuibles en este gasto.";
+            case DEVOLUCION -> "Abre Almacén en esta devolución a proveedor.";
             case NINGUNO -> "";
         };
     }

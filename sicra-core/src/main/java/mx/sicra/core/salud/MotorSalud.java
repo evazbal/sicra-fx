@@ -536,7 +536,7 @@ final class MotorSalud {
                             "La devolución a «" + rs.getString(3) + "» desde «" + rs.getString(4) + "» no está "
                             + "ligada a ninguna entrada (compra). Ábrala en Almacén → Devoluciones y elija la entrada "
                             + "de la que se devolvió, o cancélela y regístrela de nuevo.",
-                            Destino.NINGUNO));
+                            Destino.DEVOLUCION).documento(rs.getInt(1)));
                 }
             }
         }
