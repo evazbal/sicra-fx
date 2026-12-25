@@ -43,6 +43,7 @@ public record TablaAuditada(String clave, String nombre, String modulo) {
             new TablaAuditada("catalogo_servicio_mtto", "Catálogo de servicios de mantenimiento", "Maquinaria"),
             new TablaAuditada("bio_analisis_suelo", "Análisis de suelo", "BioBalance"),
             new TablaAuditada("bio_analisis_foliar", "Análisis foliares", "BioBalance"),
+            new TablaAuditada("bio_ecp", "Lecturas de extracto de peciolo (ECP)", "BioBalance"),
             new TablaAuditada("bio_analisis_agua", "Análisis de agua", "BioBalance"),
             new TablaAuditada("bio_monitoreo_crecimiento_cabecera", "Monitoreos de crecimiento", "BioBalance"),
             new TablaAuditada("bio_seguimiento_nutricional", "Seguimientos nutricionales", "BioBalance"),
