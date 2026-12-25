@@ -82,6 +82,7 @@ final class MotorSalud {
         m.correr("Precios repetidos en la misma fecha", m::preciosRepetidosMismaFecha);
         m.correr("Gastos distribuibles sin repartir", m::gastosSinRepartir);
         m.correr("Devoluciones a proveedor sin entrada", m::devolucionesSinEntrada);
+        m.correr("Sobrantes de campo sin salida o excedidos", m::sobrantesSinSalida);
         m.hallazgos.sort(Comparator.comparing(Hallazgo::severidad)
                 .thenComparing(Hallazgo::area).thenComparing(Hallazgo::registro));
         return m.hallazgos;
@@ -537,6 +538,38 @@ final class MotorSalud {
                             + "ligada a ninguna entrada (compra). Ábrala en Almacén → Devoluciones y elija la entrada "
                             + "de la que se devolvió, o cancélela y regístrela de nuevo.",
                             Destino.DEVOLUCION).documento(rs.getInt(1)));
+                }
+            }
+        }
+    }
+
+    /**
+     * AL2: sobrante de campo activo sin salida ligada, o que regresó más de lo que salió en su salida. Un sobrante
+     * sobró de UNA salida; sin ella (o pasado de ella) no cuadra el consumo real del lote.
+     */
+    private void sobrantesSinSalida() throws SQLException {
+        String sql = "SELECT s.idSobrante, s.FechaMov, a.Nombre, IFNULL(s.idSalidaAlmacen,0), "
+                + "(SELECT COUNT(*) FROM detallesobrantecampo x WHERE x.idSobrante = s.idSobrante AND x.Estado = 1 "
+                + "   AND x.Cantidad > IFNULL((SELECT SUM(d.Cantidad) FROM detallesalidas d WHERE d.idSalidaAlmacen = "
+                + "   s.idSalidaAlmacen AND d.idInsumos = x.idInsumos AND d.Estado = 1),0) + 0.0001) "
+                + "FROM sobrantecampo s JOIN almacenes a ON a.idAlmacen = s.idAlmacen "
+                + "WHERE s.idEmpresa = ? AND s.Estado = 1 ORDER BY s.FechaMov";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idEmpresa);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String reg = "Sobrante " + rs.getInt(1) + " (" + fmt(rs.getDate(2)) + ")";
+                    if (rs.getInt(4) == 0) {
+                        hallazgos.add(new Hallazgo(Severidad.AVISO, ALMACEN, "AL2", reg,
+                                "El sobrante que regresó a «" + rs.getString(3) + "» no está ligado a ninguna salida a "
+                                + "campo: no se sabe de qué aplicación sobró. Cancélelo y regístrelo de nuevo desde su "
+                                + "salida.", Destino.NINGUNO).variante("sin-salida"));
+                    } else if (rs.getInt(5) > 0) {
+                        hallazgos.add(new Hallazgo(Severidad.AVISO, ALMACEN, "AL2", reg,
+                                "Regresó más de lo que salió en la salida " + rs.getInt(4) + " en " + rs.getInt(5)
+                                + (rs.getInt(5) == 1 ? " insumo" : " insumos") + ". Corrija el sobrante (o la salida).",
+                                Destino.NINGUNO).variante("excede"));
+                    }
                 }
             }
         }
