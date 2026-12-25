@@ -52,6 +52,7 @@ final class AlmacenPantalla {
     final mx.sicra.core.almacen.SalidasServicio salidas;
     final mx.sicra.core.almacen.TraspasosServicio traspasos;
     final mx.sicra.core.almacen.DevolucionesServicio devoluciones;
+    final mx.sicra.core.almacen.SobrantesServicio sobrantes;
     private int pendientes;
     private final IndicadorTrabajoFX trabajando = new IndicadorTrabajoFX();
     private final ComboBox<FichaAlmacen> cmbAlmacen = new ComboBox<>();
@@ -81,6 +82,7 @@ final class AlmacenPantalla {
         this.salidas = new mx.sicra.core.almacen.SalidasServicio(opciones.cambios());
         this.traspasos = new mx.sicra.core.almacen.TraspasosServicio(opciones.cambios());
         this.devoluciones = new mx.sicra.core.almacen.DevolucionesServicio(opciones.cambios());
+        this.sobrantes = new mx.sicra.core.almacen.SobrantesServicio(opciones.cambios());
         Label et = new Label("Almacén");
         et.getStyleClass().add("etiqueta-campo");
         cmbAlmacen.setPrefWidth(260);
@@ -163,6 +165,22 @@ final class AlmacenPantalla {
         }
     }
 
+    /** Pestaña Sobrantes con un sobrante nuevo de la salida (botón «Registrar sobrante…» de Salidas). */
+    void registrarSobrante(int idSalida) {
+        irA(Pestana.SOBRANTES);
+        if (paneles.get(Pestana.SOBRANTES) instanceof SobrantesPanel s) {
+            s.sobranteDe(idSalida);
+        }
+    }
+
+    /** Pestaña Sobrantes en ese sobrante («Ir a corregir» de Salud de datos). */
+    void abrirSobrante(int idSobrante) {
+        irA(Pestana.SOBRANTES);
+        if (paneles.get(Pestana.SOBRANTES) instanceof SobrantesPanel s) {
+            s.irA(idSobrante);
+        }
+    }
+
     /** Vuelve a leer los almacenes activos (p. ej. tras dar de alta o desactivar uno); conserva el elegido. */
     void recargarAlmacenes() {
         ejecutar(() -> almacenes.activos(opciones.idEmpresa()), l -> {
@@ -237,6 +255,7 @@ final class AlmacenPantalla {
                 case SALIDAS -> new SalidasPanel(this);
                 case TRASPASOS -> new TraspasosPanel(this);
                 case DEVOLUCIONES -> new DevolucionesPanel(this);
+                case SOBRANTES -> new SobrantesPanel(this);
                 case ALMACENES -> new AlmacenesPanel(this);
                 case AJUSTES -> new AjustesPanel(this);
             };

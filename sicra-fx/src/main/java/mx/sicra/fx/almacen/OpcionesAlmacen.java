@@ -24,6 +24,7 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
         SALIDAS("Salidas", 19, true, "SalidaAlmacen"),
         TRASPASOS("Traspasos", 27, true, "TraspasosAlmacen"),
         DEVOLUCIONES("Devoluciones", 30, true, "DevolucionProveedor"),
+        SOBRANTES("Sobrantes", 31, true, "SobranteCampo"),
         AJUSTES("Ajustes de inventario", 36, true, "AjusteInventario"),
         ALMACENES("Almacenes", 26, false, "GestionAlmacenes");
 
@@ -73,6 +74,9 @@ public record OpcionesAlmacen(int idEmpresa, String empresa, int idUsuario, Set<
 
         /** Formato de una devolución a proveedor. */
         void imprimirDevolucion(java.awt.Window w, int idDevolucion);
+
+        /** Formato de un sobrante de campo. */
+        void imprimirSobrante(java.awt.Window w, int idSobrante);
 
         /** Existencias del almacén (0 = todos los de la empresa). */
         void reporteInventario(java.awt.Window w, int idAlmacen, String nombreAlmacen);

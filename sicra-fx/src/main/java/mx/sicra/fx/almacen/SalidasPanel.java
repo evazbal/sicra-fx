@@ -130,6 +130,7 @@ final class SalidasPanel implements AlmacenPantalla.PanelAlmacen {
     private final Button btnGuardar = new Button("Guardar");
     private final Button btnCancelar = new Button("Cancelar salida");
     private final Button btnImprimir = new Button("Imprimir");
+    private final Button btnSobrante = new Button("Registrar sobrante…");
 
     /** Lo que muestra la ficha: null = salida nueva. */
     private Salida enFicha;
@@ -383,7 +384,11 @@ final class SalidasPanel implements AlmacenPantalla.PanelAlmacen {
         btnImprimir.managedProperty().bind(btnImprimir.visibleProperty());
         Region esp3 = new Region();
         HBox.setHgrow(esp3, Priority.ALWAYS);
-        HBox botones = new HBox(8, btnCancelar, btnImprimir, esp3, btnGuardar);
+        btnSobrante.setGraphic(new FontIcon("mdi2a-arrow-u-left-top"));
+        btnSobrante.setVisible(p.tienePestana(OpcionesAlmacen.Pestana.SOBRANTES));
+        btnSobrante.managedProperty().bind(btnSobrante.visibleProperty());
+        btnSobrante.setTooltip(new javafx.scene.control.Tooltip("Registrar lo que sobró en campo de esta salida"));
+        HBox botones = new HBox(8, btnCancelar, btnSobrante, btnImprimir, esp3, btnGuardar);
         botones.setAlignment(Pos.CENTER_LEFT);
 
         VBox ficha = new VBox(10, cabeza, lblEstado, g, barraIns, insumos, botones);
@@ -435,6 +440,12 @@ final class SalidasPanel implements AlmacenPantalla.PanelAlmacen {
         btnNueva.setOnAction(e -> pedirDescartar(this::nueva, null));
         btnGuardar.setOnAction(e -> guardar());
         btnCancelar.setOnAction(e -> cancelar());
+        btnSobrante.setOnAction(e -> {
+            Salida x = enFicha;
+            if (x != null) {
+                p.registrarSobrante(x.id());
+            }
+        });
         btnImprimir.setOnAction(e -> {
             Salida x = enFicha;
             if (x != null) {
@@ -468,6 +479,7 @@ final class SalidasPanel implements AlmacenPantalla.PanelAlmacen {
         btnGuardar.setDisable(!ed || !sucio.get() || filas.isEmpty());
         btnGuardar.setText(enFicha == null ? "Guardar salida" : "Guardar cambios");
         btnCancelar.setDisable(ocupado || enFicha == null || !enFicha.activa() || sucio.get());
+        btnSobrante.setDisable(ocupado || enFicha == null || !enFicha.activa() || sucio.get());
         btnImprimir.setDisable(ocupado || enFicha == null || sucio.get());
         btnNueva.setDisable(ocupado || almacen == null);
         int n = 0;

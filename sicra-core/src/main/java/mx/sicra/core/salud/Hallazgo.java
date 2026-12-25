@@ -25,7 +25,7 @@ public record Hallazgo(Severidad severidad, String area, String regla, String re
 
     /** Pantalla a la que lleva «Ir a corregir». */
     public enum Destino {
-        LOTE, MELGA, ESTACION, INSUMO, PRECIO, APLICACION, ACTIVIDAD, GASTO, DEVOLUCION, NINGUNO
+        LOTE, MELGA, ESTACION, INSUMO, PRECIO, APLICACION, ACTIVIDAD, GASTO, DEVOLUCION, SOBRANTE, NINGUNO
     }
 
     public Hallazgo(Severidad severidad, String area, String regla, String registro, String descripcion,
@@ -89,7 +89,7 @@ public record Hallazgo(Severidad severidad, String area, String regla, String re
             case INSUMO, PRECIO -> idInsumo;
             case APLICACION -> idAplicacion;
             case GASTO -> idGasto;
-            case DEVOLUCION -> idDocumento;
+            case DEVOLUCION, SOBRANTE -> idDocumento;
             case ESTACION -> idEstacion;
             case NINGUNO -> 0;
         };
@@ -105,6 +105,7 @@ public record Hallazgo(Severidad severidad, String area, String regla, String re
             case APLICACION -> "aplicación";
             case GASTO -> "gasto";
             case DEVOLUCION -> "devolución";
+            case SOBRANTE -> "sobrante";
             case ESTACION -> "estación";
             case NINGUNO -> "";
         };

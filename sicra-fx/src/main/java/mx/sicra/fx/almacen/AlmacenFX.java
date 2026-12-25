@@ -70,6 +70,18 @@ public final class AlmacenFX {
         }
     }
 
+    private static int sobrantePendiente;
+
+    /** Como {@link #irADevolucion}, para un sobrante de campo en la pestaña Sobrantes. */
+    public static void irASobrante(int idSobrante) {
+        AlmacenPantalla p = pantalla;
+        if (p != null) {
+            ArranqueFX.enFX(() -> p.abrirSobrante(idSobrante));
+        } else {
+            sobrantePendiente = idSobrante;
+        }
+    }
+
     static Parent construir(OpcionesAlmacen opciones) {
         AlmacenPantalla p = new AlmacenPantalla(opciones);
         pantalla = p;
@@ -78,6 +90,11 @@ public final class AlmacenFX {
         devolucionPendiente = 0;
         if (dev > 0) {
             p.abrirDevolucion(dev);
+        }
+        int sob = sobrantePendiente;
+        sobrantePendiente = 0;
+        if (sob > 0) {
+            p.abrirSobrante(sob);
         }
         return p.raiz();
     }

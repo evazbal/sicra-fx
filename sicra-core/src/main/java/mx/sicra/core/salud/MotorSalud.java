@@ -563,12 +563,12 @@ final class MotorSalud {
                         hallazgos.add(new Hallazgo(Severidad.AVISO, ALMACEN, "AL2", reg,
                                 "El sobrante que regresó a «" + rs.getString(3) + "» no está ligado a ninguna salida a "
                                 + "campo: no se sabe de qué aplicación sobró. Cancélelo y regístrelo de nuevo desde su "
-                                + "salida.", Destino.NINGUNO).variante("sin-salida"));
+                                + "salida.", Destino.SOBRANTE).documento(rs.getInt(1)).variante("sin-salida"));
                     } else if (rs.getInt(5) > 0) {
                         hallazgos.add(new Hallazgo(Severidad.AVISO, ALMACEN, "AL2", reg,
                                 "Regresó más de lo que salió en la salida " + rs.getInt(4) + " en " + rs.getInt(5)
                                 + (rs.getInt(5) == 1 ? " insumo" : " insumos") + ". Corrija el sobrante (o la salida).",
-                                Destino.NINGUNO).variante("excede"));
+                                Destino.SOBRANTE).documento(rs.getInt(1)).variante("excede"));
                     }
                 }
             }
