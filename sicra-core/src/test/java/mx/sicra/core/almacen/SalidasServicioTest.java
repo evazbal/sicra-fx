@@ -87,6 +87,12 @@ class SalidasServicioTest {
         Captura mal = new Captura(x.idPredio() + 100000, x.idCiclo(), x.idLote(), x.fecha(), "OT", "", mismos);
         ErrorNegocio e3 = assertThrows(ErrorNegocio.class, () -> s.guardar(empresa, almacen, mal));
         assertTrue(e3.getMessage().contains("no pertenece"), e3.getMessage());
+        // catálogos del destino: el de la salida aparece
+        assertTrue(s.predios(empresa).stream().anyMatch(o -> o.id() == x.idPredio()));
+        assertTrue(s.ciclos(x.idPredio()).stream().anyMatch(o -> o.id() == x.idCiclo()));
+        assertTrue(s.lotes(x.idPredio(), x.idCiclo()).stream().anyMatch(o -> o.id() == x.idLote() && o.melgas() > 0));
+        s.ordenesDelLote(x.idLote());
+        assertEquals(1, s.existencias(almacen, List.of(mismos.get(0).idInsumo())).size());
         // una cancelada no se modifica ni se vuelve a cancelar
         for (Salida y : todas) {
             if (!y.activa()) {

@@ -49,6 +49,7 @@ final class AlmacenPantalla {
     private final BooleanProperty almacenFijo = new SimpleBooleanProperty();
     private javafx.beans.binding.BooleanExpression condicionesFijo = javafx.beans.binding.Bindings.createBooleanBinding(() -> false);
     final mx.sicra.core.almacen.EntradasServicio entradas;
+    final mx.sicra.core.almacen.SalidasServicio salidas;
     private int pendientes;
     private final IndicadorTrabajoFX trabajando = new IndicadorTrabajoFX();
     private final ComboBox<FichaAlmacen> cmbAlmacen = new ComboBox<>();
@@ -75,6 +76,7 @@ final class AlmacenPantalla {
         this.almacenes = new AlmacenesServicio(opciones.cambios());
         this.ajustes = new AjustesServicio(opciones.cambios());
         this.entradas = new mx.sicra.core.almacen.EntradasServicio(opciones.cambios());
+        this.salidas = new mx.sicra.core.almacen.SalidasServicio(opciones.cambios());
         Label et = new Label("Almacén");
         et.getStyleClass().add("etiqueta-campo");
         cmbAlmacen.setPrefWidth(260);
@@ -191,6 +193,7 @@ final class AlmacenPantalla {
         if (panel == null) {
             panel = switch (p) {
                 case ENTRADAS -> new EntradasPanel(this);
+                case SALIDAS -> new SalidasPanel(this);
                 case ALMACENES -> new AlmacenesPanel(this);
                 case AJUSTES -> new AjustesPanel(this);
             };

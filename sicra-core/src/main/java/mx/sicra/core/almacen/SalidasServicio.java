@@ -59,6 +59,33 @@ public class SalidasServicio {
         }
     }
 
+    /** Un predio o ciclo para elegir. */
+    public record Opcion(int id, String nombre) {
+
+        @Override
+        public String toString() {
+            return nombre;
+        }
+    }
+
+    /** Un lote destino: sin melgas no puede recibir salidas. */
+    public record LoteDestino(int id, String nombre, String cultivo, int melgas, boolean activo) {
+
+        @Override
+        public String toString() {
+            return nombre;
+        }
+    }
+
+    /** Una orden técnica del lote, para escribir su folio en la salida. */
+    public record OrdenDelLote(int folio, LocalDate fecha, String aplicacion, String melgas) {
+
+        /** Como se escribe en la salida. */
+        public String clave() {
+            return "OT-" + folio;
+        }
+    }
+
     /** Qué cambió al modificar (todo en cero = no había nada que guardar). */
     public record Cambios(boolean datos, int agregados, int modificados, int quitados) {
 
@@ -155,6 +182,80 @@ public class SalidasServicio {
                         l.add(new Linea(rs.getInt(1), rs.getInt(2), rs.getString(3), rs.getString(4),
                                 rs.getString(5), rs.getDouble(6), sob.getOrDefault(rs.getInt(2), 0.0)));
                     }
+                }
+            }
+        }
+        return l;
+    }
+
+    /** Predios de la empresa. */
+    public List<Opcion> predios(int idEmpresa) throws SQLException {
+        return opciones("SELECT idPredio, NombrePredio FROM predios WHERE idEmpresa = ? ORDER BY NombrePredio",
+                idEmpresa);
+    }
+
+    /** Ciclos con lotes en el predio (el más reciente primero). */
+    public List<Opcion> ciclos(int idPredio) throws SQLException {
+        return opciones("SELECT c.idCiclos, c.NombreCiclo FROM ciclos c WHERE EXISTS (SELECT 1 FROM lotes l "
+                + "WHERE l.idCiclo = c.idCiclos AND l.idPredio = ?) ORDER BY c.idCiclos DESC", idPredio);
+    }
+
+    /** Lotes del predio en el ciclo, con su cultivo y cuántas melgas tienen (activos primero). */
+    public List<LoteDestino> lotes(int idPredio, int idCiclo) throws SQLException {
+        List<LoteDestino> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement p = c.prepareStatement("SELECT l.idLote, "
+                + "l.NombreLote, IFNULL(cc.Nombre,''), (SELECT COUNT(*) FROM melgas m WHERE m.idLote = l.idLote), "
+                + "IFNULL(l.StatusActivo,0) = 1 FROM lotes l LEFT JOIN cat_cultivo cc ON cc.idCultivo = l.idCultivo "
+                + "WHERE l.idPredio = ? AND l.idCiclo = ? ORDER BY 5 DESC, l.NombreLote")) {
+            p.setInt(1, idPredio);
+            p.setInt(2, idCiclo);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    l.add(new LoteDestino(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getInt(4),
+                            rs.getBoolean(5)));
+                }
+            }
+        }
+        return l;
+    }
+
+    /** Órdenes técnicas del lote (la más reciente primero). */
+    public List<OrdenDelLote> ordenesDelLote(int idLote) throws SQLException {
+        List<OrdenDelLote> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement p = c.prepareStatement("SELECT o.idordentecnica, "
+                + "o.FechaAplicacion, COALESCE(a.Descripcion,''), COALESCE(o.Melgas,'') FROM ordentecnica o "
+                + "LEFT JOIN aplicaciones a ON a.idAplicaciones = o.IdAplicacion WHERE o.IdLote = ? "
+                + "ORDER BY o.FechaAplicacion DESC, o.idordentecnica DESC")) {
+            p.setInt(1, idLote);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    Date f = rs.getDate(2);
+                    l.add(new OrdenDelLote(rs.getInt(1), f == null ? null : f.toLocalDate(), rs.getString(3),
+                            rs.getString(4)));
+                }
+            }
+        }
+        return l;
+    }
+
+    /** Existencia actual en el almacén de cada insumo pedido. */
+    public Map<Integer, Double> existencias(int idAlmacen, java.util.Collection<Integer> insumos) throws SQLException {
+        Map<Integer, Double> m = new HashMap<>();
+        try (Connection c = conexiones.abrir()) {
+            for (int id : insumos) {
+                m.put(id, Inventario.existencia(c, idAlmacen, id));
+            }
+        }
+        return m;
+    }
+
+    private List<Opcion> opciones(String sql, int param) throws SQLException {
+        List<Opcion> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement p = c.prepareStatement(sql)) {
+            p.setInt(1, param);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    l.add(new Opcion(rs.getInt(1), rs.getString(2)));
                 }
             }
         }

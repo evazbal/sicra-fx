@@ -620,8 +620,12 @@ final class EntradasPanel implements AlmacenPantalla.PanelAlmacen {
                     return e.id();
                 }, id -> {
                     DialogosFX.notificar(vista, "Entrada " + id + " cancelada.");
-                    nueva();
-                    recargar(0);
+                    // sigue en pantalla, atenuada y en solo consulta (la lista pasa a mostrar las canceladas)
+                    if (chkCanceladas.isSelected()) {
+                        recargar(id);
+                    } else {
+                        chkCanceladas.setSelected(true);
+                    }
                 }, "cancelar la entrada"));
     }
 }
