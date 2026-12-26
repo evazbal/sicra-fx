@@ -177,4 +177,57 @@ class ProtocolosServicioTest {
             }
         }
     }
+
+    /** Lecturas de «Crear desde programa» y sus rechazos antes de escribir; «Asignar etapas» sin cambios no escribe. */
+    @Test
+    void desdeProgramaYFasesSinAltas() throws Exception {
+        String host = System.getProperty("sicra.prueba.host");
+        assumeTrue(host != null && !host.isBlank(), "sin -Dsicra.prueba.host");
+        PoolConexiones.asegurar(host);
+        try (Connection real = PoolConexiones.obtenerConexion()) {
+            real.setAutoCommit(false);
+            Connection c = (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                    new Class<?>[]{Connection.class}, (px, m, args) -> switch (m.getName()) {
+                case "close", "commit", "setAutoCommit" -> null;
+                case "getAutoCommit" -> false;
+                default -> m.invoke(real, args);
+            });
+            ProtocolosServicio s = new ProtocolosServicio(() -> c, (t, o, i) -> {
+                throw new AssertionError("no debió anotar " + t + " " + o + " " + i);
+            });
+            try {
+                DesdePrograma.Programa prog = null;
+                for (int emp = 1; emp <= 20 && prog == null; emp++) {
+                    for (DesdePrograma.Programa q : s.programas(emp)) {
+                        if (q.aplicaciones() > 1 && q.idCultivo() > 0 && q.densidad() > 0) {
+                            prog = q;
+                            break;
+                        }
+                    }
+                }
+                assumeTrue(prog != null, "sin programa con aplicaciones");
+                DesdePrograma.Plan plan = s.planDesdePrograma(prog.id(), prog.primera());
+                assertEquals(prog.aplicaciones(), plan.eventos().size());
+                assertEquals(0, plan.eventos().get(0).dds());
+                DesdePrograma.Programa pr = prog;
+                assertThrows(ErrorNegocio.class, () -> s.crearDesdePrograma(pr.id(), "x", pr.ultima().plusDays(1)));
+                for (Protocolo otro : s.listar(pr.idCultivo())) {
+                    ErrorNegocio rep = assertThrows(ErrorNegocio.class,
+                            () -> s.crearDesdePrograma(pr.id(), otro.nombre().toUpperCase(), pr.primera()));
+                    assertTrue(rep.getMessage().contains("Ya hay"), rep.getMessage());
+                    break;
+                }
+                // asignar las mismas fases que ya tienen: nada cambia ni se audita
+                for (Protocolo q : s.listar(0)) {
+                    java.util.Map<Integer, String> mismas = new java.util.LinkedHashMap<>();
+                    for (EventoProtocolo e : s.eventos(q.id())) {
+                        mismas.put(e.id(), e.fase());
+                    }
+                    assertEquals(0, s.cambiarFases(mismas));
+                }
+            } finally {
+                real.rollback();
+            }
+        }
+    }
 }

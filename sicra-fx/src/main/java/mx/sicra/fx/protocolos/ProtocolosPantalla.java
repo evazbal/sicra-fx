@@ -43,6 +43,7 @@ import mx.sicra.core.insumos.InsumoElegible;
 import mx.sicra.core.nutricion.Semaforo;
 import mx.sicra.core.protocolos.BalanceNutrimental;
 import mx.sicra.core.protocolos.DemandaAporteEtapas;
+import mx.sicra.core.protocolos.DesdePrograma;
 import mx.sicra.core.protocolos.EventoProtocolo;
 import mx.sicra.core.protocolos.InsumoProtocolo;
 import mx.sicra.core.protocolos.Protocolo;
@@ -109,6 +110,7 @@ final class ProtocolosPantalla {
     private final Button btnNuevoEv = new Button("Nuevo evento", new FontIcon("mdi2c-calendar-plus"));
     private final Button btnEditarEv = new Button("Editar", new FontIcon("mdi2p-pencil-outline"));
     private final Button btnQuitarEv = new Button("Eliminar", new FontIcon("mdi2d-delete-outline"));
+    private final Button btnEtapas = new Button("Asignar etapas", new FontIcon("mdi2t-tag-check-outline"));
     private final Label lblEventos = new Label();
 
     private final TablaFX<FilaInsumo> tablaInsumos = new TablaFX<>();
@@ -137,7 +139,7 @@ final class ProtocolosPantalla {
     private final Button btnReporte = new Button("Reporte", new FontIcon("mdi2p-printer-outline"));
     private final Button btnExportar = new Button("Exportar", new FontIcon("mdi2e-export"));
     private final Button btnImportar = new Button("Importar…", new FontIcon("mdi2i-import"));
-    private final Button btnAnterior = new Button("Ventana anterior…", new FontIcon("mdi2w-window-restore"));
+    private final Button btnDesdePrograma = new Button("Crear desde programa…", new FontIcon("mdi2f-file-replace-outline"));
     private final IndicadorTrabajoFX indicador = new IndicadorTrabajoFX();
 
     private final ObjectProperty<Protocolo> enFicha = new SimpleObjectProperty<>();
@@ -232,7 +234,7 @@ final class ProtocolosPantalla {
 
         Region esp = new Region();
         HBox.setHgrow(esp, Priority.ALWAYS);
-        HBox pie = new HBox(8, btnReporte, btnExportar, btnImportar, btnAnterior, indicador, esp, barra);
+        HBox pie = new HBox(8, btnReporte, btnExportar, btnImportar, btnDesdePrograma, indicador, esp, barra);
         pie.setAlignment(Pos.CENTER_LEFT);
         pie.setPadding(new Insets(10, 0, 0, 0));
         raiz.setBottom(pie);
@@ -252,10 +254,13 @@ final class ProtocolosPantalla {
         btnImportar.disableProperty().bind(ocupado);
         btnReporte.setTooltip(new Tooltip("Eventos, insumos, costos y demanda vs aporte por etapa"));
         btnExportar.setTooltip(new Tooltip("Archivo .sicraprot cifrado para compartir con otra instalación"));
-        btnAnterior.setTooltip(new Tooltip("Asignar etapas y crear desde un programa (en la ventana anterior, "
-                + "mientras se migran)"));
+        btnDesdePrograma.disableProperty().bind(ocupado);
+        btnDesdePrograma.setTooltip(new Tooltip("Nueva plantilla a partir de un programa de nutrición real: cada "
+                + "aplicación se vuelve un evento con su DDS"));
+        btnDesdePrograma.setOnAction(e -> revisarAntes(this::dialogoDesdePrograma, () -> { }));
         if (opciones.anfitrion() == null) {
-            for (Button b : List.of(btnReporte, btnExportar, btnImportar, btnAnterior)) {
+            BarraAccionesFX.ocultar(btnEtapas);
+            for (Button b : List.of(btnReporte, btnExportar, btnImportar)) {
                 BarraAccionesFX.ocultar(b);
             }
         } else {
@@ -272,7 +277,6 @@ final class ProtocolosPantalla {
                     Platform.runLater(() -> cargar(0));
                 }
             }), () -> { }));
-            btnAnterior.setOnAction(e -> enSwing(w -> opciones.anfitrion().ventanaAnterior(w)));
         }
     }
 
@@ -722,6 +726,10 @@ final class ProtocolosPantalla {
                 () -> enFicha.get() == null || enFicha.get().id() <= 0, enFicha)));
         btnEditarEv.disableProperty().bind(ocupado.or(tablaEventos.seleccionado().isNull()));
         btnQuitarEv.disableProperty().bind(ocupado.or(tablaEventos.seleccionado().isNull()));
+        btnEtapas.disableProperty().bind(ocupado.or(Bindings.isEmpty(tablaEventos.getDatos())));
+        btnEtapas.setTooltip(new Tooltip("Reescribe la fase fenológica de cada evento con la etapa del catálogo del "
+                + "cultivo que le toca por su DDS (con la inducción marcada)"));
+        btnEtapas.setOnAction(e -> asignarEtapas());
         btnNuevoEv.setOnAction(e -> dialogoEvento(null));
         btnEditarEv.setOnAction(e -> editarEvento());
         btnQuitarEv.setOnAction(e -> quitarEvento());
@@ -729,9 +737,9 @@ final class ProtocolosPantalla {
         HBox.setHgrow(esp, Priority.ALWAYS);
         Label t = new Label("Eventos");
         t.getStyleClass().add("text-bold");
-        HBox barraEv = new HBox(8, t, lblEventos, esp, btnNuevoEv, btnEditarEv, btnQuitarEv);
+        HBox barraEv = new HBox(8, t, lblEventos, esp, btnEtapas, btnNuevoEv, btnEditarEv, btnQuitarEv);
         barraEv.setAlignment(Pos.CENTER_LEFT);
-        noEncoger(t, btnNuevoEv, btnEditarEv, btnQuitarEv);
+        noEncoger(t, btnEtapas, btnNuevoEv, btnEditarEv, btnQuitarEv);
         lblEventos.setMinWidth(0);
         VBox.setVgrow(tablaEventos, Priority.ALWAYS);
         VBox v = new VBox(6, barraEv, tablaEventos);
@@ -1140,7 +1148,7 @@ final class ProtocolosPantalla {
         dds.setPromptText("Negativo = antes de la siembra");
         TextField fase = new TextField(e == null ? "" : e.fase());
         fase.setTextFormatter(FormatosFX.texto(ProtocolosServicio.MAX_FASE, false));
-        fase.setPromptText("Opcional («Balance y demanda» → Asignar etapas la llena)");
+        fase.setPromptText("Opcional («Asignar etapas» la llena por el DDS)");
         TextField desc = new TextField(e == null ? "" : e.descripcion());
         desc.setTextFormatter(FormatosFX.texto(ProtocolosServicio.MAX_DESC_EVENTO, false));
         TextField agua = new TextField(e == null ? "2000" : String.valueOf(e.aguaHa()));
@@ -1262,6 +1270,169 @@ final class ProtocolosPantalla {
                     cargarEventos(e == null ? 0 : e.id());
                     invalidarDemAp();
                 }, "quitar el insumo"));
+    }
+
+    // ------------------------------------------------------------------ asignar etapas
+
+    private void asignarEtapas() {
+        Protocolo p = enFicha.get();
+        if (p == null || p.id() <= 0 || opciones.anfitrion() == null) {
+            return;
+        }
+        List<EventoProtocolo> eventos = List.copyOf(tablaEventos.getDatos());
+        ejecutar(() -> opciones.anfitrion().etapas(p.id()), a -> {
+            if (!a.hayEtapas()) {
+                DialogosFX.avisar(raiz, "Sin etapas", "El cultivo de este protocolo no tiene etapas en el catálogo.");
+                return;
+            }
+            int cambian = 0;
+            for (EventoProtocolo e : eventos) {
+                if (!a.fasePorEvento().getOrDefault(e.id(), "").equals(e.fase().trim())) {
+                    cambian++;
+                }
+            }
+            if (cambian == 0) {
+                DialogosFX.informar(raiz, "Asignar etapas", "Las fases de los " + eventos.size() + " eventos ya "
+                        + "coinciden con las etapas por su DDS.");
+                return;
+            }
+            String aviso = a.induccionDds() == null
+                    ? "No hay evento de inducción marcado: solo se asignan las etapas pre-inducción.\n\n"
+                    : "Inducción en DDS " + a.induccionDds() + ".\n\n";
+            DialogosFX.confirmar(raiz, "Asignar etapas", aviso + "Se reescribirá la fase fenológica de " + cambian
+                    + (cambian == 1 ? " evento" : " eventos") + " (de " + eventos.size() + ") con la etapa que le toca "
+                    + "por su DDS; lo capturado a mano en esos eventos se reemplaza. ¿Continuar?", "Asignar", false,
+                    () -> ejecutar(() -> servicio.cambiarFases(a.fasePorEvento()), n -> {
+                        DialogosFX.notificar(raiz, "Etapas asignadas a " + n + (n == 1 ? " evento" : " eventos"));
+                        cargarEventos(0);
+                    }, "asignar las etapas"));
+        }, "calcular las etapas");
+    }
+
+    // ------------------------------------------------------------------ crear desde programa
+
+    private void dialogoDesdePrograma() {
+        ejecutar(() -> servicio.programas(opciones.idEmpresa()), this::dialogoDesdePrograma, "leer los programas");
+    }
+
+    private void dialogoDesdePrograma(List<DesdePrograma.Programa> programas) {
+        TextField buscar = new TextField();
+        buscar.setPromptText("Buscar por folio, programa, cultivo o ciclo…");
+        TablaFX<DesdePrograma.Programa> t = new TablaFX<>();
+        t.columnaId("Folio", DesdePrograma.Programa::id);
+        t.columnaTexto("Programa", DesdePrograma.Programa::nombre).setPrefWidth(210);
+        t.columnaTexto("Cultivo", DesdePrograma.Programa::cultivo).setPrefWidth(80);
+        fija(t.columnaTexto("Ciclo", DesdePrograma.Programa::ciclo), 84);
+        t.columnaTexto("Variedad", DesdePrograma.Programa::variedad).setPrefWidth(80);
+        fija(t.columnaTexto("Densidad", x -> String.format(Locale.US, "%,d", x.densidad())), 74);
+        fija(t.columnaTexto("Aplic.", x -> String.valueOf(x.aplicaciones())), 54);
+        fija(t.columnaTexto("Primera", x -> x.primera() == null ? "" : DMY.format(x.primera())), 84);
+        fija(t.columnaTexto("Última", x -> x.ultima() == null ? "" : DMY.format(x.ultima())), 84);
+        for (int i : new int[]{5, 6}) {
+            t.getColumns().get(i).getStyleClass().add("alinear-derecha");
+        }
+        t.filtrarCon(buscar.textProperty(), x -> x.id() + " " + x.nombre() + " " + x.cultivo() + " " + x.ciclo());
+        t.setFilaAtenuada(x -> x.aplicaciones() == 0);
+        t.setMensajeVacio("La empresa no tiene programas de nutrición.");
+        t.setDatos(programas);
+        t.setPrefHeight(8 * 26 + 34);
+        TextField nombre = new TextField();
+        nombre.setTextFormatter(FormatosFX.texto(ProtocolosServicio.MAX_NOMBRE, false));
+        javafx.scene.control.DatePicker siembra = new javafx.scene.control.DatePicker();
+        siembra.setPromptText("dd/mm/aaaa");
+        siembra.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(java.time.LocalDate d) {
+                return d == null ? "" : DMY.format(d);
+            }
+
+            @Override
+            public java.time.LocalDate fromString(String s) {
+                try {
+                    return s == null || s.isBlank() ? null : java.time.LocalDate.parse(s.trim(), DMY);
+                } catch (java.time.format.DateTimeParseException e) {
+                    return null;
+                }
+            }
+        });
+        Label nota = new Label("Fecha de siembra ORIGINAL del lote de ese programa: los DDS de cada evento se cuentan "
+                + "desde ella (antes de la siembra = DDS negativo). Se sugiere la de la primera aplicación.");
+        nota.getStyleClass().add("text-muted");
+        nota.setWrapText(true);
+        nota.setMinHeight(Region.USE_PREF_SIZE);
+        Label sinAplic = new Label();
+        sinAplic.getStyleClass().add("text-muted");
+        // al elegir otro programa se sugieren nombre y fecha, salvo que el usuario ya los haya cambiado
+        String[] sugerido = {"", null};
+        t.seleccionado().addListener((o, a, x) -> {
+            if (x == null) {
+                return;
+            }
+            String n = "Plantilla base: " + x.nombre().trim();
+            if (n.length() > ProtocolosServicio.MAX_NOMBRE) {
+                n = n.substring(0, ProtocolosServicio.MAX_NOMBRE);
+            }
+            if (nombre.getText().isBlank() || nombre.getText().equals(sugerido[0])) {
+                nombre.setText(n);
+            }
+            sugerido[0] = n;
+            java.time.LocalDate anteriorSug = sugerido[1] == null ? null : java.time.LocalDate.parse(sugerido[1]);
+            if (siembra.getValue() == null || siembra.getValue().equals(anteriorSug)) {
+                siembra.setValue(x.primera());
+            }
+            sugerido[1] = x.primera() == null ? null : x.primera().toString();
+            sinAplic.setText(x.aplicaciones() == 0 ? "Este programa no tiene aplicaciones." : x.aplicaciones()
+                    + (x.aplicaciones() == 1 ? " aplicación → 1 evento" : " aplicaciones → " + x.aplicaciones()
+                    + " eventos") + " · densidad " + String.format(Locale.US, "%,d", x.densidad()) + " plantas/ha");
+        });
+        GridPane g = new GridPane();
+        g.setHgap(10);
+        g.setVgap(8);
+        g.addRow(0, et("Nombre de la plantilla"), nombre);
+        g.addRow(1, et("Fecha de siembra"), siembra);
+        GridPane.setHgrow(nombre, Priority.ALWAYS);
+        VBox campos = new VBox(8, buscar, t, sinAplic, g, nota);
+        var puede = Bindings.createBooleanBinding(() -> t.seleccionado().get() != null
+                && t.seleccionado().get().aplicaciones() > 0 && !nombre.getText().isBlank()
+                && siembra.getValue() != null, t.seleccionado(), nombre.textProperty(), siembra.valueProperty());
+        DialogosFX.formulario(raiz, "Crear plantilla desde un programa", campos, "Crear plantilla", puede, () -> {
+            DesdePrograma.Programa x = t.seleccionado().get();
+            String n = nombre.getText();
+            java.time.LocalDate f = siembra.getValue();
+            ejecutar(() -> servicio.crearDesdePrograma(x.id(), n, f), r -> creadaDesdePrograma(x, r),
+                    "crear la plantilla");
+        }, null, 860);
+    }
+
+    private void creadaDesdePrograma(DesdePrograma.Programa x, DesdePrograma.Resultado r) {
+        // que la nueva se vea: filtro en su cultivo (o en todos)
+        Cultivo f = cmbFiltro.getValue();
+        if (f != null && f.id() != 0 && f.id() != x.idCultivo()) {
+            ajustando = true;
+            try {
+                cmbFiltro.setValue(cmbFiltro.getItems().stream().filter(c -> c.id() == x.idCultivo()).findFirst()
+                        .orElse(TODOS));
+            } finally {
+                ajustando = false;
+            }
+        }
+        cargar(r.idProtocolo());
+        StringBuilder m = new StringBuilder("Se creó la plantilla (folio ").append(r.idProtocolo()).append(") con ")
+                .append(r.eventos()).append(r.eventos() == 1 ? " evento y " : " eventos y ").append(r.insumos())
+                .append(r.insumos() == 1 ? " insumo" : " insumos").append(" desde «").append(x.nombre().trim())
+                .append("».");
+        if (r.preSiembra() > 0) {
+            m.append("\n\n").append(r.preSiembra()).append(r.preSiembra() == 1 ? " evento queda" : " eventos quedan")
+                    .append(" antes de la siembra (DDS negativo).");
+        }
+        if (r.sumados() > 0) {
+            m.append("\n\n").append(r.sumados()).append(r.sumados() == 1 ? " insumo estaba repetido" : " insumos "
+                    + "estaban repetidos").append(" en una misma aplicación del programa: se sumó la dosis en uno "
+                    + "(revise ese programa).");
+        }
+        m.append("\n\nRevise en la ficha los meses de siembra (quedó todo el año) y el rendimiento, y use «Asignar "
+                + "etapas» para llenar la fase fenológica de los eventos.");
+        DialogosFX.informar(raiz, "Plantilla creada", m.toString());
     }
 
     // ------------------------------------------------------------------ utilidades

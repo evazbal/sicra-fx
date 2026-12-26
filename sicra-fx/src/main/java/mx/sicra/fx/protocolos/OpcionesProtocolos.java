@@ -9,7 +9,7 @@ import mx.sicra.core.lotes.RegistroCambios;
  * @param empresa   razón social, para el título
  * @param idUsuario usuario (el selector recuerda su última categoría)
  * @param cambios   bitácora de auditoría
- * @param anfitrion reporte, exportar/importar y la ventana anterior (Swing); puede ser null
+ * @param anfitrion reporte, exportar/importar y los cálculos de SiCRA (Swing); puede ser null
  * @param alCerrar  al cerrar la ventana; puede ser null
  */
 public record OpcionesProtocolos(int idEmpresa, String empresa, int idUsuario, RegistroCambios cambios,
@@ -45,7 +45,11 @@ public record OpcionesProtocolos(int idEmpresa, String empresa, int idUsuario, R
         mx.sicra.core.protocolos.BalanceNutrimental balance(int idProtocolo, int idEvento, int ddsEvento, int idZona)
                 throws Exception;
 
-        /** Abre la ventana anterior (semáforo, demanda vs aporte, zona, suelo, etapas, crear desde programa). */
-        void ventanaAnterior(java.awt.Window w);
+        /**
+         * «Asignar etapas»: la etapa del catálogo del cultivo que corresponde a cada evento por su DDS (con la
+         * inducción marcada), con el motor de etapas de SiCRA. Se llama fuera de los hilos de pantalla; solo calcula,
+         * la pantalla confirma y guarda.
+         */
+        mx.sicra.core.protocolos.AsignacionEtapas etapas(int idProtocolo) throws Exception;
     }
 }

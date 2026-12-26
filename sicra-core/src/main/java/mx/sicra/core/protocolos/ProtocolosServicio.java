@@ -18,7 +18,8 @@ import mx.sicra.core.servicio.ErrorNegocio;
 /**
  * Plantillas de protocolo de cultivo: protocolo → eventos → insumos ({@code cat_protocolos_nutricion},
  * {@code det_protocolo_aplicaciones}, {@code det_protocolo_insumos}). Fuente única del registro para la pantalla
- * JavaFX y la Swing de respaldo; los cálculos (semáforo, demanda vs aporte, etapas) siguen en Pineapple. Reglas: nombre
+ * JavaFX y la Swing de respaldo (incluye «Crear desde programa» y guardar «Asignar etapas»); los cálculos (semáforo,
+ * demanda vs aporte, etapas) siguen en Pineapple. Reglas: nombre
  * único por cultivo, meses 1-12, densidad &gt; 0; DDS entre {@value #DDS_MIN} y {@value #DDS_MAX} (negativos = antes
  * de la siembra); una sola inducción por protocolo y solo en cultivos que la usan; sin insumos repetidos en un evento;
  * no se elimina un protocolo que usan lotes. Cada cambio se audita.
@@ -274,18 +275,7 @@ public class ProtocolosServicio {
     public int guardar(Protocolo x) throws SQLException {
         validar(x);
         try (Connection c = conexiones.abrir()) {
-            try (PreparedStatement p = c.prepareStatement("SELECT id_protocolo FROM cat_protocolos_nutricion "
-                    + "WHERE idCultivo = ? AND LOWER(TRIM(nombre)) = LOWER(?) AND id_protocolo <> ? LIMIT 1")) {
-                p.setInt(1, x.idCultivo());
-                p.setString(2, x.nombre().trim());
-                p.setInt(3, x.id());
-                try (ResultSet rs = p.executeQuery()) {
-                    if (rs.next()) {
-                        throw new ErrorNegocio("Ya hay un protocolo «" + x.nombre().trim() + "» para el cultivo (folio "
-                                + rs.getInt(1) + ").");
-                    }
-                }
-            }
+            revisarNombre(c, x);
             String sql = x.id() <= 0
                     ? "INSERT INTO cat_protocolos_nutricion (nombre, descripcion, idCultivo, mes_siembra_inicio, "
                     + "mes_siembra_fin, densidad_siembra, rendimiento_objetivo, status) VALUES (?,?,?,?,?,?,?,?)"
@@ -320,6 +310,188 @@ public class ProtocolosServicio {
                     return id;
                 }
             }
+        }
+    }
+
+    /** Nombre repetido en el mismo cultivo (sin contar el propio protocolo). */
+    private static void revisarNombre(Connection c, Protocolo x) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT id_protocolo FROM cat_protocolos_nutricion "
+                + "WHERE idCultivo = ? AND LOWER(TRIM(nombre)) = LOWER(?) AND id_protocolo <> ? LIMIT 1")) {
+            p.setInt(1, x.idCultivo());
+            p.setString(2, x.nombre().trim());
+            p.setInt(3, x.id());
+            try (ResultSet rs = p.executeQuery()) {
+                if (rs.next()) {
+                    throw new ErrorNegocio("Ya hay un protocolo «" + x.nombre().trim() + "» para el cultivo (folio "
+                            + rs.getInt(1) + ").");
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ crear desde programa
+
+    /** Programas de nutrición de la empresa (los más nuevos primero), con cuántas aplicaciones tienen y sus fechas. */
+    public List<DesdePrograma.Programa> programas(int idEmpresa) throws SQLException {
+        List<DesdePrograma.Programa> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement p = c.prepareStatement(
+                "SELECT p.idProgNut, p.NombrePrograma, IFNULL(p.idCultivo,0), cc.Nombre, p.Ciclo, p.Variedad, "
+                + "IFNULL(p.Densidad,0), COUNT(a.idAplicaciones), MIN(a.Fecha), MAX(a.Fecha) FROM prognut p "
+                + "LEFT JOIN cat_cultivo cc ON cc.idCultivo = p.idCultivo "
+                + "LEFT JOIN aplicaciones a ON a.idPrograma = p.idProgNut WHERE p.idEmpresa = ? "
+                + "GROUP BY p.idProgNut, p.NombrePrograma, p.idCultivo, cc.Nombre, p.Ciclo, p.Variedad, p.Densidad "
+                + "ORDER BY p.idProgNut DESC")) {
+            p.setInt(1, idEmpresa);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    java.sql.Date f1 = rs.getDate(9), f2 = rs.getDate(10);
+                    l.add(new DesdePrograma.Programa(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getString(4),
+                            rs.getString(5), rs.getString(6), rs.getInt(7), rs.getInt(8),
+                            f1 == null ? null : f1.toLocalDate(), f2 == null ? null : f2.toLocalDate()));
+                }
+            }
+        }
+        return l;
+    }
+
+    private static DesdePrograma.Programa programa(Connection c, int idPrograma) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("SELECT p.idProgNut, p.NombrePrograma, IFNULL(p.idCultivo,0), "
+                + "cc.Nombre, p.Ciclo, p.Variedad, IFNULL(p.Densidad,0) FROM prognut p "
+                + "LEFT JOIN cat_cultivo cc ON cc.idCultivo = p.idCultivo WHERE p.idProgNut = ?")) {
+            p.setInt(1, idPrograma);
+            try (ResultSet rs = p.executeQuery()) {
+                if (!rs.next()) {
+                    throw new ErrorNegocio("El programa " + idPrograma + " ya no existe.");
+                }
+                return new DesdePrograma.Programa(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getString(4),
+                        rs.getString(5), rs.getString(6), rs.getInt(7), 0, null, null);
+            }
+        }
+    }
+
+    private static List<DesdePrograma.Aplicacion> aplicaciones(Connection c, int idPrograma) throws SQLException {
+        Map<Integer, List<DesdePrograma.Insumo>> ins = new HashMap<>();
+        try (PreparedStatement p = c.prepareStatement("SELECT d.idAplicaciones, d.idInsumos, IFNULL(d.Dosis,0) "
+                + "FROM aplicaciones_detalles d JOIN aplicaciones a ON a.idAplicaciones = d.idAplicaciones "
+                + "WHERE a.idPrograma = ? ORDER BY d.idAplicaciones, d.idAplicaciones_Detalles")) {
+            p.setInt(1, idPrograma);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    ins.computeIfAbsent(rs.getInt(1), k -> new ArrayList<>())
+                            .add(new DesdePrograma.Insumo(rs.getInt(2), rs.getDouble(3)));
+                }
+            }
+        }
+        List<DesdePrograma.Aplicacion> l = new ArrayList<>();
+        try (PreparedStatement p = c.prepareStatement("SELECT idAplicaciones, Descripcion, Fecha, IFNULL(VolAgua,0) "
+                + "FROM aplicaciones WHERE idPrograma = ? AND Fecha IS NOT NULL ORDER BY Fecha, idAplicaciones")) {
+            p.setInt(1, idPrograma);
+            try (ResultSet rs = p.executeQuery()) {
+                while (rs.next()) {
+                    int id = rs.getInt(1);
+                    l.add(new DesdePrograma.Aplicacion(id, rs.getString(2), rs.getDate(3).toLocalDate(), rs.getInt(4),
+                            ins.getOrDefault(id, List.of())));
+                }
+            }
+        }
+        return l;
+    }
+
+    /** El plan sin escribir nada (para avisar antes de crear). */
+    public DesdePrograma.Plan planDesdePrograma(int idPrograma, java.time.LocalDate siembra) throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            return DesdePrograma.plan(aplicaciones(c, idPrograma), siembra);
+        }
+    }
+
+    /**
+     * Crea la plantilla {@code nombre} desde el programa: cultivo y densidad del programa, siembra todo el año (se
+     * ajusta después en la ficha), un evento por aplicación y sus insumos (ver {@link DesdePrograma#plan}). Todo en
+     * una transacción; cada alta se audita.
+     */
+    public DesdePrograma.Resultado crearDesdePrograma(int idPrograma, String nombre, java.time.LocalDate siembra)
+            throws SQLException {
+        try (Connection c = conexiones.abrir()) {
+            DesdePrograma.Programa prog = programa(c, idPrograma);
+            if (prog.idCultivo() <= 0) {
+                throw new ErrorNegocio("El programa «" + prog.nombre().trim() + "» no tiene cultivo; asígnelo en el "
+                        + "programa antes de crear la plantilla.");
+            }
+            if (prog.densidad() <= 0) {
+                throw new ErrorNegocio("El programa «" + prog.nombre().trim() + "» no tiene densidad de siembra; "
+                        + "captúrela en el programa antes de crear la plantilla.");
+            }
+            DesdePrograma.Plan plan = DesdePrograma.plan(aplicaciones(c, idPrograma), siembra);
+            Protocolo x = new Protocolo(0, nombre, DesdePrograma.descripcion(prog, siembra), prog.idCultivo(), "", 1,
+                    12, prog.densidad(), null, true, 0, false);
+            validar(x);
+            boolean auto = c.getAutoCommit();
+            c.setAutoCommit(false);
+            int idProt;
+            List<Integer> eventos = new ArrayList<>(), insumos = new ArrayList<>();
+            try {
+                revisarNombre(c, x);
+                try (PreparedStatement p = c.prepareStatement("INSERT INTO cat_protocolos_nutricion (nombre, "
+                        + "descripcion, idCultivo, mes_siembra_inicio, mes_siembra_fin, densidad_siembra, status) "
+                        + "VALUES (?,?,?,?,?,?,1)", Statement.RETURN_GENERATED_KEYS)) {
+                    p.setString(1, x.nombre().trim());
+                    p.setString(2, x.descripcion());
+                    p.setInt(3, x.idCultivo());
+                    p.setInt(4, x.mesInicio());
+                    p.setInt(5, x.mesFin());
+                    p.setInt(6, x.densidad());
+                    p.executeUpdate();
+                    try (ResultSet rs = p.getGeneratedKeys()) {
+                        rs.next();
+                        idProt = rs.getInt(1);
+                    }
+                }
+                try (PreparedStatement pe = c.prepareStatement("INSERT INTO det_protocolo_aplicaciones (id_protocolo, "
+                        + "dias_despues_siembra, fase_fenologica, descripcion_aplicacion, volumen_agua_ha, es_induccion) "
+                        + "VALUES (?,?,'',?,?,0)", Statement.RETURN_GENERATED_KEYS);
+                        PreparedStatement pi = c.prepareStatement("INSERT INTO det_protocolo_insumos "
+                                + "(id_det_protocolo, idInsumos, dosis_sugerida) VALUES (?,?,?)",
+                                Statement.RETURN_GENERATED_KEYS)) {
+                    for (DesdePrograma.Evento e : plan.eventos()) {
+                        pe.setInt(1, idProt);
+                        pe.setInt(2, e.dds());
+                        pe.setString(3, e.descripcion());
+                        pe.setInt(4, e.agua());
+                        pe.executeUpdate();
+                        int idEv;
+                        try (ResultSet rs = pe.getGeneratedKeys()) {
+                            rs.next();
+                            idEv = rs.getInt(1);
+                        }
+                        eventos.add(idEv);
+                        for (var i : e.insumos().entrySet()) {
+                            pi.setInt(1, idEv);
+                            pi.setInt(2, i.getKey());
+                            pi.setDouble(3, i.getValue());
+                            pi.executeUpdate();
+                            try (ResultSet rs = pi.getGeneratedKeys()) {
+                                rs.next();
+                                insumos.add(rs.getInt(1));
+                            }
+                        }
+                    }
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException ex) {
+                c.rollback();
+                throw ex;
+            } finally {
+                c.setAutoCommit(auto);
+            }
+            cambios.registrar(TABLA, "INSERT", idProt);
+            for (int id : eventos) {
+                cambios.registrar(TABLA_EVENTOS, "INSERT", id);
+            }
+            for (int id : insumos) {
+                cambios.registrar(TABLA_INSUMOS, "INSERT", id);
+            }
+            return new DesdePrograma.Resultado(idProt, plan.eventos().size(), plan.insumos(), plan.sumados(),
+                    plan.preSiembra());
         }
     }
 
@@ -572,6 +744,45 @@ public class ProtocolosServicio {
                 cambios.registrar(TABLA_EVENTOS, "UPDATE", idEvento);
             }
         }
+    }
+
+    /**
+     * «Asignar etapas»: cambia la fase de varios eventos en una transacción (id del evento → fase). Solo escribe y
+     * audita los que cambian.
+     *
+     * @return cuántos eventos cambiaron
+     */
+    public int cambiarFases(Map<Integer, String> fasePorEvento) throws SQLException {
+        List<Integer> cambiados = new ArrayList<>();
+        try (Connection c = conexiones.abrir()) {
+            boolean auto = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try (PreparedStatement p = c.prepareStatement("UPDATE det_protocolo_aplicaciones SET fase_fenologica = ? "
+                    + "WHERE id_det_protocolo = ? AND NOT (IFNULL(fase_fenologica,'') <=> ?)")) {
+                for (var e : fasePorEvento.entrySet()) {
+                    String f = e.getValue() == null ? "" : e.getValue().trim();
+                    if (f.length() > MAX_FASE) {
+                        f = f.substring(0, MAX_FASE);
+                    }
+                    p.setString(1, f);
+                    p.setInt(2, e.getKey());
+                    p.setString(3, f);
+                    if (p.executeUpdate() > 0) {
+                        cambiados.add(e.getKey());
+                    }
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException ex) {
+                c.rollback();
+                throw ex;
+            } finally {
+                c.setAutoCommit(auto);
+            }
+        }
+        for (int id : cambiados) {
+            cambios.registrar(TABLA_EVENTOS, "UPDATE", id);
+        }
+        return cambiados.size();
     }
 
     /** Elimina el evento con sus insumos (cascada). */
