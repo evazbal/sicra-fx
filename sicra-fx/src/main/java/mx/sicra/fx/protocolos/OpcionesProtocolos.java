@@ -37,6 +37,14 @@ public record OpcionesProtocolos(int idEmpresa, String empresa, int idUsuario, R
          */
         mx.sicra.core.protocolos.DemandaAporteEtapas demandaAporte(int idProtocolo) throws Exception;
 
+        /**
+         * Balance nutrimental (relación nutriente/K vs zona) del evento y del protocolo completo con la zona
+         * {@code idZona} (la elegida en la ficha, aunque no esté guardada; 0 = sin zona). {@code idEvento} 0 = solo
+         * el protocolo. Se llama fuera de los hilos de pantalla.
+         */
+        mx.sicra.core.protocolos.BalanceNutrimental balance(int idProtocolo, int idEvento, int ddsEvento, int idZona)
+                throws Exception;
+
         /** Abre la ventana anterior (semáforo, demanda vs aporte, zona, suelo, etapas, crear desde programa). */
         void ventanaAnterior(java.awt.Window w);
     }

@@ -40,6 +40,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import mx.sicra.core.insumos.InsumoElegible;
+import mx.sicra.core.nutricion.Semaforo;
+import mx.sicra.core.protocolos.BalanceNutrimental;
 import mx.sicra.core.protocolos.DemandaAporteEtapas;
 import mx.sicra.core.protocolos.EventoProtocolo;
 import mx.sicra.core.protocolos.InsumoProtocolo;
@@ -120,6 +122,11 @@ final class ProtocolosPantalla {
     private final TablaFX<FilaDemAp> tablaDemAp = new TablaFX<>();
     private final GraficaFX graficaDemAp = new GraficaFX();
     private DemandaAporteEtapas ultimoDemAp;
+    private final Label lblZonaBal = new Label();
+    private final Label lblEtapaEv = new Label("—");
+    private final Label lblBalNota = new Label();
+    private final Label[] celdasEv = new Label[6], celdasProt = new Label[6];
+    private int turnoBalance;
 
     /** Renglón de la tabla Demanda vs Aporte (etapas sin demanda ni aporte no se listan). */
     record FilaDemAp(String etapa, String nutriente, double demanda, double aporte, double suelo, Double pct) {
@@ -129,7 +136,7 @@ final class ProtocolosPantalla {
     private final Button btnReporte = new Button("Reporte", new FontIcon("mdi2p-printer-outline"));
     private final Button btnExportar = new Button("Exportar", new FontIcon("mdi2e-export"));
     private final Button btnImportar = new Button("Importar…", new FontIcon("mdi2i-import"));
-    private final Button btnAnterior = new Button("Semáforo y etapas…", new FontIcon("mdi2c-chart-bar"));
+    private final Button btnAnterior = new Button("Ventana anterior…", new FontIcon("mdi2w-window-restore"));
     private final IndicadorTrabajoFX indicador = new IndicadorTrabajoFX();
 
     private final ObjectProperty<Protocolo> enFicha = new SimpleObjectProperty<>();
@@ -208,9 +215,12 @@ final class ProtocolosPantalla {
         cabeza.setPadding(new Insets(0, 0, 10, 0));
         raiz.setTop(cabeza);
 
-        SplitPane der = new SplitPane(construirFicha(), construirEventos(), construirInsumos());
-        der.setOrientation(Orientation.VERTICAL);
-        der.setDividerPositions(0.36, 0.68);
+        // la ficha ocupa solo lo que necesita; eventos e insumos toman el resto; el balance al pie (como en Swing)
+        SplitPane evIns = new SplitPane(construirEventos(), construirInsumos());
+        evIns.setOrientation(Orientation.VERTICAL);
+        evIns.setDividerPositions(0.5);
+        VBox.setVgrow(evIns, Priority.ALWAYS);
+        VBox der = new VBox(0, construirFicha(), evIns, construirBalance());
         // como en la ventana anterior: Demanda vs Aporte por etapa debajo de la lista de protocolos
         SplitPane izq = new SplitPane(construirLista(), construirDemandaAporte());
         izq.setOrientation(Orientation.VERTICAL);
@@ -241,8 +251,8 @@ final class ProtocolosPantalla {
         btnImportar.disableProperty().bind(ocupado);
         btnReporte.setTooltip(new Tooltip("Eventos, insumos, costos y demanda vs aporte por etapa"));
         btnExportar.setTooltip(new Tooltip("Archivo .sicraprot cifrado para compartir con otra instalación"));
-        btnAnterior.setTooltip(new Tooltip("Semáforo de balance por evento, asignar etapas y crear desde un programa "
-                + "(ventana anterior, mientras se migran)"));
+        btnAnterior.setTooltip(new Tooltip("Asignar etapas y crear desde un programa (en la ventana anterior, "
+                + "mientras se migran)"));
         if (opciones.anfitrion() == null) {
             for (Button b : List.of(btnReporte, btnExportar, btnImportar, btnAnterior)) {
                 BarraAccionesFX.ocultar(b);
@@ -345,7 +355,12 @@ final class ProtocolosPantalla {
                 + "sobre la clase de fertilidad"));
         cmbFertilidad.disableProperty().bind(Bindings.createBooleanBinding(() -> cmbAnalisis.getValue() != null
                 && cmbAnalisis.getValue().id() > 0, cmbAnalisis.valueProperty()));
-        cmbZona.valueProperty().addListener((o, a, b) -> revisarSucio());
+        cmbZona.valueProperty().addListener((o, a, b) -> {
+            revisarSucio();
+            if (!ajustando) {
+                calcularBalance();
+            }
+        });
         cmbFertilidad.valueProperty().addListener((o, a, b) -> revisarSucio());
         cmbAnalisis.valueProperty().addListener((o, a, b) -> revisarSucio());
         cmbMesIni.valueProperty().addListener((o, a, b) -> revisarSucio());
@@ -367,6 +382,8 @@ final class ProtocolosPantalla {
         GridPane.setHgrow(txtDescripcion, Priority.ALWAYS);
         VBox v = new VBox(8, lblFicha, g);
         v.setPadding(new Insets(4, 4, 8, 8));
+        v.setMinHeight(Region.USE_PREF_SIZE);
+        v.setMaxHeight(Region.USE_PREF_SIZE);
         g.disableProperty().bind(enFicha.isNull());
         return v;
     }
@@ -460,6 +477,131 @@ final class ProtocolosPantalla {
     /** Los datos cambiaron: se vuelve a calcular (la sección siempre está a la vista). */
     private void invalidarDemAp() {
         calcularDemAp();
+        calcularBalance();
+    }
+
+    // ------------------------------------------------------------------ balance nutrimental
+
+    private Node construirBalance() {
+        Label titulo = new Label("Balance nutrimental (relación nutriente/K vs. zona)");
+        titulo.getStyleClass().add("text-bold");
+        lblZonaBal.getStyleClass().add("text-muted");
+        Label et = new Label("Etapa del evento:");
+        et.getStyleClass().add("text-muted");
+        lblEtapaEv.setPadding(new Insets(2, 8, 2, 8));
+        Region esp = new Region();
+        HBox.setHgrow(esp, Priority.ALWAYS);
+        noEncoger(titulo, et);
+        lblZonaBal.setMinWidth(0);
+        HBox cabeza = new HBox(10, titulo, lblZonaBal, esp, et, lblEtapaEv);
+        cabeza.setAlignment(Pos.CENTER_LEFT);
+
+        GridPane g = new GridPane();
+        g.setHgap(3);
+        g.setVgap(3);
+        String[] enc = {"K", "N", "P", "Ca", "Mg", "S"};
+        javafx.scene.layout.ColumnConstraints c0 = new javafx.scene.layout.ColumnConstraints(80);
+        g.getColumnConstraints().add(c0);
+        for (int i = 0; i < 6; i++) {
+            javafx.scene.layout.ColumnConstraints c = new javafx.scene.layout.ColumnConstraints(40, 90,
+                    Double.MAX_VALUE);
+            c.setHgrow(Priority.ALWAYS);
+            c.setFillWidth(true);
+            g.getColumnConstraints().add(c);
+            Label h = new Label(enc[i]);
+            h.getStyleClass().add("text-bold");
+            h.setMaxWidth(Double.MAX_VALUE);
+            h.setAlignment(Pos.CENTER);
+            g.add(h, i + 1, 0);
+            celdasEv[i] = celdaSem();
+            celdasProt[i] = celdaSem();
+            g.add(celdasEv[i], i + 1, 1);
+            g.add(celdasProt[i], i + 1, 2);
+        }
+        Label le = new Label("Evento");
+        Label lp = new Label("Protocolo");
+        le.getStyleClass().add("text-bold");
+        lp.getStyleClass().add("text-bold");
+        g.add(le, 0, 1);
+        g.add(lp, 0, 2);
+        lblBalNota.getStyleClass().add("text-muted");
+        lblBalNota.setWrapText(true);
+        lblBalNota.setMinHeight(Region.USE_PREF_SIZE);
+        VBox v = new VBox(6, cabeza, g, lblBalNota);
+        v.setPadding(new Insets(8, 4, 2, 8));
+        v.setMinHeight(Region.USE_PREF_SIZE);
+        pintarBalance(BalanceNutrimental.VACIO);
+        return v;
+    }
+
+    private static Label celdaSem() {
+        Label l = new Label();
+        l.getStyleClass().add("semaforo-celda");
+        l.setMaxWidth(Double.MAX_VALUE);
+        l.setAlignment(Pos.CENTER);
+        return l;
+    }
+
+    /** Recalcula el balance del evento elegido y del protocolo con la zona elegida en la ficha (aunque no esté guardada). */
+    private void calcularBalance() {
+        Protocolo p = enFicha.get();
+        int turno = ++turnoBalance;
+        if (opciones.anfitrion() == null || p == null || p.id() <= 0) {
+            pintarBalance(BalanceNutrimental.VACIO);
+            return;
+        }
+        EventoProtocolo e = tablaEventos.seleccionado().get();
+        Zona z = cmbZona.getValue();
+        int idP = p.id(), idE = e == null ? 0 : e.id(), dds = e == null ? 0 : e.dds(), idZ = z == null ? 0 : z.id();
+        ejecutar(() -> opciones.anfitrion().balance(idP, idE, dds, idZ), b -> {
+            if (turno == turnoBalance) {
+                pintarBalance(b);
+            }
+        }, "calcular el balance nutrimental");
+    }
+
+    private void pintarBalance(BalanceNutrimental b) {
+        boolean conZona = !b.zona().isBlank();
+        lblZonaBal.setText(conZona ? "Zona: " + b.zona() : "");
+        pintarFila(celdasEv, b.evento());
+        pintarFila(celdasProt, b.protocolo());
+        if (b.etapaEvento().isBlank()) {
+            lblEtapaEv.setText("—");
+            lblEtapaEv.setStyle("");
+            lblEtapaEv.getStyleClass().setAll("label", "text-muted");
+        } else {
+            lblEtapaEv.setText(b.etapaEvento());
+            lblEtapaEv.getStyleClass().setAll("label", "text-bold");
+            // color de la etapa tal como está en el catálogo de etapas del cultivo
+            lblEtapaEv.setStyle(b.colorEtapa().matches("#[0-9A-Fa-f]{6}")
+                    ? "-fx-background-color: " + b.colorEtapa() + "; -fx-text-fill: -sicra-texto-sobre-oscuro; "
+                    + "-fx-background-radius: 4;" : "");
+        }
+        Protocolo p = enFicha.get();
+        lblBalNota.setText(p == null || p.id() <= 0 ? "Elija un protocolo guardado."
+                : !conZona ? "Elija una zona de balance en la ficha para ver el semáforo (no hace falta guardarla "
+                + "para probar otra zona)."
+                : b.evento() == null ? "Elija un evento para ver su balance; la fila Protocolo suma todos los eventos."
+                : "Verde: dentro de la banda de la zona; amarillo y rojo: fuera. El reporte usa la zona guardada.");
+    }
+
+    private static void pintarFila(Label[] celdas, Semaforo s) {
+        Semaforo.Celda[] c = s == null ? null : new Semaforo.Celda[]{s.k(), s.n(), s.p(), s.ca(), s.mg(), s.s()};
+        for (int i = 0; i < 6; i++) {
+            Label l = celdas[i];
+            l.getStyleClass().removeAll("verde", "amarillo", "rojo");
+            if (c == null || c[i] == null) {
+                l.setText("");
+                continue;
+            }
+            l.setText(c[i].texto());
+            switch (c[i].color()) {
+                case VERDE -> l.getStyleClass().add("verde");
+                case AMARILLO -> l.getStyleClass().add("amarillo");
+                case ROJO -> l.getStyleClass().add("rojo");
+                default -> { }
+            }
+        }
     }
 
     private void calcularDemAp() {
@@ -566,7 +708,10 @@ final class ProtocolosPantalla {
         fija(tablaEventos.columnaTexto("Inducción", e -> e.induccion() ? "Sí" : ""), 76);
         fija(tablaEventos.columnaTexto("Insumos", e -> String.valueOf(e.insumos())), 66);
         tablaEventos.setMensajeVacio("Sin eventos. Use «Nuevo evento».");
-        tablaEventos.seleccionado().addListener((o, a, e) -> cargarInsumos(e));
+        tablaEventos.seleccionado().addListener((o, a, e) -> {
+            cargarInsumos(e);
+            calcularBalance();
+        });
         tablaEventos.setAlActivar(e -> editarEvento());
         lblEventos.getStyleClass().add("text-muted");
         btnNuevoEv.disableProperty().bind(ocupado.or(Bindings.createBooleanBinding(
@@ -788,6 +933,7 @@ final class ProtocolosPantalla {
                     aplicarAjustes(a == null ? Ajustes.NINGUNO : a);
                     firmaCargada = firmaFicha();
                     sucio.set(false);
+                    calcularBalance();
                 }
             }, "leer los ajustes del protocolo");
             cargarEventos(0);
