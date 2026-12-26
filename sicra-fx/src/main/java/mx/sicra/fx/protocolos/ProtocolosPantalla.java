@@ -26,6 +26,8 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
@@ -38,6 +40,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import mx.sicra.core.insumos.InsumoElegible;
+import mx.sicra.core.protocolos.DemandaAporteEtapas;
 import mx.sicra.core.protocolos.EventoProtocolo;
 import mx.sicra.core.protocolos.InsumoProtocolo;
 import mx.sicra.core.protocolos.Protocolo;
@@ -52,11 +55,14 @@ import mx.sicra.fx.base.VentanaFX;
 import mx.sicra.fx.componentes.BarraAccionesFX;
 import mx.sicra.fx.componentes.DialogosFX;
 import mx.sicra.fx.componentes.FormatosFX;
+import mx.sicra.fx.componentes.GraficaFX;
 import mx.sicra.fx.componentes.IndicadorTrabajoFX;
 import mx.sicra.fx.componentes.TablaFX;
 import mx.sicra.fx.insumos.OpcionesSelectorInsumos;
 import mx.sicra.fx.insumos.SelectorInsumosFX;
+import mx.sicra.core.tema.PaletaSiCRA;
 import mx.sicra.fx.tema.TemaFX;
+import mx.sicra.fx.tema.TemaGraficas;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 /**
@@ -107,11 +113,23 @@ final class ProtocolosPantalla {
     private final Button btnQuitarIns = new Button("Quitar", new FontIcon("mdi2d-delete-outline"));
     private final Label lblInsumos = new Label();
 
+    private final Label lblDemAp = new Label();
+    private final Label lblDemApFuente = new Label();
+    private final ComboBox<DemandaAporteEtapas.Nutriente> cmbNutriente = new ComboBox<>();
+    private final Button btnRecalcular = new Button("Recalcular", new FontIcon("mdi2r-refresh"));
+    private final TablaFX<FilaDemAp> tablaDemAp = new TablaFX<>();
+    private final GraficaFX graficaDemAp = new GraficaFX();
+    private DemandaAporteEtapas ultimoDemAp;
+
+    /** Renglón de la tabla Demanda vs Aporte (etapas sin demanda ni aporte no se listan). */
+    record FilaDemAp(String etapa, String nutriente, double demanda, double aporte, double suelo, Double pct) {
+    }
+
     private final BarraAccionesFX barra = new BarraAccionesFX();
     private final Button btnReporte = new Button("Reporte", new FontIcon("mdi2p-printer-outline"));
     private final Button btnExportar = new Button("Exportar", new FontIcon("mdi2e-export"));
     private final Button btnImportar = new Button("Importar…", new FontIcon("mdi2i-import"));
-    private final Button btnAnterior = new Button("Balance y demanda…", new FontIcon("mdi2c-chart-bar"));
+    private final Button btnAnterior = new Button("Semáforo y etapas…", new FontIcon("mdi2c-chart-bar"));
     private final IndicadorTrabajoFX indicador = new IndicadorTrabajoFX();
 
     private final ObjectProperty<Protocolo> enFicha = new SimpleObjectProperty<>();
@@ -192,9 +210,13 @@ final class ProtocolosPantalla {
 
         SplitPane der = new SplitPane(construirFicha(), construirEventos(), construirInsumos());
         der.setOrientation(Orientation.VERTICAL);
-        der.setDividerPositions(0.38, 0.70);
-        SplitPane split = new SplitPane(construirLista(), der);
-        split.setDividerPositions(0.36);
+        der.setDividerPositions(0.36, 0.68);
+        // como en la ventana anterior: Demanda vs Aporte por etapa debajo de la lista de protocolos
+        SplitPane izq = new SplitPane(construirLista(), construirDemandaAporte());
+        izq.setOrientation(Orientation.VERTICAL);
+        izq.setDividerPositions(0.40);
+        SplitPane split = new SplitPane(izq, der);
+        split.setDividerPositions(0.40);
         raiz.setCenter(split);
 
         Region esp = new Region();
@@ -219,8 +241,8 @@ final class ProtocolosPantalla {
         btnImportar.disableProperty().bind(ocupado);
         btnReporte.setTooltip(new Tooltip("Eventos, insumos, costos y demanda vs aporte por etapa"));
         btnExportar.setTooltip(new Tooltip("Archivo .sicraprot cifrado para compartir con otra instalación"));
-        btnAnterior.setTooltip(new Tooltip("Semáforo, demanda vs aporte, zona de balance, suelo, asignar etapas y "
-                + "crear desde un programa (ventana anterior, mientras se migran)"));
+        btnAnterior.setTooltip(new Tooltip("Semáforo de balance por evento, asignar etapas y crear desde un programa "
+                + "(ventana anterior, mientras se migran)"));
         if (opciones.anfitrion() == null) {
             for (Button b : List.of(btnReporte, btnExportar, btnImportar, btnAnterior)) {
                 BarraAccionesFX.ocultar(b);
@@ -347,6 +369,190 @@ final class ProtocolosPantalla {
         v.setPadding(new Insets(4, 4, 8, 8));
         g.disableProperty().bind(enFicha.isNull());
         return v;
+    }
+
+    private Node construirDemandaAporte() {
+        lblDemAp.setWrapText(true);
+        lblDemAp.setMinHeight(Region.USE_PREF_SIZE);
+        lblDemAp.getStyleClass().add("text-muted");
+        lblDemApFuente.getStyleClass().add("text-muted");
+        lblDemApFuente.setStyle("-fx-font-style: italic;");
+        cmbNutriente.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(DemandaAporteEtapas.Nutriente n) {
+                return n == null ? "" : n.codigo() + " (" + n.unidad() + ")";
+            }
+
+            @Override
+            public DemandaAporteEtapas.Nutriente fromString(String t) {
+                return null;
+            }
+        });
+        cmbNutriente.valueProperty().addListener((o, a, n) -> dibujarDemAp());
+        btnRecalcular.setOnAction(e -> calcularDemAp());
+        btnRecalcular.disableProperty().bind(ocupado.or(Bindings.createBooleanBinding(
+                () -> enFicha.get() == null || enFicha.get().id() <= 0, enFicha)));
+        btnRecalcular.setTooltip(new Tooltip("Vuelve a calcular con lo guardado (zona, suelo, eventos y dosis)"));
+
+        tablaDemAp.columnaTexto("Etapa", FilaDemAp::etapa).setPrefWidth(110);
+        fija(tablaDemAp.columnaTexto("Nutriente", FilaDemAp::nutriente), 72);
+        fija(tablaDemAp.columnaDecimal("Demanda", FilaDemAp::demanda, 2), 74);
+        fija(tablaDemAp.columnaDecimal("Aporte", FilaDemAp::aporte, 2), 68);
+        var suelo = tablaDemAp.columnaTexto("Suelo", f -> f.suelo() > 0 ? String.format(Locale.US, "%,.2f", f.suelo()) : "—");
+        suelo.getStyleClass().add("alinear-derecha");
+        fija(suelo, 58);
+        TableColumn<FilaDemAp, String> pct = tablaDemAp.columnaTexto("% Cob.", f -> f.pct() == null ? "—"
+                : String.format(Locale.US, "%,.2f", f.pct()) + "%");
+        pct.getStyleClass().add("alinear-derecha");
+        fija(pct, 80);
+        pct.setCellFactory(col -> new javafx.scene.control.TableCell<>() {
+            @Override
+            protected void updateItem(String t, boolean vacia) {
+                super.updateItem(t, vacia);
+                setText(vacia ? null : t);
+                getStyleClass().removeAll("cobertura-en-rango", "cobertura-deficiente", "cobertura-exceso");
+                FilaDemAp f = vacia || getTableRow() == null ? null : getTableRow().getItem();
+                if (f != null && f.pct() != null) {
+                    getStyleClass().add(switch (DemandaAporteEtapas.cobertura(f.pct())) {
+                        case EN_RANGO -> "cobertura-en-rango";
+                        case DEFICIENTE -> "cobertura-deficiente";
+                        case EXCESO -> "cobertura-exceso";
+                    });
+                }
+            }
+        });
+        tablaDemAp.setMensajeVacio("Elija un protocolo guardado.");
+        Label leyenda = new Label("% Cob. = (aporte + suelo) / demanda · en rango 90-120 %; menos de 90 % déficit; más de "
+                + "120 % exceso.");
+        leyenda.getStyleClass().add("text-muted");
+        leyenda.setWrapText(true);
+        leyenda.setMinHeight(Region.USE_PREF_SIZE);
+
+        Label titulo = new Label("Demanda vs Aporte por etapa");
+        titulo.getStyleClass().add("text-bold");
+        Region esp = new Region();
+        HBox.setHgrow(esp, Priority.ALWAYS);
+        HBox cabeza = new HBox(8, titulo, esp, btnRecalcular);
+        cabeza.setAlignment(Pos.CENTER_LEFT);
+        noEncoger(titulo, btnRecalcular);
+        VBox.setVgrow(tablaDemAp, Priority.ALWAYS);
+        VBox tabTabla = new VBox(6, tablaDemAp, leyenda);
+        tabTabla.setPadding(new Insets(6, 0, 0, 0));
+        Label t = new Label("Nutriente");
+        HBox barraGraf = new HBox(8, t, cmbNutriente);
+        barraGraf.setAlignment(Pos.CENTER_LEFT);
+        graficaDemAp.setPrefSize(380, 260);
+        VBox.setVgrow(graficaDemAp, Priority.ALWAYS);
+        VBox tabGraf = new VBox(6, barraGraf, graficaDemAp);
+        tabGraf.setPadding(new Insets(6, 0, 0, 0));
+        TabPane centro = new TabPane(new Tab("Tabla", tabTabla), new Tab("Gráfica", tabGraf));
+        centro.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        VBox.setVgrow(centro, Priority.ALWAYS);
+        VBox v = new VBox(6, cabeza, lblDemAp, centro, lblDemApFuente);
+        v.setPadding(new Insets(8, 8, 0, 0));
+        if (opciones.anfitrion() == null) {
+            lblDemAp.setText("El cálculo de demanda vs aporte solo está disponible dentro de SiCRA.");
+            centro.setDisable(true);
+        }
+        return v;
+    }
+
+    /** Los datos cambiaron: se vuelve a calcular (la sección siempre está a la vista). */
+    private void invalidarDemAp() {
+        calcularDemAp();
+    }
+
+    private void calcularDemAp() {
+        Protocolo p = enFicha.get();
+        if (opciones.anfitrion() == null) {
+            return;
+        }
+        if (p == null || p.id() <= 0) {
+            pintarDemAp(DemandaAporteEtapas.sinCalculo(p == null ? "Elija un protocolo."
+                    : "Guarde el protocolo para calcular su demanda vs aporte."));
+            return;
+        }
+        int id = p.id();
+        lblDemAp.setText("Calculando…");
+        ejecutar(() -> opciones.anfitrion().demandaAporte(id), r -> {
+            if (enFicha.get() != null && enFicha.get().id() == id) {
+                pintarDemAp(r);
+            }
+        }, "calcular la demanda vs aporte");
+    }
+
+    private void pintarDemAp(DemandaAporteEtapas r) {
+        ultimoDemAp = r;
+        List<FilaDemAp> filas = new ArrayList<>();
+        lblDemAp.getStyleClass().remove("texto-alerta");
+        if (r == null || !r.calculable()) {
+            lblDemAp.setText(r == null ? "Sin datos." : r.motivo());
+            lblDemApFuente.setText("");
+            cmbNutriente.getItems().clear();
+            tablaDemAp.setDatos(filas);
+            graficaDemAp.setGrafica(null);
+            return;
+        }
+        for (DemandaAporteEtapas.Etapa e : r.etapas()) {
+            for (DemandaAporteEtapas.Nutriente n : r.nutrientes()) {
+                DemandaAporteEtapas.Celda c = e.celdas().get(n.codigo());
+                if (c == null || (c.demanda() <= 0 && c.aporte() <= 0)) {
+                    continue; // etapas sin demanda ni aporte (p. ej. Preparación)
+                }
+                filas.add(new FilaDemAp(e.nombre(), n.codigo() + " (" + (n.micro() ? "mg" : "g") + ")", c.demanda(),
+                        c.aporte(), c.suelo(), c.pct()));
+            }
+        }
+        tablaDemAp.setDatos(filas);
+        lblDemAp.setText("Macros en g/planta, micros en mg/planta, calculado con lo guardado del protocolo."
+                + (r.hayAporteSuelo() && !r.sueloDescripcion().isBlank() ? " " + r.sueloDescripcion() + "."
+                : " Sin aporte del suelo (elija fertilidad o análisis de suelo en la ficha)."));
+        lblDemApFuente.setText(r.fuente().isBlank() ? "" : "Referencia de demanda: " + r.fuente());
+        DemandaAporteEtapas.Nutriente antes = cmbNutriente.getValue();
+        cmbNutriente.getItems().setAll(r.nutrientes());
+        cmbNutriente.setValue(antes != null && r.nutrientes().contains(antes) ? antes
+                : r.nutrientes().isEmpty() ? null : r.nutrientes().get(0));
+        dibujarDemAp();
+    }
+
+    /** Demanda contra «aporte + suelo» apilado, por etapa, del nutriente elegido. */
+    private void dibujarDemAp() {
+        DemandaAporteEtapas r = ultimoDemAp;
+        DemandaAporteEtapas.Nutriente n = cmbNutriente.getValue();
+        if (r == null || !r.calculable() || n == null) {
+            graficaDemAp.setGrafica(null);
+            return;
+        }
+        boolean conSuelo = r.hayAporteSuelo() && !n.micro(); // el suelo solo acredita a macros
+        var ds = new org.jfree.data.category.DefaultCategoryDataset();
+        for (DemandaAporteEtapas.Etapa e : r.etapas()) {
+            DemandaAporteEtapas.Celda c = e.celdas().get(n.codigo());
+            ds.addValue(c == null ? 0 : c.demanda(), "Demanda", e.nombre());
+            ds.addValue(c == null ? 0 : c.aporte(), "Aporte del protocolo", e.nombre());
+            if (conSuelo) {
+                ds.addValue(c == null ? 0 : c.suelo(), "Suelo", e.nombre());
+            }
+        }
+        var chart = org.jfree.chart.ChartFactory.createBarChart(n.codigo() + " — demanda vs aporte por etapa",
+                "Etapa", n.unidad(), ds, org.jfree.chart.plot.PlotOrientation.VERTICAL, true, true, false);
+        var plot = chart.getCategoryPlot();
+        // barra «Demanda» junto a la barra «Aporte + Suelo» apilada
+        var rend = new org.jfree.chart.renderer.category.GroupedStackedBarRenderer();
+        var grupos = new org.jfree.data.KeyToGroupMap("Demanda");
+        grupos.mapKeyToGroup("Demanda", "Demanda");
+        grupos.mapKeyToGroup("Aporte del protocolo", "Cubierto");
+        grupos.mapKeyToGroup("Suelo", "Cubierto");
+        rend.setSeriesToGroupMap(grupos);
+        rend.setItemMargin(0.12);
+        rend.setBaseToolTipGenerator(new org.jfree.chart.labels.StandardCategoryToolTipGenerator(
+                "{0} · {1}: {2}", new java.text.DecimalFormat("#,##0.00")));
+        plot.setRenderer(rend);
+        plot.getDomainAxis().setCategoryLabelPositions(org.jfree.chart.axis.CategoryLabelPositions.UP_45);
+        TemaGraficas.aplicar(chart);
+        rend.setSeriesPaint(0, TemaGraficas.awt(PaletaSiCRA.AZUL));
+        rend.setSeriesPaint(1, TemaGraficas.awt(PaletaSiCRA.VERDE));
+        rend.setSeriesPaint(2, TemaGraficas.awt(PaletaSiCRA.CAFE));
+        graficaDemAp.setGrafica(chart);
     }
 
     private Node construirEventos() {
@@ -593,6 +799,7 @@ final class ProtocolosPantalla {
             tablaEventos.setDatos(List.of());
             lblEventos.setText(p == null ? "" : "Guarde el protocolo para agregarle eventos.");
         }
+        invalidarDemAp();
     }
 
     // ------------------------------------------------------------------ acciones del protocolo
@@ -815,6 +1022,7 @@ final class ProtocolosPantalla {
                     ejecutar(() -> servicio.guardarEvento(n), id -> {
                         DialogosFX.notificar(raiz, e == null ? "Evento agregado" : "Evento guardado");
                         cargarEventos(id);
+                        invalidarDemAp();
                         refrescarLista();
                     }, "guardar el evento");
                 }, null, 560);
@@ -832,6 +1040,7 @@ final class ProtocolosPantalla {
                     tablaEventos.getSelectionModel().clearSelection();
                     cargarEventos(0);
                     refrescarLista();
+                    invalidarDemAp();
                 }, "eliminar el evento"));
     }
 
@@ -861,7 +1070,10 @@ final class ProtocolosPantalla {
         ejecutar(() -> {
             servicio.cambiarDosis(f.base.id(), d);
             return 0;
-        }, x -> DialogosFX.notificar(raiz, "Dosis guardada"), "guardar la dosis");
+        }, x -> {
+            DialogosFX.notificar(raiz, "Dosis guardada");
+            invalidarDemAp();
+        }, "guardar la dosis");
     }
 
     private void agregarInsumos() {
@@ -884,6 +1096,7 @@ final class ProtocolosPantalla {
             DialogosFX.notificar(raiz, n + (n == 1 ? " insumo agregado" : " insumos agregados")
                     + (ya > 0 ? " (" + ya + " ya estaban)" : "") + "; capture la dosis en la tabla");
             cargarEventos(e.id());
+            invalidarDemAp();
         }, "agregar los insumos");
     }
 
@@ -897,6 +1110,7 @@ final class ProtocolosPantalla {
                 }, x -> {
                     DialogosFX.notificar(raiz, "Insumo quitado");
                     cargarEventos(e == null ? 0 : e.id());
+                    invalidarDemAp();
                 }, "quitar el insumo"));
     }
 

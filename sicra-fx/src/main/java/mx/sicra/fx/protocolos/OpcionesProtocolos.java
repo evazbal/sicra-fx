@@ -31,6 +31,12 @@ public record OpcionesProtocolos(int idEmpresa, String empresa, int idUsuario, R
         /** Importa una plantilla .sicraprot (modal); true si se importó. */
         boolean importar(java.awt.Window w);
 
+        /**
+         * Demanda vs aporte por etapa del protocolo, con el cálculo de SiCRA (el del reporte). Se llama FUERA del hilo
+         * de la pantalla y fuera del de Swing: solo calcula, no muestra nada.
+         */
+        mx.sicra.core.protocolos.DemandaAporteEtapas demandaAporte(int idProtocolo) throws Exception;
+
         /** Abre la ventana anterior (semáforo, demanda vs aporte, zona, suelo, etapas, crear desde programa). */
         void ventanaAnterior(java.awt.Window w);
     }
