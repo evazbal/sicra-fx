@@ -76,6 +76,7 @@ final class ProtocolosPantalla {
 
     private static final String[] MESES = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto",
         "Septiembre", "Octubre", "Noviembre", "Diciembre"};
+    private static final int FILAS_LISTA = 5;
     private static final Cultivo TODOS = new Cultivo(0, "Todos los cultivos", false);
     private static final Zona SIN_ZONA = new Zona(0, 0, "(sin zona: no hay semáforo)");
     private static final String SIN_FERTILIDAD = "(no definida)";
@@ -225,9 +226,9 @@ final class ProtocolosPantalla {
         VBox.setVgrow(evIns, Priority.ALWAYS);
         VBox der = new VBox(0, construirFicha(), evIns, construirBalance());
         // como en la ventana anterior: Demanda vs Aporte por etapa debajo de la lista de protocolos
-        SplitPane izq = new SplitPane(construirLista(), construirDemandaAporte());
-        izq.setOrientation(Orientation.VERTICAL);
-        izq.setDividerPositions(0.30);
+        Node demAp = construirDemandaAporte();
+        VBox.setVgrow(demAp, Priority.ALWAYS);
+        VBox izq = new VBox(0, construirLista(), new javafx.scene.control.Separator(), demAp);
         SplitPane split = new SplitPane(izq, der);
         split.setDividerPositions(0.40);
         raiz.setCenter(split);
@@ -304,7 +305,10 @@ final class ProtocolosPantalla {
         lblCuenta.textProperty().bind(Bindings.createStringBinding(() -> tabla.filasVisibles().get() == 1
                 ? "1 protocolo (atenuados: inactivos)" : tabla.filasVisibles().get() + " protocolos (atenuados: "
                 + "inactivos)", tabla.filasVisibles()));
-        VBox.setVgrow(tabla, Priority.ALWAYS);
+        // alto fijo para ~5 protocolos (filas compactas): el resto de la columna es para Demanda vs Aporte
+        tabla.setPrefHeight(FILAS_LISTA * 26 + 34);
+        tabla.setMinHeight(Region.USE_PREF_SIZE);
+        tabla.setMaxHeight(Region.USE_PREF_SIZE);
         VBox v = new VBox(8, cmbFiltro, txtBuscar, tabla, lblCuenta);
         v.setPadding(new Insets(0, 8, 0, 0));
         return v;
