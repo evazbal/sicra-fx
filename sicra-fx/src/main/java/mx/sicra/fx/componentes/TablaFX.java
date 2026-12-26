@@ -60,7 +60,8 @@ public class TablaFX<T> extends TableView<T> {
         setItems(ordenados);
         filtrados.predicateProperty().bind(Bindings.createObjectBinding(
                 () -> porTexto.get().and(porCondicion.get()), porTexto, porCondicion));
-        getStyleClass().addAll("tabla-sicra", "striped");   // striped = fila alterna (zebra)
+        // striped = fila alterna (zebra); dense = filas compactas, estándar de SiCRA (26-dic): más renglones a la vista
+        getStyleClass().addAll("tabla-sicra", "striped", "dense");
         setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         setPlaceholder(vacio);
         setRowFactory(t -> {
@@ -237,8 +238,8 @@ public class TablaFX<T> extends TableView<T> {
     }
 
     /**
-     * Filas compactas (estilo {@code dense} del tema): menos relleno por celda, más renglones a la vista. Para pantallas
-     * con varias tablas a la vez.
+     * Filas compactas (estilo {@code dense} del tema): menos relleno por celda, más renglones a la vista. Es lo
+     * predeterminado; {@code false} vuelve a las filas holgadas.
      */
     public void setCompacta(boolean compacta) {
         getStyleClass().remove("dense");

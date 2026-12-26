@@ -168,9 +168,6 @@ final class ProtocolosPantalla {
         this.opciones = opciones;
         this.servicio = servicio;
         construir();
-        for (TablaFX<?> t : List.of(tabla, tablaEventos, tablaInsumos, tablaDemAp)) {
-            t.setCompacta(true); // cuatro tablas a la vez: más renglones a la vista
-        }
     }
 
     BorderPane raiz() {
