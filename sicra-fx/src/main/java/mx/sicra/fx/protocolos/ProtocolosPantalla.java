@@ -490,12 +490,22 @@ final class ProtocolosPantalla {
             ajustando = true;
             try {
                 tabla.setDatos(l);
+                if (elegir > 0) {
+                    tabla.seleccionar(x -> x.id() == elegir);
+                } else {
+                    tabla.getSelectionModel().clearSelection();
+                }
             } finally {
                 ajustando = false;
             }
-            mostrar(null);
-            if (elegir > 0) {
-                tabla.seleccionar(p -> p.id() == elegir);
+            // la fila elegida puede ser la que ya estaba seleccionada (no dispara el cambio): se abre aquí
+            Protocolo sel = tabla.seleccionado().get();
+            if (elegir > 0 && sel != null && sel.id() == elegir) {
+                anterior = sel;
+                mostrar(sel);
+            } else {
+                anterior = null;
+                mostrar(null);
             }
         }, "leer los protocolos");
     }

@@ -423,12 +423,21 @@ final class SueloPantalla {
             ajustando = true;
             try {
                 tabla.setDatos(l);
+                if (elegir > 0) {
+                    tabla.seleccionar(x -> x.id() == elegir);
+                } else {
+                    tabla.getSelectionModel().clearSelection();
+                }
             } finally {
                 ajustando = false;
             }
-            mostrar(null);
-            if (elegir > 0) {
-                tabla.seleccionar(r -> r.id() == elegir);
+            // la fila elegida puede ser la que ya estaba seleccionada (no dispara el cambio): se abre aquí
+            Resumen sel = tabla.seleccionado().get();
+            if (elegir > 0 && sel != null && sel.id() == elegir) {
+                abrir(sel);
+            } else {
+                anterior = null;
+                mostrar(null);
             }
         }, "leer los análisis");
     }
