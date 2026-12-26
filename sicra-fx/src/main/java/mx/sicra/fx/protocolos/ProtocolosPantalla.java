@@ -1,0 +1,795 @@
+package mx.sicra.fx.protocolos;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
+import mx.sicra.core.insumos.InsumoElegible;
+import mx.sicra.core.protocolos.EventoProtocolo;
+import mx.sicra.core.protocolos.InsumoProtocolo;
+import mx.sicra.core.protocolos.Protocolo;
+import mx.sicra.core.protocolos.ProtocolosServicio;
+import mx.sicra.core.protocolos.ProtocolosServicio.Cultivo;
+import mx.sicra.core.servicio.ErrorNegocio;
+import mx.sicra.fx.base.TareaFX;
+import mx.sicra.fx.base.VentanaFX;
+import mx.sicra.fx.componentes.BarraAccionesFX;
+import mx.sicra.fx.componentes.DialogosFX;
+import mx.sicra.fx.componentes.FormatosFX;
+import mx.sicra.fx.componentes.IndicadorTrabajoFX;
+import mx.sicra.fx.componentes.TablaFX;
+import mx.sicra.fx.insumos.OpcionesSelectorInsumos;
+import mx.sicra.fx.insumos.SelectorInsumosFX;
+import mx.sicra.fx.tema.TemaFX;
+import org.kordamp.ikonli.javafx.FontIcon;
+
+/**
+ * «Plantillas de protocolo»: a la izquierda los protocolos (filtro por cultivo y buscador); a la derecha la ficha del
+ * protocolo, sus eventos (por DDS; negativos = antes de la siembra) y los insumos del evento con la dosis editable en
+ * la tabla. Los cálculos (semáforo, demanda vs aporte, zona, suelo, etapas) siguen en la ventana anterior.
+ */
+final class ProtocolosPantalla {
+
+    private static final String[] MESES = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto",
+        "Septiembre", "Octubre", "Noviembre", "Diciembre"};
+    private static final Cultivo TODOS = new Cultivo(0, "Todos los cultivos", false);
+
+    private final OpcionesProtocolos opciones;
+    private final ProtocolosServicio servicio;
+    private final BorderPane raiz = new BorderPane();
+
+    private final ComboBox<Cultivo> cmbFiltro = new ComboBox<>();
+    private final TextField txtBuscar = new TextField();
+    private final TablaFX<Protocolo> tabla = new TablaFX<>();
+    private final Label lblCuenta = new Label();
+
+    private final Label lblFicha = new Label();
+    private final TextField txtNombre = new TextField();
+    private final ComboBox<Cultivo> cmbCultivo = new ComboBox<>();
+    private final ComboBox<Integer> cmbMesIni = meses(), cmbMesFin = meses();
+    private final TextField txtDensidad = new TextField();
+    private final TextField txtRend = new TextField();
+    private final TextField txtDescripcion = new TextField();
+    private final CheckBox chkActivo = new CheckBox("Activo");
+
+    private final TablaFX<EventoProtocolo> tablaEventos = new TablaFX<>();
+    private final Button btnNuevoEv = new Button("Nuevo evento", new FontIcon("mdi2c-calendar-plus"));
+    private final Button btnEditarEv = new Button("Editar", new FontIcon("mdi2p-pencil-outline"));
+    private final Button btnQuitarEv = new Button("Eliminar", new FontIcon("mdi2d-delete-outline"));
+    private final Label lblEventos = new Label();
+
+    private final TablaFX<FilaInsumo> tablaInsumos = new TablaFX<>();
+    private final Button btnAgregarIns = new Button("Agregar insumos", new FontIcon("mdi2p-package-variant-plus"));
+    private final Button btnQuitarIns = new Button("Quitar", new FontIcon("mdi2d-delete-outline"));
+    private final Label lblInsumos = new Label();
+
+    private final BarraAccionesFX barra = new BarraAccionesFX();
+    private final Button btnReporte = new Button("Reporte", new FontIcon("mdi2p-printer-outline"));
+    private final Button btnExportar = new Button("Exportar", new FontIcon("mdi2e-export"));
+    private final Button btnImportar = new Button("Importar…", new FontIcon("mdi2i-import"));
+    private final Button btnAnterior = new Button("Balance y demanda…", new FontIcon("mdi2c-chart-bar"));
+    private final IndicadorTrabajoFX indicador = new IndicadorTrabajoFX();
+
+    private final ObjectProperty<Protocolo> enFicha = new SimpleObjectProperty<>();
+    private final BooleanProperty sucio = new SimpleBooleanProperty();
+    private final BooleanProperty ocupado = new SimpleBooleanProperty();
+    private List<Cultivo> cultivos = List.of();
+    private String firmaCargada = "";
+    private boolean ajustando;
+    private Protocolo anterior;
+
+    /** Renglón de insumo con la dosis editable. */
+    static final class FilaInsumo {
+        final InsumoProtocolo base;
+        final javafx.beans.property.ObjectProperty<Number> dosis;
+
+        FilaInsumo(InsumoProtocolo b) {
+            base = b;
+            dosis = new SimpleObjectProperty<>(b.dosis());
+        }
+    }
+
+    ProtocolosPantalla(OpcionesProtocolos opciones, ProtocolosServicio servicio) {
+        this.opciones = opciones;
+        this.servicio = servicio;
+        construir();
+    }
+
+    BorderPane raiz() {
+        return raiz;
+    }
+
+    void iniciar() {
+        ejecutar(servicio::cultivos, l -> {
+            cultivos = l;
+            ajustando = true;
+            try {
+                List<Cultivo> f = new ArrayList<>();
+                f.add(TODOS);
+                f.addAll(l);
+                cmbFiltro.setItems(FXCollections.observableArrayList(f));
+                cmbFiltro.setValue(TODOS);
+                cmbCultivo.setItems(FXCollections.observableArrayList(l));
+            } finally {
+                ajustando = false;
+            }
+            cargar(0);
+        }, "leer los cultivos");
+    }
+
+    // ------------------------------------------------------------------ construcción
+
+    private void construir() {
+        raiz.setPadding(new Insets(12, 14, 12, 14));
+        raiz.setPrefSize(1240, 780);
+        FontIcon icono = new FontIcon("mdi2c-clipboard-list-outline");
+        icono.setIconSize(26);
+        icono.getStyleClass().add("icono-titulo");
+        Label titulo = new Label("Plantillas de protocolo");
+        titulo.getStyleClass().add("title-3");
+        Label sub = new Label("Protocolo de cultivo → eventos por días después de la siembra (DDS) → insumos con su "
+                + "dosis sugerida por hectárea.");
+        sub.getStyleClass().add("text-muted");
+        HBox cabeza = new HBox(10, icono, new VBox(titulo, sub));
+        cabeza.setAlignment(Pos.CENTER_LEFT);
+        cabeza.setPadding(new Insets(0, 0, 10, 0));
+        raiz.setTop(cabeza);
+
+        SplitPane der = new SplitPane(construirFicha(), construirEventos(), construirInsumos());
+        der.setOrientation(Orientation.VERTICAL);
+        der.setDividerPositions(0.30, 0.66);
+        SplitPane split = new SplitPane(construirLista(), der);
+        split.setDividerPositions(0.36);
+        raiz.setCenter(split);
+
+        Region esp = new Region();
+        HBox.setHgrow(esp, Priority.ALWAYS);
+        HBox pie = new HBox(8, btnReporte, btnExportar, btnImportar, btnAnterior, indicador, esp, barra);
+        pie.setAlignment(Pos.CENTER_LEFT);
+        pie.setPadding(new Insets(10, 0, 0, 0));
+        raiz.setBottom(pie);
+        indicador.ocupadoProperty().bind(ocupado);
+
+        barra.setOnNuevo(() -> revisarAntes(this::nuevo, () -> { }));
+        barra.setOnGuardar(this::guardar);
+        barra.setOnBorrar(this::borrar);
+        barra.setOnCerrar(() -> VentanaFX.de(raiz).ifPresent(VentanaFX::solicitarCierre));
+        barra.nuevoHabilitadoProperty().bind(ocupado.not());
+        barra.guardarHabilitadoProperty().bind(ocupado.not().and(sucio));
+        var guardado = Bindings.createBooleanBinding(() -> enFicha.get() != null && enFicha.get().id() > 0, enFicha);
+        barra.borrarHabilitadoProperty().bind(ocupado.not().and(guardado));
+        var guardadoLimpio = guardado.and(sucio.not()).and(ocupado.not());
+        btnReporte.disableProperty().bind(guardadoLimpio.not());
+        btnExportar.disableProperty().bind(guardadoLimpio.not());
+        btnImportar.disableProperty().bind(ocupado);
+        btnReporte.setTooltip(new Tooltip("Eventos, insumos, costos y demanda vs aporte por etapa"));
+        btnExportar.setTooltip(new Tooltip("Archivo .sicraprot cifrado para compartir con otra instalación"));
+        btnAnterior.setTooltip(new Tooltip("Semáforo, demanda vs aporte, zona de balance, suelo, asignar etapas y "
+                + "crear desde un programa (ventana anterior, mientras se migran)"));
+        if (opciones.anfitrion() == null) {
+            for (Button b : List.of(btnReporte, btnExportar, btnImportar, btnAnterior)) {
+                BarraAccionesFX.ocultar(b);
+            }
+        } else {
+            btnReporte.setOnAction(e -> {
+                int id = enFicha.get().id();
+                enSwing(w -> opciones.anfitrion().reporte(w, id));
+            });
+            btnExportar.setOnAction(e -> {
+                Protocolo p = enFicha.get();
+                enSwing(w -> opciones.anfitrion().exportar(w, p.id(), p.nombre()));
+            });
+            btnImportar.setOnAction(e -> revisarAntes(() -> enSwing(w -> {
+                if (opciones.anfitrion().importar(w)) {
+                    Platform.runLater(() -> cargar(0));
+                }
+            }), () -> { }));
+            btnAnterior.setOnAction(e -> enSwing(w -> opciones.anfitrion().ventanaAnterior(w)));
+        }
+    }
+
+    private Node construirLista() {
+        cmbFiltro.setMaxWidth(Double.MAX_VALUE);
+        cmbFiltro.valueProperty().addListener((o, a, b) -> {
+            if (!ajustando) {
+                revisarAntes(() -> cargar(0), () -> {
+                    ajustando = true;
+                    cmbFiltro.setValue(a);
+                    ajustando = false;
+                });
+            }
+        });
+        txtBuscar.setPromptText("Buscar por folio o nombre…");
+        tabla.columnaId("Folio", Protocolo::id);
+        tabla.columnaTexto("Nombre", Protocolo::nombre).setPrefWidth(200);
+        tabla.columnaTexto("Cultivo", Protocolo::cultivo).setPrefWidth(80);
+        fija(tabla.columnaTexto("Siembra", Protocolo::periodo), 80);
+        fija(tabla.columnaTexto("Eventos", p -> String.valueOf(p.eventos())), 64);
+        fija(tabla.columnaTexto("Inducción", p -> p.induccion() ? "Sí" : ""), 80);
+        tabla.filtrarCon(txtBuscar.textProperty(), p -> p.id() + " " + p.nombre() + " " + p.cultivo());
+        tabla.setFilaAtenuada(p -> !p.activo());
+        tabla.setMensajeVacio("Sin protocolos. Use «Nuevo» para crear el primero.");
+        tabla.seleccionado().addListener((o, a, p) -> alElegir(p));
+        lblCuenta.getStyleClass().add("text-muted");
+        lblCuenta.textProperty().bind(Bindings.createStringBinding(() -> tabla.filasVisibles().get() == 1
+                ? "1 protocolo (atenuados: inactivos)" : tabla.filasVisibles().get() + " protocolos (atenuados: "
+                + "inactivos)", tabla.filasVisibles()));
+        VBox.setVgrow(tabla, Priority.ALWAYS);
+        VBox v = new VBox(8, cmbFiltro, txtBuscar, tabla, lblCuenta);
+        v.setPadding(new Insets(0, 8, 0, 0));
+        return v;
+    }
+
+    private Node construirFicha() {
+        lblFicha.getStyleClass().add("title-4");
+        txtNombre.setTextFormatter(FormatosFX.texto(ProtocolosServicio.MAX_NOMBRE, false));
+        txtDescripcion.setTextFormatter(FormatosFX.texto(ProtocolosServicio.MAX_DESCRIPCION, false));
+        txtDescripcion.setPromptText("Opcional");
+        txtDensidad.setTextFormatter(FormatosFX.entero(7));
+        txtDensidad.setPrefWidth(110);
+        txtRend.setTextFormatter(FormatosFX.decimal(2, false));
+        txtRend.setPrefWidth(130);
+        txtRend.setPromptText("Opcional");
+        for (TextField t : List.of(txtDensidad, txtRend)) {
+            t.getStyleClass().add("alinear-derecha");
+        }
+        cmbCultivo.setPrefWidth(200);
+        for (var p : List.of(txtNombre.textProperty(), txtDensidad.textProperty(), txtRend.textProperty(),
+                txtDescripcion.textProperty())) {
+            p.addListener((o, a, b) -> revisarSucio());
+        }
+        cmbCultivo.valueProperty().addListener((o, a, b) -> revisarSucio());
+        cmbMesIni.valueProperty().addListener((o, a, b) -> revisarSucio());
+        cmbMesFin.valueProperty().addListener((o, a, b) -> revisarSucio());
+        chkActivo.selectedProperty().addListener((o, a, b) -> revisarSucio());
+
+        GridPane g = new GridPane();
+        g.setHgap(10);
+        g.setVgap(8);
+        g.addRow(0, et("Nombre"), txtNombre, et("Cultivo"), cmbCultivo);
+        HBox siembra = new HBox(6, cmbMesIni, new Label("a"), cmbMesFin);
+        siembra.setAlignment(Pos.CENTER_LEFT);
+        g.addRow(1, et("Siembra"), siembra, et("Densidad (plantas/ha)"), txtDensidad);
+        g.addRow(2, et("Descripción"), txtDescripcion, et("Rendimiento objetivo (kg/ha)"), txtRend);
+        g.add(chkActivo, 1, 3);
+        GridPane.setHgrow(txtNombre, Priority.ALWAYS);
+        GridPane.setHgrow(txtDescripcion, Priority.ALWAYS);
+        VBox v = new VBox(8, lblFicha, g);
+        v.setPadding(new Insets(4, 4, 8, 8));
+        g.disableProperty().bind(enFicha.isNull());
+        return v;
+    }
+
+    private Node construirEventos() {
+        tablaEventos.columnaId("Folio", EventoProtocolo::id);
+        fija(tablaEventos.columnaTexto("DDS", e -> String.format(Locale.US, "%,d", e.dds())), 64);
+        tablaEventos.getColumns().get(1).getStyleClass().add("alinear-derecha");
+        tablaEventos.columnaTexto("Fase fenológica", EventoProtocolo::fase).setPrefWidth(150);
+        tablaEventos.columnaTexto("Descripción", EventoProtocolo::descripcion).setPrefWidth(220);
+        fija(tablaEventos.columnaTexto("Agua L/ha", e -> String.format(Locale.US, "%,d", e.aguaHa())), 84);
+        tablaEventos.getColumns().get(4).getStyleClass().add("alinear-derecha");
+        fija(tablaEventos.columnaTexto("Inducción", e -> e.induccion() ? "Sí" : ""), 76);
+        fija(tablaEventos.columnaTexto("Insumos", e -> String.valueOf(e.insumos())), 66);
+        tablaEventos.setMensajeVacio("Sin eventos. Use «Nuevo evento».");
+        tablaEventos.seleccionado().addListener((o, a, e) -> cargarInsumos(e));
+        tablaEventos.setAlActivar(e -> editarEvento());
+        lblEventos.getStyleClass().add("text-muted");
+        btnNuevoEv.disableProperty().bind(ocupado.or(Bindings.createBooleanBinding(
+                () -> enFicha.get() == null || enFicha.get().id() <= 0, enFicha)));
+        btnEditarEv.disableProperty().bind(ocupado.or(tablaEventos.seleccionado().isNull()));
+        btnQuitarEv.disableProperty().bind(ocupado.or(tablaEventos.seleccionado().isNull()));
+        btnNuevoEv.setOnAction(e -> dialogoEvento(null));
+        btnEditarEv.setOnAction(e -> editarEvento());
+        btnQuitarEv.setOnAction(e -> quitarEvento());
+        Region esp = new Region();
+        HBox.setHgrow(esp, Priority.ALWAYS);
+        Label t = new Label("Eventos");
+        t.getStyleClass().add("text-bold");
+        HBox barraEv = new HBox(8, t, lblEventos, esp, btnNuevoEv, btnEditarEv, btnQuitarEv);
+        barraEv.setAlignment(Pos.CENTER_LEFT);
+        noEncoger(t, btnNuevoEv, btnEditarEv, btnQuitarEv);
+        lblEventos.setMinWidth(0);
+        VBox.setVgrow(tablaEventos, Priority.ALWAYS);
+        VBox v = new VBox(6, barraEv, tablaEventos);
+        v.setPadding(new Insets(8, 4, 8, 8));
+        return v;
+    }
+
+    private Node construirInsumos() {
+        tablaInsumos.columnaId("Folio", f -> f.base.idInsumo());
+        tablaInsumos.columnaTexto("Insumo", f -> f.base.insumo() + (f.base.repetido() ? "  (repetido)" : ""))
+                .setPrefWidth(240);
+        tablaInsumos.columnaTexto("Fabricante", f -> f.base.fabricante()).setPrefWidth(140);
+        var dosis = tablaInsumos.columnaEditableDecimal("Dosis/ha", f -> f.dosis, 2);
+        dosis.validar((f, v) -> v != null && v.doubleValue() > ProtocolosServicio.MAX_DOSIS
+                ? "La dosis admite hasta 99,999." : null);
+        dosis.alCambiar(this::guardarDosis);
+        dosis.columna().setPrefWidth(110);
+        fija(tablaInsumos.columnaTexto("Unidad", f -> f.base.unidad()), 70);
+        tablaInsumos.setFilaAtenuada(f -> f.base.repetido());
+        tablaInsumos.setMensajeVacio("Elija un evento; luego «Agregar insumos» y capture la dosis en la tabla.");
+        lblInsumos.getStyleClass().add("text-muted");
+        btnAgregarIns.disableProperty().bind(ocupado.or(tablaEventos.seleccionado().isNull()));
+        btnQuitarIns.disableProperty().bind(ocupado.or(tablaInsumos.seleccionado().isNull()));
+        btnAgregarIns.setOnAction(e -> agregarInsumos());
+        btnQuitarIns.setOnAction(e -> quitarInsumo());
+        Region esp = new Region();
+        HBox.setHgrow(esp, Priority.ALWAYS);
+        Label t = new Label("Insumos del evento");
+        t.getStyleClass().add("text-bold");
+        HBox barraIns = new HBox(8, t, lblInsumos, esp, btnAgregarIns, btnQuitarIns);
+        barraIns.setAlignment(Pos.CENTER_LEFT);
+        noEncoger(t, btnAgregarIns, btnQuitarIns);
+        lblInsumos.setMinWidth(0);
+        VBox.setVgrow(tablaInsumos, Priority.ALWAYS);
+        VBox v = new VBox(6, barraIns, tablaInsumos);
+        v.setPadding(new Insets(8, 4, 4, 8));
+        return v;
+    }
+
+    private static ComboBox<Integer> meses() {
+        ComboBox<Integer> c = new ComboBox<>();
+        for (int i = 1; i <= 12; i++) {
+            c.getItems().add(i);
+        }
+        c.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Integer m) {
+                return m == null ? "" : m >= 1 && m <= 12 ? MESES[m - 1] : "mes " + m + " (no válido)";
+            }
+
+            @Override
+            public Integer fromString(String s) {
+                return null;
+            }
+        });
+        c.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Integer m, boolean vacio) {
+                super.updateItem(m, vacio);
+                setText(vacio || m == null ? "" : c.getConverter().toString(m));
+                getStyleClass().remove("texto-riesgo");
+                if (m != null && (m < 1 || m > 12)) {
+                    getStyleClass().add("texto-riesgo");
+                }
+            }
+        });
+        c.setPrefWidth(150);
+        return c;
+    }
+
+    private static void noEncoger(Region... r) {
+        for (Region x : r) {
+            x.setMinWidth(Region.USE_PREF_SIZE);
+        }
+    }
+
+    private static Label et(String t) {
+        Label l = new Label(t);
+        l.getStyleClass().add("text-muted");
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        return l;
+    }
+
+    private static <S, T> void fija(TableColumn<S, T> c, double ancho) {
+        c.setMinWidth(ancho);
+        c.setPrefWidth(ancho);
+        c.setMaxWidth(ancho);
+    }
+
+    // ------------------------------------------------------------------ ficha del protocolo
+
+    Protocolo leerFicha() {
+        Protocolo b = enFicha.get();
+        Cultivo c = cmbCultivo.getValue();
+        BigDecimal r = FormatosFX.leerDecimal(txtRend.getText());
+        int dens = txtDensidad.getText().isBlank() ? 0 : Integer.parseInt(txtDensidad.getText());
+        return new Protocolo(b == null ? 0 : b.id(), txtNombre.getText(), txtDescripcion.getText(),
+                c == null ? 0 : c.id(), c == null ? "" : c.nombre(), cmbMesIni.getValue() == null ? 0
+                : cmbMesIni.getValue(), cmbMesFin.getValue() == null ? 0 : cmbMesFin.getValue(), dens,
+                r == null ? null : r.doubleValue(), chkActivo.isSelected(), 0, false);
+    }
+
+    private static String firma(Protocolo p) {
+        return p.nombre().trim() + "|" + p.descripcion().trim() + "|" + p.idCultivo() + "|" + p.mesInicio() + "|"
+                + p.mesFin() + "|" + p.densidad() + "|" + (p.rendimiento() == null ? "" : String.format(Locale.US,
+                "%.2f", p.rendimiento())) + "|" + p.activo();
+    }
+
+    private void revisarSucio() {
+        if (ajustando) {
+            return;
+        }
+        sucio.set(enFicha.get() != null && !firma(leerFicha()).equals(firmaCargada));
+    }
+
+    private void mostrar(Protocolo p) {
+        ajustando = true;
+        try {
+            enFicha.set(p);
+            if (p == null) {
+                lblFicha.setText("Elija un protocolo o use «Nuevo»");
+                txtNombre.clear();
+                txtDescripcion.clear();
+                cmbCultivo.setValue(null);
+                cmbMesIni.setValue(null);
+                cmbMesFin.setValue(null);
+                txtDensidad.clear();
+                txtRend.clear();
+                chkActivo.setSelected(false);
+                tablaEventos.setDatos(List.of());
+            } else {
+                lblFicha.setText(p.id() > 0 ? "Protocolo " + p.id() : "Nuevo protocolo");
+                txtNombre.setText(p.nombre());
+                txtDescripcion.setText(p.descripcion());
+                cmbCultivo.setValue(cultivos.stream().filter(c -> c.id() == p.idCultivo()).findFirst().orElse(null));
+                cmbMesIni.setValue(p.mesInicio());
+                cmbMesFin.setValue(p.mesFin());
+                txtDensidad.setText(p.densidad() > 0 ? String.valueOf(p.densidad()) : "");
+                txtRend.setText(p.rendimiento() == null ? "" : BigDecimal.valueOf(p.rendimiento())
+                        .setScale(2, java.math.RoundingMode.HALF_UP).toPlainString());
+                chkActivo.setSelected(p.activo());
+            }
+        } finally {
+            ajustando = false;
+        }
+        firmaCargada = p == null ? "" : firma(leerFicha());
+        sucio.set(false);
+        tablaInsumos.setDatos(List.of());
+        if (p != null && p.id() > 0) {
+            cargarEventos(0);
+            if (p.mesInicio() < 1 || p.mesInicio() > 12 || p.mesFin() < 1 || p.mesFin() > 12) {
+                DialogosFX.avisar(raiz, "Mes de siembra no válido", "El protocolo tiene un mes de siembra fuera de "
+                        + "1-12 (" + p.periodo() + "). Corríjalo en la ficha y guarde.");
+            }
+        } else {
+            tablaEventos.setDatos(List.of());
+            lblEventos.setText(p == null ? "" : "Guarde el protocolo para agregarle eventos.");
+        }
+    }
+
+    // ------------------------------------------------------------------ acciones del protocolo
+
+    private void cargar(int elegir) {
+        Cultivo f = cmbFiltro.getValue();
+        int idCultivo = f == null ? 0 : f.id();
+        ejecutar(() -> servicio.listar(idCultivo), l -> {
+            ajustando = true;
+            try {
+                tabla.setDatos(l);
+            } finally {
+                ajustando = false;
+            }
+            mostrar(null);
+            if (elegir > 0) {
+                tabla.seleccionar(p -> p.id() == elegir);
+            }
+        }, "leer los protocolos");
+    }
+
+    private void alElegir(Protocolo p) {
+        if (ajustando || p == null) {
+            return;
+        }
+        if (enFicha.get() != null && enFicha.get().id() == p.id()) {
+            anterior = p;
+            return;
+        }
+        revisarAntes(() -> {
+            anterior = p;
+            mostrar(p);
+        }, () -> {
+            ajustando = true;
+            try {
+                if (anterior == null) {
+                    tabla.getSelectionModel().clearSelection();
+                } else {
+                    Protocolo a = anterior;
+                    tabla.seleccionar(x -> x.id() == a.id());
+                }
+            } finally {
+                ajustando = false;
+            }
+        });
+    }
+
+    private void nuevo() {
+        ajustando = true;
+        try {
+            tabla.getSelectionModel().clearSelection();
+        } finally {
+            ajustando = false;
+        }
+        anterior = null;
+        Cultivo f = cmbFiltro.getValue();
+        int cultivo = f != null && f.id() > 0 ? f.id() : cultivos.isEmpty() ? 0 : cultivos.get(0).id();
+        mostrar(Protocolo.nuevo(cultivo));
+        txtNombre.requestFocus();
+    }
+
+    private void guardar() {
+        guardarY(id -> {
+            DialogosFX.notificar(raiz, "Protocolo guardado");
+            cargar(id);
+        });
+    }
+
+    private void guardarY(Consumer<Integer> despues) {
+        Protocolo p;
+        try {
+            p = leerFicha();
+        } catch (NumberFormatException e) {
+            DialogosFX.avisar(raiz, "No se puede guardar el protocolo", "Revise la densidad de siembra.");
+            return;
+        }
+        ejecutar(() -> servicio.guardar(p), despues, "guardar el protocolo");
+    }
+
+    private void borrar() {
+        Protocolo p = enFicha.get();
+        ejecutar(() -> servicio.programasConBase(p.id()), base -> DialogosFX.confirmar(raiz, "Eliminar protocolo",
+                "¿Eliminar el protocolo «" + p.nombre() + "» con sus eventos e insumos? No se puede deshacer."
+                + (base > 0 ? " " + base + (base == 1 ? " programa lo tiene como base y quedará sin base."
+                        : " programas lo tienen como base y quedarán sin base.") : ""), "Eliminar", true,
+                () -> ejecutar(() -> {
+                    servicio.eliminar(p.id());
+                    return 0;
+                }, x -> {
+                    DialogosFX.notificar(raiz, "Protocolo eliminado");
+                    cargar(0);
+                }, "eliminar el protocolo")), "revisar el protocolo");
+    }
+
+    private void revisarAntes(Runnable seguir, Runnable alEsc) {
+        if (!sucio.get()) {
+            seguir.run();
+            return;
+        }
+        DialogosFX.decidir(raiz, "Cambios sin guardar", "El protocolo en la ficha tiene cambios sin guardar. "
+                + "«Guardar» los graba y continúa; «Descartar» continúa sin guardarlos. Esc regresa.", "Guardar",
+                () -> guardarY(id -> {
+                    sucio.set(false);
+                    seguir.run();
+                    refrescarLista();
+                }), "Descartar", true, () -> {
+                    sucio.set(false);
+                    seguir.run();
+                }, alEsc);
+    }
+
+    private void refrescarLista() {
+        Cultivo f = cmbFiltro.getValue();
+        int idCultivo = f == null ? 0 : f.id();
+        ejecutar(() -> servicio.listar(idCultivo), l -> {
+            Protocolo sel = tabla.seleccionado().get();
+            ajustando = true;
+            try {
+                tabla.setDatos(l);
+                if (sel != null) {
+                    tabla.seleccionar(p -> p.id() == sel.id());
+                }
+            } finally {
+                ajustando = false;
+            }
+        }, "leer los protocolos");
+    }
+
+    void antesDeCerrar(Runnable cerrar) {
+        revisarAntes(cerrar, () -> { });
+    }
+
+    // ------------------------------------------------------------------ eventos
+
+    private void cargarEventos(int elegir) {
+        Protocolo p = enFicha.get();
+        if (p == null || p.id() <= 0) {
+            return;
+        }
+        int sel = elegir > 0 ? elegir : tablaEventos.seleccionado().get() == null ? 0
+                : tablaEventos.seleccionado().get().id();
+        ejecutar(() -> servicio.eventos(p.id()), l -> {
+            tablaEventos.setDatos(l);
+            long ind = l.stream().filter(EventoProtocolo::induccion).count();
+            lblEventos.setText(l.size() + (l.size() == 1 ? " evento" : " eventos")
+                    + (ind > 0 ? " · inducción en DDS " + l.stream().filter(EventoProtocolo::induccion).findFirst()
+                    .orElseThrow().dds() : ""));
+            if (sel > 0) {
+                tablaEventos.seleccionar(e -> e.id() == sel);
+            }
+        }, "leer los eventos");
+    }
+
+    private void editarEvento() {
+        EventoProtocolo e = tablaEventos.seleccionado().get();
+        if (e != null) {
+            dialogoEvento(e);
+        }
+    }
+
+    private static final Pattern ENTERO_SIGNO = Pattern.compile("-?\\d{0,4}");
+
+    private void dialogoEvento(EventoProtocolo e) {
+        Protocolo p = enFicha.get();
+        if (p == null || p.id() <= 0) {
+            return;
+        }
+        Cultivo c = cultivos.stream().filter(x -> x.id() == p.idCultivo()).findFirst().orElse(null);
+        boolean usaInd = c != null && c.usaInduccion();
+        TextField dds = new TextField(e == null ? "" : String.valueOf(e.dds()));
+        dds.setTextFormatter(new TextFormatter<String>(ch -> ENTERO_SIGNO.matcher(ch.getControlNewText()).matches()
+                ? ch : null));
+        dds.setPromptText("Negativo = antes de la siembra");
+        TextField fase = new TextField(e == null ? "" : e.fase());
+        fase.setTextFormatter(FormatosFX.texto(ProtocolosServicio.MAX_FASE, false));
+        fase.setPromptText("Opcional («Balance y demanda» → Asignar etapas la llena)");
+        TextField desc = new TextField(e == null ? "" : e.descripcion());
+        desc.setTextFormatter(FormatosFX.texto(ProtocolosServicio.MAX_DESC_EVENTO, false));
+        TextField agua = new TextField(e == null ? "2000" : String.valueOf(e.aguaHa()));
+        agua.setTextFormatter(FormatosFX.entero(6));
+        CheckBox ind = new CheckBox("Este evento es la inducción floral");
+        ind.setSelected(e != null && e.induccion());
+        ind.setTooltip(new Tooltip("Su DDS fija el punto de inducción (reinicia el reloj DDS → DDI); marcarla "
+                + "desmarca la de otro evento"));
+        GridPane g = new GridPane();
+        g.setHgap(10);
+        g.setVgap(8);
+        g.addRow(0, et("Días después de la siembra (DDS)"), dds);
+        g.addRow(1, et("Descripción"), desc);
+        g.addRow(2, et("Fase fenológica"), fase);
+        g.addRow(3, et("Agua (L/ha)"), agua);
+        if (usaInd) {
+            g.add(ind, 1, 4);
+        }
+        GridPane.setHgrow(desc, Priority.ALWAYS);
+        GridPane.setHgrow(fase, Priority.ALWAYS);
+        var puede = Bindings.createBooleanBinding(() -> !dds.getText().isBlank() && !dds.getText().equals("-")
+                && !desc.getText().isBlank(), dds.textProperty(), desc.textProperty());
+        DialogosFX.formulario(raiz, e == null ? "Nuevo evento" : "Editar evento " + e.id(), g, "Guardar", puede,
+                () -> {
+                    EventoProtocolo n = new EventoProtocolo(e == null ? 0 : e.id(), p.id(),
+                            Integer.parseInt(dds.getText()), fase.getText(), desc.getText(),
+                            agua.getText().isBlank() ? 0 : Integer.parseInt(agua.getText()), usaInd && ind.isSelected(),
+                            0);
+                    ejecutar(() -> servicio.guardarEvento(n), id -> {
+                        DialogosFX.notificar(raiz, e == null ? "Evento agregado" : "Evento guardado");
+                        cargarEventos(id);
+                        refrescarLista();
+                    }, "guardar el evento");
+                }, null, 560);
+    }
+
+    private void quitarEvento() {
+        EventoProtocolo e = tablaEventos.seleccionado().get();
+        DialogosFX.confirmar(raiz, "Eliminar evento", "¿Eliminar el evento «" + e.descripcion() + "» (DDS " + e.dds()
+                + ")" + (e.insumos() > 0 ? " con sus " + e.insumos() + " insumos" : "") + "?", "Eliminar", true,
+                () -> ejecutar(() -> {
+                    servicio.eliminarEvento(e.id());
+                    return 0;
+                }, x -> {
+                    DialogosFX.notificar(raiz, "Evento eliminado");
+                    tablaEventos.getSelectionModel().clearSelection();
+                    cargarEventos(0);
+                    refrescarLista();
+                }, "eliminar el evento"));
+    }
+
+    // ------------------------------------------------------------------ insumos
+
+    private void cargarInsumos(EventoProtocolo e) {
+        if (e == null) {
+            tablaInsumos.setDatos(List.of());
+            lblInsumos.setText("");
+            return;
+        }
+        ejecutar(() -> servicio.insumos(e.id()), l -> {
+            List<FilaInsumo> f = new ArrayList<>();
+            l.forEach(i -> f.add(new FilaInsumo(i)));
+            tablaInsumos.setDatos(f);
+            long rep = l.stream().filter(InsumoProtocolo::repetido).count();
+            long sinDosis = l.stream().filter(i -> i.dosis() == 0).count();
+            lblInsumos.setText("DDS " + e.dds() + " · " + e.descripcion()
+                    + (sinDosis > 0 ? " · " + sinDosis + " sin dosis" : "")
+                    + (rep > 0 ? " · hay insumos repetidos: quite el sobrante" : ""));
+        }, "leer los insumos");
+    }
+
+    private void guardarDosis(FilaInsumo f) {
+        Number v = f.dosis.get();
+        double d = v == null ? 0 : v.doubleValue();
+        ejecutar(() -> {
+            servicio.cambiarDosis(f.base.id(), d);
+            return 0;
+        }, x -> DialogosFX.notificar(raiz, "Dosis guardada"), "guardar la dosis");
+    }
+
+    private void agregarInsumos() {
+        EventoProtocolo e = tablaEventos.seleccionado().get();
+        Set<Integer> ya = new HashSet<>();
+        tablaInsumos.getDatos().forEach(f -> ya.add(f.base.idInsumo()));
+        var op = new OpcionesSelectorInsumos(List.of(), opciones.idEmpresa(), 0, false, false, false, true, false,
+                ya, "ProtocolosNutricionales", opciones.idUsuario());
+        enSwing(w -> {
+            var r = SelectorInsumosFX.seleccionar(w, TemaFX.tema(), "Agregar insumos al evento", op);
+            Platform.runLater(() -> r.ifPresent(l -> anadir(e, l)));
+        });
+    }
+
+    private void anadir(EventoProtocolo e, List<InsumoElegible> elegidos) {
+        List<Integer> ids = new ArrayList<>();
+        elegidos.forEach(i -> ids.add(i.id()));
+        ejecutar(() -> servicio.agregarInsumos(e.id(), ids), n -> {
+            int ya = ids.size() - n;
+            DialogosFX.notificar(raiz, n + (n == 1 ? " insumo agregado" : " insumos agregados")
+                    + (ya > 0 ? " (" + ya + " ya estaban)" : "") + "; capture la dosis en la tabla");
+            cargarEventos(e.id());
+        }, "agregar los insumos");
+    }
+
+    private void quitarInsumo() {
+        FilaInsumo f = tablaInsumos.seleccionado().get();
+        EventoProtocolo e = tablaEventos.seleccionado().get();
+        DialogosFX.confirmar(raiz, "Quitar insumo", "¿Quitar «" + f.base.insumo() + "» del evento?", "Quitar", true,
+                () -> ejecutar(() -> {
+                    servicio.quitarInsumo(f.base.id());
+                    return 0;
+                }, x -> {
+                    DialogosFX.notificar(raiz, "Insumo quitado");
+                    cargarEventos(e == null ? 0 : e.id());
+                }, "quitar el insumo"));
+    }
+
+    // ------------------------------------------------------------------ utilidades
+
+    private void enSwing(Consumer<java.awt.Window> accion) {
+        VentanaFX.de(raiz).ifPresent(v -> javax.swing.SwingUtilities.invokeLater(() -> accion.accept(v)));
+    }
+
+    private <T> void ejecutar(Callable<T> trabajo, Consumer<T> alTerminar, String accion) {
+        ocupado.set(true);
+        indicador.setMensaje(IndicadorTrabajoFX.gerundio(accion));
+        TareaFX.ejecutar(trabajo, r -> {
+            ocupado.set(false);
+            alTerminar.accept(r);
+        }, error -> {
+            ocupado.set(false);
+            if (error instanceof ErrorNegocio e) {
+                DialogosFX.avisar(raiz, "No se puede " + accion, e.getMessage());
+            } else {
+                DialogosFX.fallo(raiz, accion, error);
+            }
+        });
+    }
+}
