@@ -167,6 +167,9 @@ final class ProtocolosPantalla {
         this.opciones = opciones;
         this.servicio = servicio;
         construir();
+        for (TablaFX<?> t : List.of(tabla, tablaEventos, tablaInsumos, tablaDemAp)) {
+            t.setCompacta(true); // cuatro tablas a la vez: más renglones a la vista
+        }
     }
 
     BorderPane raiz() {
@@ -224,7 +227,7 @@ final class ProtocolosPantalla {
         // como en la ventana anterior: Demanda vs Aporte por etapa debajo de la lista de protocolos
         SplitPane izq = new SplitPane(construirLista(), construirDemandaAporte());
         izq.setOrientation(Orientation.VERTICAL);
-        izq.setDividerPositions(0.40);
+        izq.setDividerPositions(0.30);
         SplitPane split = new SplitPane(izq, der);
         split.setDividerPositions(0.40);
         raiz.setCenter(split);

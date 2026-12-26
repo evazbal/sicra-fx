@@ -236,6 +236,17 @@ public class TablaFX<T> extends TableView<T> {
         this.alActivar = accion;
     }
 
+    /**
+     * Filas compactas (estilo {@code dense} del tema): menos relleno por celda, más renglones a la vista. Para pantallas
+     * con varias tablas a la vez.
+     */
+    public void setCompacta(boolean compacta) {
+        getStyleClass().remove("dense");
+        if (compacta) {
+            getStyleClass().add("dense");
+        }
+    }
+
     public void setMensajeVacio(String mensaje) {
         vacio.setText(mensaje);
     }
