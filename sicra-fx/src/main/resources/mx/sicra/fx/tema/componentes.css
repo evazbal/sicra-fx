@@ -184,6 +184,9 @@
   -fx-border-color: transparent transparent -color-accent-muted -color-accent-emphasis; -fx-border-width: 0 0 2 5;
 }
 .encabezado-ventana .title-3 { -fx-text-fill: -color-accent-fg; }
+.encabezado-ventana .boton-maximizar { -fx-background-color: transparent; -fx-border-color: -color-accent-muted; -fx-border-radius: 4; -fx-background-radius: 4; -fx-text-fill: -color-accent-fg; }
+.encabezado-ventana .boton-maximizar .ikonli-font-icon { -fx-icon-color: -color-accent-fg; }
+.encabezado-ventana .boton-maximizar:hover { -fx-background-color: -color-accent-subtle; }
 .circulo-icono { -fx-background-color: -color-accent-emphasis; -fx-background-radius: 50; -fx-padding: 7; -fx-min-width: 40; -fx-min-height: 40; }
 .circulo-icono .icono-titulo { -fx-icon-color: -color-fg-emphasis; -fx-icon-size: 22; }
 .raiz-sicra .table-view .column-header-background { -fx-border-color: -color-accent-emphasis; -fx-border-width: 0 0 2 0; }

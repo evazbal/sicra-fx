@@ -24,6 +24,8 @@ public final class RaizFX extends StackPane {
 
     private final ModalPane modal = new ModalPane();
     private final VBox avisos = new VBox();
+    /** El encabezado (ícono + título) de la pantalla, si lo tiene. */
+    private javafx.scene.layout.Pane encabezado;
 
     private RaizFX(Parent contenido) {
         getStyleClass().add("raiz-sicra");
@@ -35,6 +37,7 @@ public final class RaizFX extends StackPane {
         // Encabezado de la ventana (ícono + título): el contenedor del ícono de título lleva la línea de acento.
         Node icono = contenido.lookup(".icono-titulo");
         if (icono != null && icono.getParent() instanceof javafx.scene.layout.Pane encabezado) {
+            this.encabezado = encabezado;
             encabezado.getStyleClass().add("encabezado-ventana");
             // El ícono va dentro de un círculo del color de acento.
             int i = encabezado.getChildren().indexOf(icono);
@@ -56,6 +59,59 @@ public final class RaizFX extends StackPane {
             return Optional.empty();
         }
         return nodo.getScene().getRoot() instanceof RaizFX r ? Optional.of(r) : Optional.empty();
+    }
+
+    /**
+     * Botón «Maximizar / Restaurar» al final del encabezado (como el de las ventanas Swing) y doble clic en el
+     * encabezado para lo mismo. Los diálogos de Java no tienen botón de maximizar en la barra de título; lo hace
+     * la ventana ({@code VentanaFX}). Sin encabezado {@code HBox} no se agrega nada.
+     *
+     * @param alternar   maximiza o regresa al tamaño previo (se llama en el hilo de JavaFX)
+     * @param maximizado si la ventana está maximizada (cambia el texto y el ícono del botón)
+     */
+    public void ponerMaximizar(Runnable alternar, javafx.beans.value.ObservableBooleanValue maximizado) {
+        if (!(encabezado instanceof javafx.scene.layout.HBox hb) || hb.lookup(".boton-maximizar") != null) {
+            return;
+        }
+        javafx.scene.control.Button b = new javafx.scene.control.Button();
+        b.getStyleClass().addAll("boton-maximizar", atlantafx.base.theme.Styles.SMALL);
+        b.setFocusTraversable(false);
+        b.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        Runnable pintar = () -> {
+            boolean m = maximizado.get();
+            b.setText(m ? "Restaurar" : "Maximizar");
+            b.setGraphic(new org.kordamp.ikonli.javafx.FontIcon(m ? "mdi2w-window-restore" : "mdi2w-window-maximize"));
+            b.setTooltip(new javafx.scene.control.Tooltip(m ? "Regresar la ventana a su tamaño anterior"
+                    : "Ocupar toda la pantalla (doble clic en el encabezado hace lo mismo)"));
+        };
+        pintar.run();
+        maximizado.addListener((o, a, n) -> pintar.run());
+        b.setOnAction(e -> alternar.run());
+        // si nada del encabezado empuja a la derecha, un espaciador deja el botón en la esquina
+        boolean empuja = hb.getChildren().stream().anyMatch(n -> javafx.scene.layout.HBox.getHgrow(n)
+                == javafx.scene.layout.Priority.ALWAYS);
+        if (!empuja) {
+            javafx.scene.layout.Region esp = new javafx.scene.layout.Region();
+            javafx.scene.layout.HBox.setHgrow(esp, javafx.scene.layout.Priority.ALWAYS);
+            hb.getChildren().add(esp);
+        }
+        hb.getChildren().add(b);
+        hb.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, e -> {
+            if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY && e.getClickCount() == 2
+                    && !(e.getTarget() instanceof javafx.scene.Node t && dentroDeControl(t, hb))) {
+                alternar.run();
+            }
+        });
+    }
+
+    /** ¿El clic cayó en un control del encabezado (botón, combo, campo)? Entonces no es doble clic de maximizar. */
+    private static boolean dentroDeControl(Node n, Node hasta) {
+        for (Node x = n; x != null && x != hasta; x = x.getParent()) {
+            if (x instanceof javafx.scene.control.Control && !(x instanceof javafx.scene.control.Label)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     ModalPane modal() {

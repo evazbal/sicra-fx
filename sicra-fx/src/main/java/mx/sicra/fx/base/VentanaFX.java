@@ -48,6 +48,9 @@ public class VentanaFX extends JDialog {
     private volatile String temaAyuda;
     private volatile Object resultado;
     private volatile Consumer<Runnable> antesDeCerrar;
+    /** Maximizar / Restaurar (botón del encabezado): tamaño previo y estado; el estado se lee en el hilo de JavaFX. */
+    private java.awt.Rectangle boundsPrevios;
+    private final javafx.beans.property.SimpleBooleanProperty maximizado = new javafx.beans.property.SimpleBooleanProperty();
 
     public VentanaFX(Window duenio, String titulo, boolean modal) {
         super(duenio, titulo, modal ? ModalityType.DOCUMENT_MODAL : ModalityType.MODELESS);
@@ -55,6 +58,18 @@ public class VentanaFX extends JDialog {
         this.panelFX = new JFXPanel();
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(panelFX);
+        // Maximizada y luego movida o redimensionada a mano: deja de estar maximizada (el botón dice «Maximizar»).
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                revisarMaximizado();
+            }
+
+            @Override
+            public void componentMoved(java.awt.event.ComponentEvent e) {
+                revisarMaximizado();
+            }
+        });
         // El foco pedido justo tras setVisible se pierde en diálogos modales: se pide al abrirse.
         addWindowListener(new WindowAdapter() {
             @Override
@@ -168,6 +183,47 @@ public class VentanaFX extends JDialog {
         }
     }
 
+    /**
+     * Ocupa el área útil del monitor donde está la ventana (sin la barra de tareas) o regresa al tamaño previo, como
+     * el botón «Maximizar / Restaurar» de las ventanas Swing. Los diálogos de Java no traen ese botón en la barra de
+     * título. En el hilo de Swing.
+     */
+    public void alternarMaximizar() {
+        if (!isResizable()) {
+            return;
+        }
+        java.awt.Rectangle area = areaUtil();
+        boolean m = boundsPrevios != null && getBounds().equals(area);
+        if (m) {
+            setBounds(boundsPrevios);
+            boundsPrevios = null;
+        } else {
+            boundsPrevios = getBounds();
+            setBounds(area);
+        }
+        boolean ahora = !m;
+        ArranqueFX.enFX(() -> maximizado.set(ahora));
+    }
+
+    private void revisarMaximizado() {
+        if (boundsPrevios != null && !getBounds().equals(areaUtil())) {
+            boundsPrevios = null;
+            ArranqueFX.enFX(() -> maximizado.set(false));
+        }
+    }
+
+    /** Área útil (sin barra de tareas) del monitor donde está la ventana. */
+    private java.awt.Rectangle areaUtil() {
+        java.awt.GraphicsConfiguration gc = getGraphicsConfiguration();
+        if (gc == null) {
+            return java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        }
+        java.awt.Rectangle r = gc.getBounds();
+        java.awt.Insets in = getToolkit().getScreenInsets(gc);
+        return new java.awt.Rectangle(r.x + in.left, r.y + in.top, r.width - in.left - in.right,
+                r.height - in.top - in.bottom);
+    }
+
     // ------------------------------------------------------------------ interno
 
     /** En el hilo de JavaFX: arma la escena y entrega el tamaño preferido (o null si falló). */
@@ -192,6 +248,7 @@ public class VentanaFX extends JDialog {
                 return;
             }
             raiz.getProperties().put(CLAVE, this);
+            raiz.ponerMaximizar(() -> SwingUtilities.invokeLater(this::alternarMaximizar), maximizado);
             Scene escena = new Scene(raiz);
             TemaFX.estilizar(escena);
             raiz.applyCss();
