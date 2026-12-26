@@ -42,7 +42,10 @@ import mx.sicra.core.protocolos.EventoProtocolo;
 import mx.sicra.core.protocolos.InsumoProtocolo;
 import mx.sicra.core.protocolos.Protocolo;
 import mx.sicra.core.protocolos.ProtocolosServicio;
+import mx.sicra.core.protocolos.ProtocolosServicio.AnalisisSuelo;
+import mx.sicra.core.protocolos.ProtocolosServicio.Ajustes;
 import mx.sicra.core.protocolos.ProtocolosServicio.Cultivo;
+import mx.sicra.core.protocolos.ProtocolosServicio.Zona;
 import mx.sicra.core.servicio.ErrorNegocio;
 import mx.sicra.fx.base.TareaFX;
 import mx.sicra.fx.base.VentanaFX;
@@ -66,6 +69,11 @@ final class ProtocolosPantalla {
     private static final String[] MESES = {"Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto",
         "Septiembre", "Octubre", "Noviembre", "Diciembre"};
     private static final Cultivo TODOS = new Cultivo(0, "Todos los cultivos", false);
+    private static final Zona SIN_ZONA = new Zona(0, 0, "(sin zona: no hay semáforo)");
+    private static final String SIN_FERTILIDAD = "(no definida)";
+    private static final AnalisisSuelo SIN_ANALISIS = new AnalisisSuelo(0, null, "");
+    private static final java.time.format.DateTimeFormatter DMY = java.time.format.DateTimeFormatter.ofPattern(
+            "dd/MM/yyyy");
 
     private final OpcionesProtocolos opciones;
     private final ProtocolosServicio servicio;
@@ -84,6 +92,9 @@ final class ProtocolosPantalla {
     private final TextField txtRend = new TextField();
     private final TextField txtDescripcion = new TextField();
     private final CheckBox chkActivo = new CheckBox("Activo");
+    private final ComboBox<Zona> cmbZona = new ComboBox<>();
+    private final ComboBox<String> cmbFertilidad = new ComboBox<>();
+    private final ComboBox<AnalisisSuelo> cmbAnalisis = new ComboBox<>();
 
     private final TablaFX<EventoProtocolo> tablaEventos = new TablaFX<>();
     private final Button btnNuevoEv = new Button("Nuevo evento", new FontIcon("mdi2c-calendar-plus"));
@@ -107,6 +118,11 @@ final class ProtocolosPantalla {
     private final BooleanProperty sucio = new SimpleBooleanProperty();
     private final BooleanProperty ocupado = new SimpleBooleanProperty();
     private List<Cultivo> cultivos = List.of();
+    private List<Zona> zonas = List.of();
+
+    /** Catálogos que se leen al abrir. */
+    private record Catalogos(List<Cultivo> cultivos, List<Zona> zonas, List<AnalisisSuelo> analisis) {
+    }
     private String firmaCargada = "";
     private boolean ajustando;
     private Protocolo anterior;
@@ -133,8 +149,10 @@ final class ProtocolosPantalla {
     }
 
     void iniciar() {
-        ejecutar(servicio::cultivos, l -> {
+        ejecutar(() -> new Catalogos(servicio.cultivos(), servicio.zonas(), servicio.analisisSuelo()), cat -> {
+            List<Cultivo> l = cat.cultivos();
             cultivos = l;
+            zonas = cat.zonas();
             ajustando = true;
             try {
                 List<Cultivo> f = new ArrayList<>();
@@ -143,11 +161,15 @@ final class ProtocolosPantalla {
                 cmbFiltro.setItems(FXCollections.observableArrayList(f));
                 cmbFiltro.setValue(TODOS);
                 cmbCultivo.setItems(FXCollections.observableArrayList(l));
+                List<AnalisisSuelo> an = new ArrayList<>();
+                an.add(SIN_ANALISIS);
+                an.addAll(cat.analisis());
+                cmbAnalisis.setItems(FXCollections.observableArrayList(an));
             } finally {
                 ajustando = false;
             }
             cargar(0);
-        }, "leer los cultivos");
+        }, "leer los catálogos");
     }
 
     // ------------------------------------------------------------------ construcción
@@ -170,7 +192,7 @@ final class ProtocolosPantalla {
 
         SplitPane der = new SplitPane(construirFicha(), construirEventos(), construirInsumos());
         der.setOrientation(Orientation.VERTICAL);
-        der.setDividerPositions(0.30, 0.66);
+        der.setDividerPositions(0.38, 0.70);
         SplitPane split = new SplitPane(construirLista(), der);
         split.setDividerPositions(0.36);
         raiz.setCenter(split);
@@ -271,7 +293,39 @@ final class ProtocolosPantalla {
                 txtDescripcion.textProperty())) {
             p.addListener((o, a, b) -> revisarSucio());
         }
-        cmbCultivo.valueProperty().addListener((o, a, b) -> revisarSucio());
+        cmbCultivo.valueProperty().addListener((o, a, b) -> {
+            zonasDelCultivo(b);
+            revisarSucio();
+        });
+        cmbZona.setMaxWidth(Double.MAX_VALUE);
+        cmbZona.setTooltip(new Tooltip("Banda de relaciones nutrimentales contra la que se evalúa el semáforo de cada "
+                + "evento (pantalla y reporte). Sin zona no hay semáforo."));
+        cmbFertilidad.getItems().add(SIN_FERTILIDAD);
+        cmbFertilidad.getItems().addAll(ProtocolosServicio.FERTILIDADES);
+        cmbFertilidad.setPrefWidth(200);
+        cmbFertilidad.setTooltip(new Tooltip("Acredita el aporte del suelo (% por clase) a la demanda de macros "
+                + "cuando no hay análisis de suelo ligado"));
+        cmbAnalisis.setMaxWidth(Double.MAX_VALUE);
+        cmbAnalisis.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(AnalisisSuelo a) {
+                return a == null ? "" : a.id() == 0 ? "(sin análisis: se usa la clase de fertilidad)" : "Folio "
+                        + a.id() + " · " + (a.fecha() == null ? "s/f" : DMY.format(a.fecha())) + " · "
+                        + (a.lote().isBlank() ? "Suelto" : a.lote());
+            }
+
+            @Override
+            public AnalisisSuelo fromString(String t) {
+                return null;
+            }
+        });
+        cmbAnalisis.setTooltip(new Tooltip("Si se liga un análisis, el aporte del suelo sale de él y tiene prioridad "
+                + "sobre la clase de fertilidad"));
+        cmbFertilidad.disableProperty().bind(Bindings.createBooleanBinding(() -> cmbAnalisis.getValue() != null
+                && cmbAnalisis.getValue().id() > 0, cmbAnalisis.valueProperty()));
+        cmbZona.valueProperty().addListener((o, a, b) -> revisarSucio());
+        cmbFertilidad.valueProperty().addListener((o, a, b) -> revisarSucio());
+        cmbAnalisis.valueProperty().addListener((o, a, b) -> revisarSucio());
         cmbMesIni.valueProperty().addListener((o, a, b) -> revisarSucio());
         cmbMesFin.valueProperty().addListener((o, a, b) -> revisarSucio());
         chkActivo.selectedProperty().addListener((o, a, b) -> revisarSucio());
@@ -284,7 +338,9 @@ final class ProtocolosPantalla {
         siembra.setAlignment(Pos.CENTER_LEFT);
         g.addRow(1, et("Siembra"), siembra, et("Densidad (plantas/ha)"), txtDensidad);
         g.addRow(2, et("Descripción"), txtDescripcion, et("Rendimiento objetivo (kg/ha)"), txtRend);
-        g.add(chkActivo, 1, 3);
+        g.addRow(3, et("Zona de balance"), cmbZona, et("Fertilidad del suelo"), cmbFertilidad);
+        g.addRow(4, et("Análisis de suelo"), cmbAnalisis);
+        g.add(chkActivo, 3, 4);
         GridPane.setHgrow(txtNombre, Priority.ALWAYS);
         GridPane.setHgrow(txtDescripcion, Priority.ALWAYS);
         VBox v = new VBox(8, lblFicha, g);
@@ -429,11 +485,60 @@ final class ProtocolosPantalla {
                 "%.2f", p.rendimiento())) + "|" + p.activo();
     }
 
+    Ajustes leerAjustes() {
+        Zona z = cmbZona.getValue();
+        String f = cmbFertilidad.getValue();
+        AnalisisSuelo a = cmbAnalisis.getValue();
+        return new Ajustes(z == null || z.id() == 0 ? null : z.id(), f == null || SIN_FERTILIDAD.equals(f) ? null : f,
+                a == null || a.id() == 0 ? null : a.id());
+    }
+
+    private String firmaFicha() {
+        Ajustes a = leerAjustes();
+        return firma(leerFicha()) + "|" + a.idBalanceIdeal() + "|" + a.fertilidad() + "|" + a.idAnalisisSuelo();
+    }
+
+    /** Zonas del cultivo en el combo; conserva la elegida si es del cultivo, si no queda «sin zona». */
+    private void zonasDelCultivo(Cultivo c) {
+        boolean aj = ajustando;
+        ajustando = true;
+        try {
+            Zona antes = cmbZona.getValue();
+            List<Zona> l = new ArrayList<>();
+            l.add(SIN_ZONA);
+            if (c != null) {
+                zonas.stream().filter(z -> z.idCultivo() == c.id()).forEach(l::add);
+            }
+            cmbZona.setItems(FXCollections.observableArrayList(l));
+            cmbZona.setValue(antes != null && l.contains(antes) ? antes : SIN_ZONA);
+        } finally {
+            ajustando = aj;
+        }
+    }
+
+    private void aplicarAjustes(Ajustes a) {
+        boolean aj = ajustando;
+        ajustando = true;
+        try {
+            zonasDelCultivo(cmbCultivo.getValue());
+            Integer z = a.idBalanceIdeal();
+            cmbZona.setValue(cmbZona.getItems().stream().filter(x -> z != null && x.id() == z).findFirst()
+                    .orElse(SIN_ZONA));
+            cmbFertilidad.setValue(a.fertilidad() == null || !cmbFertilidad.getItems().contains(a.fertilidad())
+                    ? SIN_FERTILIDAD : a.fertilidad());
+            Integer an = a.idAnalisisSuelo();
+            cmbAnalisis.setValue(cmbAnalisis.getItems().stream().filter(x -> an != null && x.id() == an)
+                    .findFirst().orElse(SIN_ANALISIS));
+        } finally {
+            ajustando = aj;
+        }
+    }
+
     private void revisarSucio() {
         if (ajustando) {
             return;
         }
-        sucio.set(enFicha.get() != null && !firma(leerFicha()).equals(firmaCargada));
+        sucio.set(enFicha.get() != null && !firmaFicha().equals(firmaCargada));
     }
 
     private void mostrar(Protocolo p) {
@@ -466,10 +571,19 @@ final class ProtocolosPantalla {
         } finally {
             ajustando = false;
         }
-        firmaCargada = p == null ? "" : firma(leerFicha());
+        aplicarAjustes(Ajustes.NINGUNO);
+        firmaCargada = p == null ? "" : firmaFicha();
         sucio.set(false);
         tablaInsumos.setDatos(List.of());
         if (p != null && p.id() > 0) {
+            int id = p.id();
+            ejecutar(() -> servicio.ajustes(id), a -> {
+                if (enFicha.get() != null && enFicha.get().id() == id) {
+                    aplicarAjustes(a == null ? Ajustes.NINGUNO : a);
+                    firmaCargada = firmaFicha();
+                    sucio.set(false);
+                }
+            }, "leer los ajustes del protocolo");
             cargarEventos(0);
             if (p.mesInicio() < 1 || p.mesInicio() > 12 || p.mesFin() < 1 || p.mesFin() > 12) {
                 DialogosFX.avisar(raiz, "Mes de siembra no válido", "El protocolo tiene un mes de siembra fuera de "
@@ -565,7 +679,12 @@ final class ProtocolosPantalla {
             DialogosFX.avisar(raiz, "No se puede guardar el protocolo", "Revise la densidad de siembra.");
             return;
         }
-        ejecutar(() -> servicio.guardar(p), despues, "guardar el protocolo");
+        Ajustes aj = leerAjustes();
+        ejecutar(() -> {
+            int id = servicio.guardar(p);
+            servicio.guardarAjustes(id, aj);
+            return id;
+        }, despues, "guardar el protocolo");
     }
 
     private void borrar() {

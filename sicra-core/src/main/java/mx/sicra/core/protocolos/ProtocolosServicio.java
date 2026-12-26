@@ -44,8 +44,23 @@ public class ProtocolosServicio {
         }
     }
 
-    /** Ajustes de cálculo del protocolo (los usa el panel de demanda/semáforo). */
+    /** Ajustes de cálculo del protocolo (los usa el panel de demanda/semáforo). Null = sin definir. */
     public record Ajustes(Integer idBalanceIdeal, String fertilidad, Integer idAnalisisSuelo) {
+
+        public static final Ajustes NINGUNO = new Ajustes(null, null, null);
+    }
+
+    /** Zona de balance (banda de relaciones nutrimentales) de un cultivo. */
+    public record Zona(int id, int idCultivo, String region) {
+
+        @Override
+        public String toString() {
+            return region;
+        }
+    }
+
+    /** Un análisis de suelo para ligarlo al protocolo (lote vacío = análisis suelto). */
+    public record AnalisisSuelo(int id, java.time.LocalDate fecha, String lote) {
     }
 
     private final ProveedorConexion conexiones;
@@ -189,6 +204,34 @@ public class ProtocolosServicio {
         }
     }
 
+    /** Zonas de balance de todos los cultivos, por región. */
+    public List<Zona> zonas() throws SQLException {
+        List<Zona> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement p = c.prepareStatement(
+                "SELECT idBalanceNutrientes, idCultivo, IFNULL(Region,'') FROM balancenutrientes ORDER BY Region");
+                ResultSet rs = p.executeQuery()) {
+            while (rs.next()) {
+                l.add(new Zona(rs.getInt(1), rs.getInt(2), rs.getString(3)));
+            }
+        }
+        return l;
+    }
+
+    /** Análisis de suelo (ligados a lote o sueltos), del más reciente al más antiguo. */
+    public List<AnalisisSuelo> analisisSuelo() throws SQLException {
+        List<AnalisisSuelo> l = new ArrayList<>();
+        try (Connection c = conexiones.abrir(); PreparedStatement p = c.prepareStatement(
+                "SELECT a.id, a.fecha, IFNULL(l.NombreLote,'') FROM bio_analisis_suelo a "
+                + "LEFT JOIN lotes l ON l.idLote = a.idLote ORDER BY a.fecha DESC, a.id DESC");
+                ResultSet rs = p.executeQuery()) {
+            while (rs.next()) {
+                java.sql.Date f = rs.getDate(2);
+                l.add(new AnalisisSuelo(rs.getInt(1), f == null ? null : f.toLocalDate(), rs.getString(3)));
+            }
+        }
+        return l;
+    }
+
     // ------------------------------------------------------------------ protocolo
 
     /** Revisa el protocolo sin tocar la base (el nombre repetido lo revisa {@link #guardar}). */
@@ -313,6 +356,41 @@ public class ProtocolosServicio {
                 p.setInt(1, idProtocolo);
                 if (p.executeUpdate() > 0) {
                     cambios.registrar(TABLA, "DELETE", idProtocolo);
+                }
+            }
+        }
+    }
+
+    /**
+     * Guarda juntos la zona de balance, la fertilidad y el análisis de suelo (null = sin definir). La zona debe ser
+     * del cultivo del protocolo.
+     */
+    public void guardarAjustes(int idProtocolo, Ajustes a) throws SQLException {
+        if (a.fertilidad() != null && !FERTILIDADES.contains(a.fertilidad())) {
+            throw new ErrorNegocio("Clase de fertilidad no válida: " + a.fertilidad() + ".");
+        }
+        try (Connection c = conexiones.abrir()) {
+            if (a.idBalanceIdeal() != null && a.idBalanceIdeal() > 0) {
+                try (PreparedStatement p = c.prepareStatement("SELECT 1 FROM balancenutrientes b "
+                        + "JOIN cat_protocolos_nutricion x ON x.idCultivo = b.idCultivo "
+                        + "WHERE b.idBalanceNutrientes = ? AND x.id_protocolo = ?")) {
+                    p.setInt(1, a.idBalanceIdeal());
+                    p.setInt(2, idProtocolo);
+                    try (ResultSet rs = p.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new ErrorNegocio("La zona de balance elegida no es del cultivo del protocolo.");
+                        }
+                    }
+                }
+            }
+            try (PreparedStatement p = c.prepareStatement("UPDATE cat_protocolos_nutricion SET id_balance_ideal = ?, "
+                    + "fertilidad_suelo = ?, id_analisis_suelo = ? WHERE id_protocolo = ?")) {
+                entero(p, 1, a.idBalanceIdeal());
+                p.setString(2, a.fertilidad());
+                entero(p, 3, a.idAnalisisSuelo());
+                p.setInt(4, idProtocolo);
+                if (p.executeUpdate() > 0) {
+                    cambios.registrar(TABLA, "UPDATE", idProtocolo);
                 }
             }
         }

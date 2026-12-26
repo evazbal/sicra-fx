@@ -122,6 +122,24 @@ class ProtocolosServicioTest {
                 s.cambiarFertilidad(y.id(), "MEDIA");
                 assertEquals("MEDIA", s.ajustes(y.id()).fertilidad());
                 assertThrows(ErrorNegocio.class, () -> s.cambiarFertilidad(y.id(), "RARA"));
+                // ajustes juntos: zona del cultivo sí, de otro cultivo no
+                List<ProtocolosServicio.Zona> zonas = s.zonas();
+                assertNotNull(s.analisisSuelo());
+                for (ProtocolosServicio.Zona z : zonas) {
+                    if (z.idCultivo() == y.idCultivo()) {
+                        s.guardarAjustes(y.id(), new ProtocolosServicio.Ajustes(z.id(), "ALTA", null));
+                        assertEquals(z.id(), s.ajustes(y.id()).idBalanceIdeal());
+                        assertEquals("ALTA", s.ajustes(y.id()).fertilidad());
+                        break;
+                    }
+                }
+                for (ProtocolosServicio.Zona z : zonas) {
+                    if (z.idCultivo() != y.idCultivo()) {
+                        assertThrows(ErrorNegocio.class, () -> s.guardarAjustes(y.id(),
+                                new ProtocolosServicio.Ajustes(z.id(), null, null)));
+                        break;
+                    }
+                }
                 s.cambiarAnalisisSuelo(y.id(), null);
                 assertEquals(null, s.ajustes(y.id()).idAnalisisSuelo());
                 // eliminar: bloqueado si lo usan lotes
